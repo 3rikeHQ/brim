@@ -3,6 +3,7 @@
 import type { ProjectEnvironment, ProjectNetwork, Role } from "@brim/contracts";
 import { createContext, useContext } from "react";
 
+export type Domain = { id: string; origin: string; status: "pending" | "verified" };
 export type Project = {
   id: string;
   publicId: string;
@@ -11,6 +12,7 @@ export type Project = {
   status: "active" | "disabled";
   networks: ProjectNetwork[];
   role: Role;
+  domains: Domain[];
 };
 
 type Opened = { project: Project; manages: boolean };

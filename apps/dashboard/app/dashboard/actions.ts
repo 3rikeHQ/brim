@@ -48,6 +48,25 @@ export async function disableProject(id: string) {
   return act([id], `/internal/projects/${id}/disable`, "POST");
 }
 
+type Challenge = { name: string; value: string; expiresAt: string };
+
+export async function addDomain(id: string, origin: string) {
+  return act<{ id: string; challenge: Challenge | null }>(
+    [id],
+    `/internal/projects/${id}/domains`,
+    "POST",
+    { origin },
+  );
+}
+
+export async function verifyDomain(id: string, domain: string) {
+  return act([id, domain], `/internal/projects/${id}/domains/${domain}/verify`, "POST");
+}
+
+export async function removeDomain(id: string, domain: string) {
+  return act([id, domain], `/internal/projects/${id}/domains/${domain}`, "DELETE");
+}
+
 export async function saveTransport(
   id: string,
   settings: { enabled: boolean; walletConnectProjectId?: string; revision: number },

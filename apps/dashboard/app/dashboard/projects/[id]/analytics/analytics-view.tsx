@@ -50,8 +50,8 @@ function Report({ data }: { data: ConnectionAnalytics }) {
       <div className="note grid gap-2">
         <h3>No connection attempts in this range</h3>
         <p className="text-muted">
-          Set <code>analytics: true</code> in <code>createBrim</code> and try connecting a wallet on
-          your site.
+          Set <code>analytics: true</code> in <code>createBrim</code> and try connecting a wallet
+          from a verified site.
         </p>
       </div>
     );

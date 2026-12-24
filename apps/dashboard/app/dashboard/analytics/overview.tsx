@@ -29,8 +29,8 @@ export function OverviewReport({ data }: { data: Overview }) {
           </h2>
           {data.projects.length ? (
             <p className="max-w-[56ch] text-muted">
-              Turn on <code>analytics: true</code> in your Brim options, then connect a wallet on
-              your site.
+              Turn on <code>analytics: true</code> in your Brim options, then connect a wallet from
+              a verified site.
             </p>
           ) : (
             <Link href="/dashboard#new" className="btn go">

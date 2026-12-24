@@ -119,6 +119,10 @@ function Steps() {
         <span>You get a project ID. It is public, so it is safe in your frontend.</span>
       </li>
       <li>
+        <b>Add your site</b>
+        <span>Localhost works straight away. A live domain needs one DNS record.</span>
+      </li>
+      <li>
         <b>Wrap your app</b>
         <span>One provider and one button.</span>
       </li>

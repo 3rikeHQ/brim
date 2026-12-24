@@ -18,6 +18,7 @@ export type Project = {
   environment: ProjectEnvironment;
   status: string;
   networks: ProjectNetwork[];
+  verifiedSites: number;
   lastTest: DiagnosticRecord["outcome"] | null;
 };
 export type Team = { id: string; name: string; role: Role; projects: Project[] };
@@ -82,7 +83,7 @@ export function Projects({ teams }: { teams: Team[] }) {
 
 /** Its cup fills as the project gets ready, the same one as on its Set up page. */
 function ProjectRow({ id, name, environment, networks, status, ...project }: Project) {
-  const steps = stepsOf(project.lastTest);
+  const steps = stepsOf(project.verifiedSites > 0, project.lastTest);
   const done = steps.filter((step) => step.done).length;
   const off = status === "disabled";
   return (
@@ -105,9 +106,9 @@ function ProjectRow({ id, name, environment, networks, status, ...project }: Pro
 }
 
 const ENVIRONMENTS: Record<ProjectEnvironment, string> = {
-  development: "For building. Developers in your team can manage it.",
-  staging: "For trying things before your users do. Only owners and admins manage it.",
-  production: "For your real users. Only owners and admins manage it.",
+  development: "Localhost works straight away.",
+  staging: "For trying things on a live domain. Localhost is refused.",
+  production: "For your real users. Localhost is refused.",
 };
 
 function CreateProject({ teams, onClose }: { teams: Team[]; onClose: () => void }) {

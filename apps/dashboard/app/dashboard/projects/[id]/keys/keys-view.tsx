@@ -91,19 +91,19 @@ export function Keys({ keys }: { keys: Key[] }) {
         <section className="step">
           <h2>Use a key</h2>
           <p>
-            Send it with each request. It can read this project, change its name, networks and phone
-            wallets, and read its activity. It cannot make or revoke keys, disable the project, or
-            see any other project.
+            Send it with each request. It can read this project, change its name, networks, sites
+            and phone wallets, and read its activity. It cannot make or revoke keys, disable the
+            project, or see any other project.
           </p>
           <Code>{`# Read the project
 curl ${PUBLIC_API_URL}${merchant} \\
   -H "Authorization: Bearer $BRIM_SECRET_KEY"
 
-# Rename it
-curl -X PATCH ${PUBLIC_API_URL}${merchant} \\
+# Add a site
+curl ${PUBLIC_API_URL}${merchant}/domains \\
   -H "Authorization: Bearer $BRIM_SECRET_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"name": "My app"}'`}</Code>
+  -d '{"origin": "https://app.example.com"}'`}</Code>
         </section>
       )}
 

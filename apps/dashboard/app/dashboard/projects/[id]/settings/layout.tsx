@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Settings",
-  description: "This project's name, networks and other settings.",
+  description: "This project's name, allowed sites and other settings.",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
