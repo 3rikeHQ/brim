@@ -3,6 +3,7 @@ import maxmind, { type CountryResponse } from "maxmind";
 import { buildApp } from "./app.js";
 import { createAuth } from "./auth.js";
 import { createPool, migrate } from "./db.js";
+import { resendCodes, type SendCode } from "./email.js";
 import { pruneConnectionDetails } from "./insights.js";
 
 function env(name: string) {
@@ -19,6 +20,14 @@ const internalSecret = env("INTERNAL_API_SECRET");
 if (internalSecret.length < 32) {
   throw new Error("INTERNAL_API_SECRET must be at least 32 characters");
 }
+const resendKey = process.env.RESEND_API_KEY;
+if (!resendKey && process.env.NODE_ENV === "production") {
+  throw new Error("Missing environment variable RESEND_API_KEY");
+}
+// Without a key, on a developer's machine, the code is printed instead of sent.
+const sendCode: SendCode = resendKey
+  ? resendCodes({ apiKey: resendKey, from: process.env.EMAIL_FROM || "Brim <no-reply@3rike.com>" })
+  : async (email, code) => console.log(`Verification code for ${email}: ${code}`);
 const pool = createPool(env("DATABASE_URL"));
 await migrate(pool);
 await pruneConnectionDetails(pool);
@@ -27,7 +36,7 @@ const geo = dbPath ? await maxmind.open<CountryResponse>(dbPath) : undefined;
 const app = await buildApp({
   pool,
   redis: new Redis(env("REDIS_URL")),
-  auth: createAuth({ pool, secret, dashboardOrigin }),
+  auth: createAuth({ pool, secret, dashboardOrigin, sendCode }),
   dashboardOrigin,
   internalSecret,
   logger: true,

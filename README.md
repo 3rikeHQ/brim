@@ -31,3 +31,6 @@ Build the `Dockerfile` and set `DATABASE_URL`, `REDIS_URL`, `AUTH_SECRET`, `INTE
 The container listens on `PORT` (8787). Optional variables are in `.env.example`.
 On the dashboard's host, set `API_URL` to this server and `INTERNAL_API_SECRET` to the same
 value as here. Without it the dashboard and sign-in get `403`.
+
+New accounts prove their email with a 6-digit code, sent with [Resend](https://resend.com). Set
+`RESEND_API_KEY` in production, and `EMAIL_FROM` to an address on a domain verified there.

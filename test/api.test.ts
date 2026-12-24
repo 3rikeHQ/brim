@@ -29,6 +29,39 @@ async function admin(sql: string) {
   await client.end();
 }
 
+/** The latest code "emailed" to each address. */
+const codes = new Map<string, string>();
+const testAuth = () =>
+  createAuth({
+    pool,
+    secret: "test-secret-".repeat(4),
+    dashboardOrigin: DASHBOARD,
+    sendCode: async (email, code) => void codes.set(email, code),
+  });
+
+/** Signs up, then proves the address with the emailed code, which also signs in. */
+async function signUp(email = `${randomUUID()}@example.com`, remoteAddress?: string) {
+  const password = "correct-horse-battery";
+  const post = (url: string, payload: object) =>
+    app.inject({
+      method: "POST",
+      url,
+      remoteAddress,
+      headers: { ...PROXY, origin: DASHBOARD },
+      payload,
+    });
+  const created = await post("/api/auth/sign-up/email", { name: "Test", email, password });
+  expect(created.statusCode).toBe(200);
+  expect(created.cookies).toEqual([]);
+  const otp = codes.get(email);
+  const verified = await post("/api/auth/email-otp/verify-email", { email, otp, password });
+  expect(verified.statusCode).toBe(200);
+  return {
+    id: verified.json().user.id as string,
+    cookie: verified.cookies.map((c) => `${c.name}=${c.value}`).join("; "),
+  };
+}
+
 beforeAll(async () => {
   await admin(`create database ${database}`);
   pool = createPool(`${base}/${database}`);
@@ -38,7 +71,7 @@ beforeAll(async () => {
   app = await buildApp({
     pool,
     redis,
-    auth: createAuth({ pool, secret: "test-secret-".repeat(4), dashboardOrigin: DASHBOARD }),
+    auth: testAuth(),
     dashboardOrigin: DASHBOARD,
     internalSecret: SECRET,
     resolveTxt: async (name) => dns.get(name) ?? [],
@@ -63,19 +96,7 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 let testSignup = 0;
 
 async function user() {
-  const response = await app.inject({
-    method: "POST",
-    url: "/api/auth/sign-up/email",
-    remoteAddress: `2001:db8::${(++testSignup).toString(16)}`,
-    headers: { ...PROXY, origin: DASHBOARD },
-    payload: {
-      name: "Test",
-      email: `${randomUUID()}@example.com`,
-      password: "correct-horse-battery",
-    },
-  });
-  expect(response.statusCode).toBe(200);
-  const cookie = response.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+  const { id, cookie } = await signUp(undefined, `2001:db8::${(++testSignup).toString(16)}`);
   const call = (method: Method, url: string, payload?: object, origin = DASHBOARD) =>
     app.inject({
       method,
@@ -83,7 +104,7 @@ async function user() {
       headers: { ...PROXY, cookie, origin },
       ...(payload ? { payload } : {}),
     });
-  return { id: response.json().user.id as string, call };
+  return { id, call };
 }
 
 async function tenant(environment = "development") {
@@ -110,6 +131,47 @@ describe("projects", () => {
   it("creates a project with a publishable ID", async () => {
     const { project } = await tenant();
     expect(project.publicId).toMatch(/^brim_proj_[\w-]{32}$/);
+  });
+
+  it("signs nobody in until the emailed code is entered", async () => {
+    const email = `${randomUUID()}@example.com`;
+    const send = (url: string, payload: object) =>
+      app.inject({
+        method: "POST",
+        url: `/api/auth/${url}`,
+        headers: { ...PROXY, origin: DASHBOARD },
+        payload,
+      });
+    const theirs = "a-strangers-password";
+    const mine = "correct-horse-battery";
+    await send("sign-up/email", { name: "T", email, password: theirs });
+    const early = await send("sign-in/email", { email, password: theirs });
+    expect(early.statusCode).toBe(403);
+    expect(early.json().code).toBe("EMAIL_NOT_VERIFIED");
+    // The owner signs up over it: a new code goes out, and their password replaces the other.
+    codes.delete(email);
+    await send("sign-up/email", { name: "T", email, password: mine });
+    const otp = codes.get(email)!;
+    expect(otp).toMatch(/^\d{6}$/);
+    const wrong = otp === "000000" ? "111111" : "000000";
+    expect(
+      (await send("email-otp/verify-email", { email, otp: wrong, password: mine })).statusCode,
+    ).toBe(400);
+    expect(
+      (await send("email-otp/verify-email", { email, otp, password: theirs })).statusCode,
+    ).toBe(400);
+    expect((await send("email-otp/verify-email", { email, otp })).statusCode).toBe(400);
+    expect((await send("email-otp/verify-email", { email, otp, password: mine })).statusCode).toBe(
+      200,
+    );
+    expect((await send("sign-in/email", { email, password: mine })).statusCode).toBe(200);
+    expect((await send("sign-in/email", { email, password: theirs })).statusCode).toBe(401);
+    // A code signs nobody in and resets nothing, so none is sent for those.
+    codes.delete(email);
+    for (const type of ["sign-in", "forget-password"]) {
+      await send("email-otp/send-verification-otp", { email, type });
+    }
+    expect(codes.has(email)).toBe(false);
   });
 
   it("requires sign-in and a trusted origin for writes", async () => {
@@ -261,17 +323,7 @@ describe("secret keys and activity", () => {
     expect((await owner.call("DELETE", `${url}/keys/${key.id}`)).statusCode).toBe(204);
     expect((await withKey(key.secret, "GET", merchant)).statusCode).toBe(401);
     expect((await withKey("brim_sk_guess", "GET", merchant)).statusCode).toBe(401);
-    const signedIn = await app.inject({
-      method: "POST",
-      url: "/api/auth/sign-up/email",
-      headers: { ...PROXY, origin: DASHBOARD },
-      payload: {
-        name: "T",
-        email: `${randomUUID()}@example.com`,
-        password: "correct-horse-battery",
-      },
-    });
-    const cookie = signedIn.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+    const { cookie } = await signUp();
     const both = await app.inject({
       method: "GET",
       url: merchant,
@@ -408,7 +460,7 @@ describe("domains, SDK config, dashboard and analytics", () => {
     const limited = await buildApp({
       pool,
       redis,
-      auth: createAuth({ pool, secret: "test-secret-".repeat(4), dashboardOrigin: DASHBOARD }),
+      auth: testAuth(),
       dashboardOrigin: DASHBOARD,
       internalSecret: SECRET,
       rateLimitNamespace: `${database}:limits:`,
@@ -727,7 +779,7 @@ describe("domains, SDK config, dashboard and analytics", () => {
     const own = await buildApp({
       pool,
       redis,
-      auth: createAuth({ pool, secret: "test-secret-".repeat(4), dashboardOrigin: DASHBOARD }),
+      auth: testAuth(),
       dashboardOrigin: DASHBOARD,
       internalSecret: SECRET,
       rateLimitNamespace: `${database}:auth:`,
