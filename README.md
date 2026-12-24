@@ -1,10 +1,10 @@
 # Brim demo
 
-Manual test pages for the [Brim SDK](../3rike-connect-sdk), which must sit beside this
-folder.
+Manual test pages for the [Brim SDK](https://www.npmjs.com/package/@usebrim/sdk) and
+[React package](https://www.npmjs.com/package/@usebrim/react). Install the published
+packages from npm with pnpm.
 
 ```bash
-(cd ../3rike-connect-sdk && pnpm install && pnpm exec tsc -b) # first, and after SDK changes
 pnpm install
 cp .env.example .env.local
 pnpm dev

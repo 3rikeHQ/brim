@@ -7,9 +7,9 @@ import {
   useConnections,
   useTransportStatus,
   type Appearance,
-} from "@brim/react";
-import type { ConnectOptions } from "@brim/sdk";
-import { STELLAR_PUBNET, STELLAR_TESTNET } from "@brim/stellar";
+} from "@usebrim/react";
+import type { ConnectOptions } from "@usebrim/sdk";
+import { STELLAR_PUBNET, STELLAR_TESTNET } from "@usebrim/stellar";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { apiUrl, metadata } from "./api.js";

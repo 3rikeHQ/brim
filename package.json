@@ -11,17 +11,17 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@brim/connector-injected": "link:../3rike-connect-sdk/packages/connector-injected",
-    "@brim/connector-walletconnect": "link:../3rike-connect-sdk/packages/connector-walletconnect",
-    "@brim/core": "link:../3rike-connect-sdk/packages/core",
-    "@brim/registry": "link:../3rike-connect-sdk/packages/registry",
     "@stellar/stellar-sdk": "17.5.0",
+    "@usebrim/connector-injected": "0.1.0",
+    "@usebrim/connector-walletconnect": "0.1.0",
+    "@usebrim/core": "0.1.0",
+    "@usebrim/react": "0.1.0",
+    "@usebrim/registry": "0.1.0",
+    "@usebrim/sdk": "0.1.0",
+    "@usebrim/stellar": "0.1.0",
     "qrcode": "1.5.4",
-    "@brim/sdk": "link:../3rike-connect-sdk/packages/sdk",
-    "@brim/react": "link:../3rike-connect-sdk/packages/react",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@brim/stellar": "link:../3rike-connect-sdk/packages/stellar"
+    "react-dom": "19.3.1"
   },
   "packageManager": "pnpm@12.29.0",
   "engines": {

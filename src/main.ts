@@ -1,9 +1,9 @@
-import { createVarialConnector } from "@brim/connector-injected";
-import { createWalletConnectConnector } from "@brim/connector-walletconnect";
-import { createClient, parseAccountId, ConnectError, type ChainId } from "@brim/core";
-import { buildPairingLink, detectMobilePlatform, wallets } from "@brim/registry";
-import { createBrim, ProjectConfigError } from "@brim/sdk";
-import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@brim/stellar";
+import { createVarialConnector } from "@usebrim/connector-injected";
+import { createWalletConnectConnector } from "@usebrim/connector-walletconnect";
+import { createClient, parseAccountId, ConnectError, type ChainId } from "@usebrim/core";
+import { buildPairingLink, detectMobilePlatform, wallets } from "@usebrim/registry";
+import { createBrim, ProjectConfigError } from "@usebrim/sdk";
+import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@usebrim/stellar";
 import { Asset, Networks, Operation, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
 import QRCode from "qrcode";
 import { apiUrl, metadata } from "./api.js";
