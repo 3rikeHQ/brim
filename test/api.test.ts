@@ -13,6 +13,7 @@ const base = process.env.TEST_DATABASE_URL ?? "postgres://postgres:dev@127.0.0.1
 const redisUrl = process.env.TEST_REDIS_URL ?? "redis://127.0.0.1:56379";
 const database = `rike_test_${randomUUID().replaceAll("-", "")}`;
 const DASHBOARD = "http://dashboard.test";
+const dns = new Map<string, string[][]>();
 const SECRET = "test-internal-secret-".repeat(2);
 // What the dashboard's server adds to everything it forwards.
 const PROXY = { "x-brim-dashboard": SECRET };
@@ -40,6 +41,7 @@ beforeAll(async () => {
     auth: createAuth({ pool, secret: "test-secret-".repeat(4), dashboardOrigin: DASHBOARD }),
     dashboardOrigin: DASHBOARD,
     internalSecret: SECRET,
+    resolveTxt: async (name) => dns.get(name) ?? [],
     publicRateLimit: 80,
     rateLimitNamespace: `${database}:`,
     connectionInsights: {
@@ -131,6 +133,11 @@ describe("projects", () => {
     const victim = await tenant();
     const attacker = await tenant();
     const id = victim.project.id;
+    const domain = (
+      await victim.owner.call("POST", `/internal/projects/${id}/domains`, {
+        origin: "http://localhost:5173",
+      })
+    ).json();
     const attempts: [Method, string, object?][] = [
       ["GET", `/internal/organizations/${victim.org.id}/projects`],
       [
@@ -141,12 +148,18 @@ describe("projects", () => {
       ["GET", `/internal/projects/${id}`],
       ["PATCH", `/internal/projects/${id}`, { name: "stolen" }],
       ["POST", `/internal/projects/${id}/disable`],
+      ["POST", `/internal/projects/${id}/domains`, { origin: "https://evil.example.com" }],
+      ["POST", `/internal/projects/${id}/domains/${domain.id}/verify`],
+      ["DELETE", `/internal/projects/${id}/domains/${domain.id}`],
       ["GET", `/internal/projects/${id}/transport-config`],
       ["PUT", `/internal/projects/${id}/transport-config`, { enabled: false, revision: 0 }],
       ["DELETE", `/internal/projects/${id}/transport-config/walletconnect-id`],
       ["GET", `/internal/projects/${id}/activity`],
       ["GET", `/internal/projects/${id}/keys`],
       ["POST", `/internal/projects/${id}/keys`, { name: "x" }],
+      // Own project, another tenant's domain id.
+      ["DELETE", `/internal/projects/${attacker.project.id}/domains/${domain.id}`],
+      ["POST", `/internal/projects/${attacker.project.id}/domains/${domain.id}/verify`],
     ];
     for (const [method, url, body] of attempts) {
       const response = await attacker.owner.call(method, url, body);
@@ -207,11 +220,13 @@ describe("secret keys and activity", () => {
   it("lets a server manage its own project without a cookie or origin", async () => {
     const { owner, url, merchant, key } = await keyed();
     expect((await withKey(key.secret, "GET", merchant)).statusCode).toBe(200);
-    const renamed = await withKey(key.secret, "PATCH", merchant, { name: "Renamed" });
-    expect(renamed.statusCode).toBe(200);
+    const added = await withKey(key.secret, "POST", `${merchant}/domains`, {
+      origin: "http://localhost:5173",
+    });
+    expect(added.statusCode).toBe(201);
     expect((await owner.call("GET", `${url}/keys`)).json().keys[0].lastUsedAt).not.toBeNull();
     expect((await owner.call("GET", `${url}/activity`)).json().activity).toMatchObject([
-      { action: "project.updated", actorType: "key", actor: "CI" },
+      { action: "domain.added", actorType: "key", actor: "CI" },
       { action: "key.created", actorType: "person" },
       { action: "project.created", actorType: "person" },
     ]);
@@ -283,19 +298,74 @@ describe("secret keys and activity", () => {
   });
 });
 
-describe("SDK, dashboard and analytics", () => {
-  it("serves any web origin, and nothing that is not one", async () => {
-    const { project } = await tenant("production");
+describe("domains, SDK config, dashboard and analytics", () => {
+  it("serves config only after DNS ownership is proven", async () => {
+    const { owner, project } = await tenant("production");
     const origin = "https://app.example.com";
+    const added = (
+      await owner.call("POST", `/internal/projects/${project.id}/domains`, { origin })
+    ).json();
+    const verify = () =>
+      owner.call("POST", `/internal/projects/${project.id}/domains/${added.id}/verify`);
+
+    const blocked = await config(project.publicId, origin);
+    expect(blocked.json().error.code).toBe("ORIGIN_UNVERIFIED");
+
+    dns.set(added.challenge.name, [["brim-verification=wrong"]]);
+    expect((await verify()).json().error.code).toBe("VERIFICATION_FAILED");
+
+    const value: string = added.challenge.value;
+    dns.set(added.challenge.name, [[value.slice(0, 10), value.slice(10)]]);
+    expect((await verify()).statusCode).toBe(200);
+    expect((await verify()).statusCode).toBe(200);
+
     const allowed = await config(project.publicId, origin);
     expect(allowed.headers["access-control-allow-origin"]).toBe(origin);
     expect(allowed.json()).toMatchObject({
       app: { name: "dApp", origin },
       walletConnect: { enabled: true, customerProjectId: null, managedBinding: null },
     });
-    for (const bad of [undefined, "null", "file://", "https://a.test/path"]) {
-      expect((await config(project.publicId, bad)).statusCode, String(bad)).toBe(403);
-    }
+    expect((await config(project.publicId, "https://app.example.com.evil.test")).statusCode).toBe(
+      403,
+    );
+    expect((await config(project.publicId)).statusCode).toBe(403);
+
+    // Revoking removes access.
+    await owner.call("DELETE", `/internal/projects/${project.id}/domains/${added.id}`);
+    expect((await config(project.publicId, origin)).statusCode).toBe(403);
+  });
+
+  it("refuses an expired challenge", async () => {
+    const { owner, project } = await tenant("production");
+    const added = (
+      await owner.call("POST", `/internal/projects/${project.id}/domains`, {
+        origin: "https://late.example.com",
+      })
+    ).json();
+    await pool.query("update domain_challenges set expires_at = now() where domain_id = $1", [
+      added.id,
+    ]);
+    dns.set(added.challenge.name, [[added.challenge.value]]);
+    const response = await owner.call(
+      "POST",
+      `/internal/projects/${project.id}/domains/${added.id}/verify`,
+    );
+    expect(response.statusCode).toBe(422);
+  });
+
+  it.each([
+    ["production", "http://localhost:5173"],
+    ["production", "http://app.example.com"],
+    ["production", "https://*.example.com"],
+    ["production", "https://app.example.com/path"],
+    ["production", "https://192.168.0.1"],
+    ["development", "ftp://localhost"],
+  ])("rejects a %s origin of %s", async (environment, origin) => {
+    const { owner, project } = await tenant(environment);
+    const response = await owner.call("POST", `/internal/projects/${project.id}/domains`, {
+      origin,
+    });
+    expect(response.statusCode).toBe(400);
   });
 
   it("keeps the dashboard's routes to the dashboard's own pages", async () => {
@@ -360,6 +430,7 @@ describe("SDK, dashboard and analytics", () => {
   it("works through the SDK, then stops when the project is disabled", async () => {
     const { owner, project } = await tenant();
     const origin = "http://localhost:5173";
+    await owner.call("POST", `/internal/projects/${project.id}/domains`, { origin });
     const load = () =>
       fetchProjectConfig({
         projectId: project.publicId,
@@ -378,6 +449,7 @@ describe("SDK, dashboard and analytics", () => {
   it("serves a saved WalletConnect ID only while the transport is on", async () => {
     const { owner, project } = await tenant();
     const origin = "http://localhost:5173";
+    await owner.call("POST", `/internal/projects/${project.id}/domains`, { origin });
     const url = `/internal/projects/${project.id}/transport-config`;
     const walletConnectProjectId = "a".repeat(32);
     const served = async () => (await config(project.publicId, origin)).json().walletConnect;
@@ -409,9 +481,10 @@ describe("SDK, dashboard and analytics", () => {
     expect(removed.json()).toMatchObject({ walletConnectProjectId: null, revision: 3 });
   });
 
-  it("records bounded connection test reports", async () => {
+  it("records bounded connection test reports from verified origins only", async () => {
     const { owner, org, project } = await tenant();
     const origin = "http://localhost:5173";
+    await owner.call("POST", `/internal/projects/${project.id}/domains`, { origin });
     const url = `/v1/sdk/projects/${project.publicId}/diagnostics`;
     const report = { outcome: "origin_denied", source: "inline_customer", configRevision: 2 };
     const send = (from: string, payload: object = report) =>
@@ -419,7 +492,7 @@ describe("SDK, dashboard and analytics", () => {
 
     const preflight = await app.inject({ method: "OPTIONS", url, headers: { origin } });
     expect(preflight.headers["access-control-allow-origin"]).toBe(origin);
-    expect((await send("null")).statusCode).toBe(403);
+    expect((await send("https://evil.example.com")).statusCode).toBe(403);
     expect((await send(origin, { ...report, pairingUri: "wc:secret" })).statusCode).toBe(400);
     for (let i = 0; i < 22; i++) expect((await send(origin)).statusCode).toBe(204);
 
@@ -437,8 +510,8 @@ describe("SDK, dashboard and analytics", () => {
       await owner.call("GET", `/internal/organizations/${org.id}/projects`)
     ).json();
     expect(projects).toMatchObject([
-      { name: "dApp", lastTest: "origin_denied" },
-      { name: "New", lastTest: null },
+      { name: "dApp", verifiedSites: 1, lastTest: "origin_denied" },
+      { name: "New", verifiedSites: 0, lastTest: null },
     ]);
     expect((await (await tenant()).owner.call("GET", list)).statusCode).toBe(404);
   });
@@ -447,13 +520,14 @@ describe("SDK, dashboard and analytics", () => {
     const { owner, project } = await tenant();
     const origin = "http://localhost:5173";
     const base = `/internal/projects/${project.id}`;
+    await owner.call("POST", `/internal/projects/${project.id}/domains`, { origin });
     const url = `/v1/sdk/projects/${project.publicId}/connection-events`;
     const send = (payload: object, from = origin) =>
       app.inject({ method: "POST", url, headers: { origin: from }, payload });
     const report = { wallet: "varial", outcome: "connected" };
     const preflight = await app.inject({ method: "OPTIONS", url, headers: { origin } });
     expect(preflight.headers["access-control-allow-origin"]).toBe(origin);
-    expect((await send(report, "null")).statusCode).toBe(403);
+    expect((await send(report, "https://unverified.example.org")).statusCode).toBe(403);
     expect((await send({ ...report, address: "unexpected" })).statusCode).toBe(400);
     expect((await send({ ...report, wallet: "__proto__" })).statusCode).toBe(400);
     expect(
@@ -573,6 +647,7 @@ describe("SDK, dashboard and analytics", () => {
     const { owner, org, project } = await tenant();
     const base = `/internal/projects/${project.id}`;
     const origin = "http://localhost:5173";
+    await owner.call("POST", `/internal/projects/${project.id}/domains`, { origin });
     const send = (includeIpAddress?: boolean) =>
       app.inject({
         method: "POST",
@@ -618,6 +693,7 @@ describe("SDK, dashboard and analytics", () => {
   it("accepts structured SDK and dashboard reports and keeps them within the project", async () => {
     const { owner, project } = await tenant();
     const origin = "http://localhost:5173";
+    await owner.call("POST", `/internal/projects/${project.id}/domains`, { origin });
     const base = `/internal/projects/${project.id}`;
     const dashboard = `${base}/logs`;
     const url = `/v1/sdk/projects/${project.publicId}/logs`;
@@ -634,7 +710,7 @@ describe("SDK, dashboard and analytics", () => {
         headers: { origin: from },
         payload: { entries },
       });
-    expect((await send("null")).statusCode).toBe(403);
+    expect((await send("https://unverified.example")).statusCode).toBe(403);
     const entryWithMessage = { ...entry, message: "raw wallet output" };
     expect((await send(origin, [entryWithMessage])).statusCode).toBe(400);
     expect((await send(origin)).statusCode).toBe(201);

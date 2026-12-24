@@ -1,6 +1,6 @@
 # Brim API
 
-Projects, secret keys, SDK config, connection tests and analytics for Brim.
+Projects, allowed sites, secret keys, SDK config, connection tests and analytics for Brim.
 The dashboard lives in [brim](https://github.com/3rikeHQ/brim); the SDK in
 [brim-sdk](https://github.com/3rikeHQ/brim-sdk).
 

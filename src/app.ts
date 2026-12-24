@@ -1,3 +1,4 @@
+import { resolveTxt as dnsResolveTxt } from "node:dns/promises";
 import rateLimit from "@fastify/rate-limit";
 import type { ApiErrorBody, ApiErrorCode } from "@brim/contracts";
 import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from "fastify";
@@ -8,7 +9,7 @@ import { hashToken } from "./challenge.js";
 import { ApiError } from "./errors.js";
 import type { ConnectionInsightsOptions } from "./insights.js";
 import { slidingWindow } from "./limits.js";
-import { managementRoutes } from "./management.js";
+import { managementRoutes, type ResolveTxt } from "./management.js";
 import { publicRoutes } from "./public.js";
 
 export type AppOptions = {
@@ -18,6 +19,7 @@ export type AppOptions = {
   dashboardOrigin: string;
   /** Sent by the dashboard's server with everything it forwards. */
   internalSecret: string;
+  resolveTxt?: ResolveTxt;
   keyRateLimit?: number;
   userRateLimit?: number;
   publicRateLimit?: number;
@@ -115,6 +117,7 @@ export async function buildApp(options: AppOptions) {
     auth: options.auth,
     dashboardOrigin: options.dashboardOrigin,
     limit,
+    resolveTxt: options.resolveTxt ?? dnsResolveTxt,
     keyRateLimit: options.keyRateLimit ?? 120,
     userRateLimit: options.userRateLimit ?? 300,
   });

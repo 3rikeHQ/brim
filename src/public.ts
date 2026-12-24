@@ -34,10 +34,6 @@ const connectionReport = z.strictObject({
   includeIpAddress: z.boolean().optional(),
 });
 
-function isWebOrigin(value: string) {
-  return value.length <= 300 && /^https?:\/\//.test(value) && URL.parse(value)?.origin === value;
-}
-
 export function publicRoutes(
   app: FastifyInstance,
   pool: pg.Pool,
@@ -47,7 +43,7 @@ export function publicRoutes(
 ) {
   const config = { rateLimit: { max: rateLimit, timeWindow: "1 minute" } };
 
-  /** The one gate for SDK requests: a known, active project, asked from a web page. */
+  /** The one gate for SDK requests: a known, active project on a verified origin. */
   async function authorize(request: FastifyRequest, reply: FastifyReply) {
     const origin = request.headers.origin;
     reply.header("vary", "Origin");
@@ -61,9 +57,12 @@ export function publicRoutes(
     const project = rows[0];
     if (!project) throw new ApiError(404, "INVALID_PROJECT", "Unknown project ID");
 
-    // Any site may ask. Which sites can use phone wallets is set on the WalletConnect allowlist.
-    if (!origin || !isWebOrigin(origin)) {
-      throw new ApiError(403, "ORIGIN_UNVERIFIED", "Send the request from a web page");
+    const verified = await pool.query(
+      "select 1 from project_domains where project_id = $1 and origin = $2 and status = 'verified'",
+      [project.id, origin ?? ""],
+    );
+    if (!origin || !verified.rowCount) {
+      throw new ApiError(403, "ORIGIN_UNVERIFIED", "This origin is not verified for the project");
     }
     if (project.status !== "active") {
       throw new ApiError(403, "PROJECT_DISABLED", "This project is disabled");

@@ -19,7 +19,13 @@ import {
   type ProjectRow,
 } from "./access.js";
 import type { Auth } from "./auth.js";
-import { createPublicId, createSecretKey, hashToken } from "./challenge.js";
+import {
+  createChallenge,
+  createPublicId,
+  createSecretKey,
+  hashToken,
+  recordName,
+} from "./challenge.js";
 import { transaction } from "./db.js";
 import { ApiError } from "./errors.js";
 import type { Limit } from "./limits.js";
@@ -30,12 +36,16 @@ import {
   saveSdkLogs,
   sdkLogs,
 } from "./insights.js";
+import { canonicalOrigin, isLocalhost } from "./origins.js";
 import { readTransportConfig } from "./transport.js";
 
 const MAX_ACTIVE_KEYS = 10;
 const ACTIVITY_LIMIT = 50;
 
+export type ResolveTxt = (name: string) => Promise<string[][]>;
+
 type Deps = {
+  resolveTxt: ResolveTxt;
   pool: pg.Pool;
   auth: Auth;
   dashboardOrigin: string;
@@ -252,14 +262,24 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     const user = await userId(request);
     const organization = param(request, "orgId");
     await requireMember(pool, organization, user);
-    const { rows } = await pool.query<ProjectRow & { last_test: string | null }>(
+    const { rows } = await pool.query<
+      ProjectRow & { verified_sites: number; last_test: string | null }
+    >(
       `select p.*,
+       (select count(*)::int from project_domains
+        where project_id = p.id and status = 'verified') as verified_sites,
        (select outcome from project_diagnostics
         where project_id = p.id order by id desc limit 1) as last_test
        from projects p where organization_id = $1 order by created_at`,
       [organization],
     );
-    return { projects: rows.map((p) => ({ ...view(p), lastTest: p.last_test })) };
+    return {
+      projects: rows.map((p) => ({
+        ...view(p),
+        verifiedSites: p.verified_sites,
+        lastTest: p.last_test,
+      })),
+    };
   });
 
   app.post("/internal/organizations/:orgId/projects", async (request, reply) => {
@@ -283,7 +303,16 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
 
   shared.get("/projects/:id", async (request) => {
     const { project } = await readable(request);
-    return { ...view(project), role: project.role };
+    const domains = await pool.query(
+      `select id, origin, status, verified_at as "verifiedAt" from project_domains
+       where project_id = $1 and status <> 'revoked' order by created_at`,
+      [project.id],
+    );
+    return {
+      ...view(project),
+      role: project.role,
+      domains: domains.rows,
+    };
   });
 
   shared.patch("/projects/:id", async (request) => {
@@ -556,5 +585,117 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
       }
       return readTransportConfig(db, project.id);
     });
+  });
+
+  /** Adding an existing origin issues a fresh challenge, since only its hash is stored. */
+  shared.post("/projects/:id/domains", async (request, reply) => {
+    const { user, project } = await managed(request);
+    const body = parse(z.strictObject({ origin: z.string().max(300) }), request.body);
+    const origin = canonicalOrigin(body.origin, project.environment);
+    // canonicalOrigin only lets localhost through for development projects.
+    const local = isLocalhost(new URL(origin).hostname);
+    const challenge = createChallenge();
+
+    const domain = await transaction(pool, async (db) => {
+      const { rows } = await db.query<{ id: string; status: string }>(
+        `insert into project_domains (project_id, origin, status, verified_at)
+         values ($1, $2, $3, $4)
+         on conflict (project_id, origin) do update set
+           status = case when project_domains.status = 'verified' then 'verified' else excluded.status end,
+           verified_at = coalesce(project_domains.verified_at, excluded.verified_at)
+         returning id, status`,
+        [project.id, origin, local ? "verified" : "pending", local ? new Date() : null],
+      );
+      const domain = rows[0]!;
+      if (domain.status === "pending") {
+        await db.query(
+          `insert into domain_challenges (domain_id, token_hash, expires_at) values ($1, $2, $3)
+           on conflict (domain_id) do update set
+             token_hash = excluded.token_hash, expires_at = excluded.expires_at, consumed_at = null`,
+          [domain.id, challenge.hash, challenge.expiresAt],
+        );
+      }
+      await bumpConfig(db, project.id);
+      await audit(db, project.organization_id, project.id, user, "domain.added");
+      return domain;
+    });
+
+    return reply.status(201).send({
+      id: domain.id,
+      origin,
+      status: domain.status,
+      challenge:
+        domain.status === "pending"
+          ? {
+              type: "TXT",
+              name: recordName(origin),
+              value: challenge.value,
+              expiresAt: challenge.expiresAt,
+            }
+          : null,
+    });
+  });
+
+  shared.post("/projects/:id/domains/:domainId/verify", async (request) => {
+    const { user, project } = await managed(request);
+    const domainId = param(request, "domainId");
+    const { rows } = await pool.query<{
+      origin: string;
+      status: string;
+      token_hash: string | null;
+      expires_at: Date | null;
+      consumed_at: Date | null;
+    }>(
+      `select d.origin, d.status, c.token_hash, c.expires_at, c.consumed_at
+       from project_domains d left join domain_challenges c on c.domain_id = d.id
+       where d.id = $1 and d.project_id = $2`,
+      [domainId, project.id],
+    );
+    const domain = rows[0];
+    if (!domain || domain.status === "revoked") throw new ApiError(404, "NOT_FOUND", "Not found");
+    if (domain.status === "verified") return { status: "verified" };
+
+    const failed = (message: string) => new ApiError(422, "VERIFICATION_FAILED", message);
+    if (!domain.token_hash || domain.consumed_at || domain.expires_at! <= new Date()) {
+      throw failed("The challenge has expired. Add the domain again for a new one.");
+    }
+    const records = await deps.resolveTxt(recordName(domain.origin)).catch(() => []);
+    // A long TXT value arrives split into chunks.
+    if (!records.some((chunks) => hashToken(chunks.join("")) === domain.token_hash)) {
+      throw failed("TXT record not found yet. DNS changes can take a few minutes.");
+    }
+
+    await transaction(pool, async (db) => {
+      const consumed = await db.query(
+        `update domain_challenges set consumed_at = now()
+         where domain_id = $1 and token_hash = $2 and consumed_at is null`,
+        [domainId, domain.token_hash],
+      );
+      if (!consumed.rowCount) throw failed("The challenge was already used or replaced.");
+      const verified = await db.query(
+        "update project_domains set status = 'verified', verified_at = now() where id = $1 and status <> 'revoked'",
+        [domainId],
+      );
+      if (!verified.rowCount) throw failed("The domain was removed.");
+      await bumpConfig(db, project.id);
+      await audit(db, project.organization_id, project.id, user, "domain.verified");
+    });
+    return { status: "verified" };
+  });
+
+  shared.delete("/projects/:id/domains/:domainId", async (request, reply) => {
+    const { user, project } = await managed(request);
+    const domainId = param(request, "domainId");
+    await transaction(pool, async (db) => {
+      const revoked = await db.query(
+        "update project_domains set status = 'revoked', verified_at = null where id = $1 and project_id = $2",
+        [domainId, project.id],
+      );
+      if (!revoked.rowCount) throw new ApiError(404, "NOT_FOUND", "Not found");
+      await db.query("delete from domain_challenges where domain_id = $1", [domainId]);
+      await bumpConfig(db, project.id);
+      await audit(db, project.organization_id, project.id, user, "domain.revoked");
+    });
+    return reply.status(204).send();
   });
 }
