@@ -91,7 +91,7 @@ const config = (publicId: string, origin?: string) =>
 describe("projects", () => {
   it("creates a project with a publishable ID", async () => {
     const { project } = await tenant();
-    expect(project.publicId).toMatch(/^3rc_proj_[\w-]{32}$/);
+    expect(project.publicId).toMatch(/^brim_proj_[\w-]{32}$/);
   });
 
   it("requires sign-in and a trusted origin for writes", async () => {
@@ -132,6 +132,9 @@ describe("projects", () => {
       ["GET", `/v1/projects/${id}/transport-config`],
       ["PUT", `/v1/projects/${id}/transport-config`, { enabled: false, revision: 0 }],
       ["DELETE", `/v1/projects/${id}/transport-config/walletconnect-id`],
+      ["GET", `/v1/projects/${id}/activity`],
+      ["GET", `/v1/projects/${id}/keys`],
+      ["POST", `/v1/projects/${id}/keys`, { name: "x" }],
       // Own project, another tenant's domain id.
       ["DELETE", `/v1/projects/${attacker.project.id}/domains/${domain.id}`],
       ["POST", `/v1/projects/${attacker.project.id}/domains/${domain.id}/verify`],
@@ -159,6 +162,108 @@ describe("projects", () => {
   });
 });
 
+describe("secret keys and activity", () => {
+  const withKey = (secret: string, method: Method, url: string, payload?: object) =>
+    app.inject({
+      method,
+      url,
+      headers: { authorization: `Bearer ${secret}` },
+      ...(payload ? { payload } : {}),
+    });
+
+  async function keyed() {
+    const made = await tenant();
+    const url = `/v1/projects/${made.project.id}`;
+    const response = await made.owner.call("POST", `${url}/keys`, { name: "CI" });
+    expect(response.statusCode).toBe(201);
+    return { ...made, url, key: response.json() as { id: string; secret: string; hint: string } };
+  }
+
+  it("shows a secret once and stores only its hash", async () => {
+    const { owner, url, key } = await keyed();
+    expect(key.secret).toMatch(/^brim_sk_[\w-]{43}$/);
+    const listed = await owner.call("GET", `${url}/keys`);
+    expect(listed.json().keys).toMatchObject([{ id: key.id, name: "CI", lastUsedAt: null }]);
+    expect(listed.body).not.toContain(key.secret);
+    const stored = await pool.query("select * from project_api_keys where id = $1", [key.id]);
+    expect(JSON.stringify(stored.rows)).not.toContain(key.secret);
+  });
+
+  it("lets a server manage its own project without a cookie or origin", async () => {
+    const { owner, url, key } = await keyed();
+    expect((await withKey(key.secret, "GET", url)).statusCode).toBe(200);
+    const added = await withKey(key.secret, "POST", `${url}/domains`, {
+      origin: "http://localhost:5173",
+    });
+    expect(added.statusCode).toBe(201);
+    expect((await owner.call("GET", `${url}/keys`)).json().keys[0].lastUsedAt).not.toBeNull();
+    expect((await owner.call("GET", `${url}/activity`)).json().activity).toMatchObject([
+      { action: "domain.added", actorType: "key", actor: "CI" },
+      { action: "key.created", actorType: "person" },
+      { action: "project.created", actorType: "person" },
+    ]);
+  });
+
+  it("keeps a key inside its project and away from keys, disabling and organizations", async () => {
+    const { org, url, key } = await keyed();
+    const other = await tenant();
+    const attempts: [Method, string, number, object?][] = [
+      ["GET", `/v1/projects/${other.project.id}`, 404],
+      ["PATCH", `/v1/projects/${other.project.id}`, 404, { name: "stolen" }],
+      ["GET", `${url}/keys`, 401],
+      ["POST", `${url}/keys`, 403, { name: "another" }],
+      ["DELETE", `${url}/keys/${key.id}`, 403],
+      ["POST", `${url}/disable`, 403],
+      ["GET", "/v1/organizations", 401],
+      ["GET", `/v1/organizations/${org.id}/projects`, 401],
+    ];
+    for (const [method, path, status, body] of attempts) {
+      const response = await withKey(key.secret, method, path, body);
+      expect(response.statusCode, `${method} ${path}`).toBe(status);
+    }
+  });
+
+  it("refuses a revoked or unknown key, even beside a valid session", async () => {
+    const { owner, url, key } = await keyed();
+    expect((await owner.call("DELETE", `${url}/keys/${key.id}`)).statusCode).toBe(204);
+    expect((await withKey(key.secret, "GET", url)).statusCode).toBe(401);
+    expect((await withKey("brim_sk_guess", "GET", url)).statusCode).toBe(401);
+    const signedIn = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-up/email",
+      headers: { origin: DASHBOARD },
+      payload: {
+        name: "T",
+        email: `${randomUUID()}@example.com`,
+        password: "correct-horse-battery",
+      },
+    });
+    const cookie = signedIn.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+    const both = await app.inject({
+      method: "GET",
+      url,
+      headers: { cookie, authorization: `Bearer ${key.secret}` },
+    });
+    expect(both.statusCode).toBe(401);
+    expect((await owner.call("GET", `${url}/keys`)).json().keys).toEqual([]);
+  });
+
+  it("limits how many keys are active, and who can create them", async () => {
+    const { owner, org, project, url } = await keyed();
+    const create = () => owner.call("POST", `${url}/keys`, { name: "more" });
+    const rest = await Promise.all(Array.from({ length: 12 }, create));
+    expect(rest.filter((r) => r.statusCode === 201)).toHaveLength(9);
+    expect(rest.filter((r) => r.statusCode === 409)).toHaveLength(3);
+    const viewer = await user();
+    await pool.query(
+      "insert into memberships (organization_id, user_id, role) values ($1, $2, 'viewer')",
+      [org.id, viewer.id],
+    );
+    const made = await viewer.call("POST", `/v1/projects/${project.id}/keys`, { name: "x" });
+    expect(made.statusCode).toBe(403);
+  });
+});
+
 describe("domains and SDK config", () => {
   it("serves config only after DNS ownership is proven", async () => {
     const { owner, project } = await tenant("production");
@@ -172,7 +277,7 @@ describe("domains and SDK config", () => {
     const blocked = await config(project.publicId, origin);
     expect(blocked.json().error.code).toBe("ORIGIN_UNVERIFIED");
 
-    dns.set(added.challenge.name, [["3rike-connect-verification=wrong"]]);
+    dns.set(added.challenge.name, [["brim-verification=wrong"]]);
     expect((await verify()).json().error.code).toBe("VERIFICATION_FAILED");
 
     const value: string = added.challenge.value;
@@ -306,7 +411,7 @@ describe("domains and SDK config", () => {
   it("rate limits public config", async () => {
     let last = 0;
     for (let i = 0; i < 100; i++)
-      last = (await config("3rc_proj_unknown", "https://a.test")).statusCode;
+      last = (await config("brim_proj_unknown", "https://a.test")).statusCode;
     expect(last).toBe(429);
   });
 });

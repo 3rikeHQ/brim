@@ -17,7 +17,7 @@ export type ProjectRow = {
 };
 
 // Outsiders get 404, not 403, so ids of other tenants cannot be probed.
-const notFound = () => new ApiError(404, "NOT_FOUND", "Not found");
+export const notFound = () => new ApiError(404, "NOT_FOUND", "Not found");
 const forbidden = () => new ApiError(403, "FORBIDDEN", "Your role does not allow this");
 
 export async function requireMember(db: Db, organizationId: string, userId: string) {
@@ -48,15 +48,16 @@ export async function requireProject(db: Db, projectId: string, userId: string) 
   return rows[0];
 }
 
+/** `actor` is a user ID, or `key:` and the ID of the secret key that made the request. */
 export async function audit(
   db: Db,
   organizationId: string,
   projectId: string | null,
-  userId: string,
+  actor: string,
   action: string,
 ) {
   await db.query(
     "insert into audit_events (organization_id, project_id, actor_user_id, action) values ($1, $2, $3, $4)",
-    [organizationId, projectId, userId, action],
+    [organizationId, projectId, actor, action],
   );
 }
