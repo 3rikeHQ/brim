@@ -38,7 +38,6 @@ const GROUPS = [
     [
       ["wallets", "Wallets"],
       ["phones", "Phone wallets"],
-      ["sites", "Your sites"],
     ],
   ],
   [
@@ -118,10 +117,6 @@ export default function Docs() {
                 Pick the development stage to work on localhost, and copy the project ID.
               </li>
               <li>
-                <b>Add your site.</b> For a local app that is an address such as{" "}
-                <code>http://localhost:5173</code>. The port matters.
-              </li>
-              <li>
                 <b>Add the code.</b> In React that is one provider, and one button wherever you want
                 it. Everything below works without React too.
               </li>
@@ -174,7 +169,7 @@ account?.chainId;                   // "stellar:testnet"
 const { open } = useConnectModal(); // open the popup from your own button
 const { status, error } = ${HOOK}(); // "loading", "ready" or "error"`}
               javascript={`const account = client.getActiveAccount("stellar:testnet"); // null until someone connects
-account?.address; // "G..."
+account?.accountId.split(":")[2]; // "G..."
 account?.chainId; // "stellar:testnet"
 
 const stop = client.subscribe(() => {
@@ -329,7 +324,8 @@ await client.disconnectAll(); // they signed out`}
                 <a href="https://dashboard.reown.com" target="_blank" rel="noreferrer">
                   dashboard.reown.com
                 </a>{" "}
-                and add your site to its allowlist.
+                and add your site to its allowlist. That list is where you choose which sites can
+                use it.
               </li>
               <li>
                 Save its ID under <b>Phone wallets</b> in your project, or pass it as{" "}
@@ -344,19 +340,6 @@ await runDiagnostics?.();`}
               javascript={`const { client, runDiagnostics } = await ${CREATE_CLIENT}(options);
 await runDiagnostics();`}
             />
-          </Section>
-
-          <Section id="sites">
-            <p>
-              A project ID is public, so {BRAND} only answers on the sites you list. Each one is an
-              exact address: <code>https://example.com</code> does not include{" "}
-              <code>https://www.example.com</code>.
-            </p>
-            <p>
-              Localhost is accepted straight away in a development project, and refused in staging
-              and production. A live domain needs one TXT record in its DNS. The dashboard gives you
-              the name and the value, which work for 24 hours.
-            </p>
           </Section>
 
           <Section id="errors">
@@ -401,7 +384,7 @@ await runDiagnostics();`}
             <Terms
               of={[
                 ["INVALID_PROJECT", "The project ID is wrong."],
-                ["ORIGIN_UNVERIFIED", "Add this site to your project, or finish its DNS record."],
+                ["ORIGIN_UNVERIFIED", "Run the SDK in a page served over http or https."],
                 ["PROJECT_DISABLED", "Someone disabled the project."],
                 ["UNSUPPORTED_NETWORK", "Allow the network in the project settings."],
                 ["UNREACHABLE", "The API did not answer. Check apiUrl."],
@@ -412,13 +395,11 @@ await runDiagnostics();`}
           <Section id="keys">
             <p>
               You do not need a secret key to connect wallets. One is useful when your own server or
-              a deploy script should manage a project, for example to add a site for each preview.
-              Create it under <b>Secret keys</b> in your project. We show it once.
+              a deploy script should manage a project, for example to read its analytics. Create it
+              under <b>Secret keys</b> in your project. We show it once.
             </p>
-            <Code>{`curl ${PUBLIC_API_URL}/v1/projects/$PROJECT/domains \\
-  -H "Authorization: Bearer $BRIM_SECRET_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"origin": "https://preview.example.com"}'`}</Code>
+            <Code>{`curl ${PUBLIC_API_URL}/v1/projects/$PROJECT/analytics?days=7 \\
+  -H "Authorization: Bearer $BRIM_SECRET_KEY"`}</Code>
             <p>
               Here <code>$PROJECT</code> is the ID in your project&rsquo;s dashboard address, not
               the public project ID. The Secret keys page has this command filled in.
@@ -429,12 +410,9 @@ await runDiagnostics();`}
             </p>
             <Terms
               of={[
-                ["GET", "The project and its sites"],
+                ["GET", "The project"],
                 ["PATCH", "Change name and networks"],
                 ["GET /activity", "The last 50 changes"],
-                ["POST /domains", "Add a site. A live one answers with its DNS record"],
-                ["POST /domains/:id/verify", "Check the DNS record"],
-                ["DELETE /domains/:id", "Remove a site"],
                 ["GET /transport-config", "Phone wallet settings. PUT changes them"],
                 ["GET /transport-config/diagnostics", "Recent connection tests"],
                 ["GET /analytics?days=7", "Daily wallet connection outcomes"],

@@ -70,7 +70,7 @@ function Report({ base, days }: { base: string; days: ConnectionAnalytics["days"
             <h3>No connection attempts in this range</h3>
             <p className="text-muted">
               Set <code>analytics: true</code> in <code>createBrim</code> and try connecting a
-              wallet from a verified site.
+              wallet on your site.
             </p>
           </div>
         ))}

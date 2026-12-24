@@ -20,9 +20,6 @@ const ACTION: Record<string, string> = {
   "project.disabled": "Project disabled",
   "transport.updated": "Phone wallets changed",
   "transport.id_removed": "WalletConnect ID removed",
-  "domain.added": "Site added",
-  "domain.verified": "Site verified",
-  "domain.revoked": "Site removed",
   "key.created": "Secret key created",
   "key.revoked": "Secret key revoked",
 };
