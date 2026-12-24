@@ -5,18 +5,28 @@ import { z } from "zod";
 import {
   assertCanManage,
   audit,
+  notFound,
   requireMember,
   requireProject,
   type ProjectRow,
 } from "./access.js";
 import type { Auth } from "./auth.js";
-import { createChallenge, createPublicId, hashToken, recordName } from "./challenge.js";
+import {
+  createChallenge,
+  createPublicId,
+  createSecretKey,
+  hashToken,
+  recordName,
+} from "./challenge.js";
 import { transaction } from "./db.js";
 import { ApiError } from "./errors.js";
 import { canonicalOrigin, isLocalhost } from "./origins.js";
 import { readTransportConfig } from "./transport.js";
 
 export type ResolveTxt = (name: string) => Promise<string[][]>;
+
+const MAX_ACTIVE_KEYS = 10;
+const ACTIVITY_LIMIT = 50;
 
 type Deps = { pool: pg.Pool; auth: Auth; dashboardOrigin: string; resolveTxt: ResolveTxt };
 
@@ -83,7 +93,42 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
   const param = (request: FastifyRequest, key: string) =>
     parse(uuid, (request.params as Record<string, string>)[key]);
 
+  /** The project whose secret key signed this request, or null when it carries none. */
+  async function keyHolder(request: FastifyRequest) {
+    const { authorization } = request.headers;
+    if (authorization === undefined) return null;
+    const secret = /^Bearer (\S+)$/i.exec(authorization)?.[1];
+    const { rows } = await pool.query<{ id: string; project_id: string }>(
+      `update project_api_keys set last_used_at = now()
+       where token_hash = $1 and revoked_at is null returning id, project_id`,
+      [hashToken(secret ?? "")],
+    );
+    // Never falls back to a cookie: a bad key must fail loudly.
+    if (!rows[0]) throw new ApiError(401, "UNAUTHENTICATED", "Unknown or revoked secret key");
+    return { actor: `key:${rows[0].id}`, projectId: rows[0].project_id };
+  }
+
+  /** Loads the project for a member, or for a server holding that project's own key. */
+  async function readable(request: FastifyRequest) {
+    const id = param(request, "id");
+    const key = await keyHolder(request);
+    if (!key) {
+      const user = await userId(request);
+      return { user, project: await requireProject(pool, id, user) };
+    }
+    if (key.projectId !== id) throw notFound();
+    const { rows } = await pool.query<ProjectRow>("select * from projects where id = $1", [id]);
+    return { user: key.actor, project: { ...rows[0]!, role: "admin" as const } };
+  }
+
   async function managed(request: FastifyRequest) {
+    const { user, project } = await readable(request);
+    assertCanManage(project.role, project.environment);
+    return { user, project };
+  }
+
+  /** For what a leaked key must not do: mint or revoke keys, or switch the project off. */
+  async function managedByPerson(request: FastifyRequest) {
     const user = await userId(request);
     const project = await requireProject(pool, param(request, "id"), user);
     assertCanManage(project.role, project.environment);
@@ -153,8 +198,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   app.get("/v1/projects/:id", async (request) => {
-    const user = await userId(request);
-    const project = await requireProject(pool, param(request, "id"), user);
+    const { project } = await readable(request);
     const domains = await pool.query(
       `select id, origin, status, verified_at as "verifiedAt" from project_domains
        where project_id = $1 and status <> 'revoked' order by created_at`,
@@ -182,7 +226,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   app.post("/v1/projects/:id/disable", async (request) => {
-    const { user, project } = await managed(request);
+    const { user, project } = await managedByPerson(request);
     await transaction(pool, async (db) => {
       await db.query("update projects set status = 'disabled' where id = $1", [project.id]);
       await bumpConfig(db, project.id);
@@ -191,15 +235,85 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return { status: "disabled" };
   });
 
+  app.get("/v1/projects/:id/activity", async (request) => {
+    const { project } = await readable(request);
+    const { rows } = await pool.query(
+      `select a.id, a.action, a.created_at as "at",
+       case when k.id is not null then 'key' else 'person' end as "actorType",
+       coalesce(k.name, u.email) as actor
+       from audit_events a
+       left join "user" u on u.id = a.actor_user_id
+       left join project_api_keys k on 'key:' || k.id = a.actor_user_id
+       where a.project_id = $1 order by a.id desc limit $2`,
+      [project.id, ACTIVITY_LIMIT],
+    );
+    return { activity: rows };
+  });
+
+  app.get("/v1/projects/:id/keys", async (request) => {
+    const { project } = await managedByPerson(request);
+    const { rows } = await pool.query(
+      `select id, name, hint, created_at as "createdAt", last_used_at as "lastUsedAt"
+       from project_api_keys where project_id = $1 and revoked_at is null order by created_at`,
+      [project.id],
+    );
+    return { keys: rows };
+  });
+
+  app.post("/v1/projects/:id/keys", async (request, reply) => {
+    const { user, project } = await managedByPerson(request);
+    const body = parse(z.strictObject({ name }), request.body);
+    const secret = createSecretKey();
+    const key = await transaction(pool, async (db) => {
+      // Holding the project row keeps two requests from both passing the limit.
+      await db.query("select 1 from projects where id = $1 for update", [project.id]);
+      const active = await db.query(
+        "select 1 from project_api_keys where project_id = $1 and revoked_at is null",
+        [project.id],
+      );
+      if (active.rowCount! >= MAX_ACTIVE_KEYS) {
+        throw new ApiError(
+          409,
+          "CONFLICT",
+          "Revoke a key first: 10 is the most a project can hold",
+        );
+      }
+      const { rows } = await db.query(
+        `insert into project_api_keys (project_id, name, token_hash, hint) values ($1, $2, $3, $4)
+         returning id, name, hint, created_at as "createdAt", last_used_at as "lastUsedAt"`,
+        [project.id, body.name, secret.hash, secret.hint],
+      );
+      await audit(db, project.organization_id, project.id, user, "key.created");
+      return rows[0];
+    });
+    return reply
+      .status(201)
+      .header("cache-control", "no-store")
+      .send({ ...key, secret: secret.value });
+  });
+
+  app.delete("/v1/projects/:id/keys/:keyId", async (request, reply) => {
+    const { user, project } = await managedByPerson(request);
+    const keyId = param(request, "keyId");
+    await transaction(pool, async (db) => {
+      const revoked = await db.query(
+        `update project_api_keys set revoked_at = now()
+         where id = $1 and project_id = $2 and revoked_at is null`,
+        [keyId, project.id],
+      );
+      if (!revoked.rowCount) throw notFound();
+      await audit(db, project.organization_id, project.id, user, "key.revoked");
+    });
+    return reply.status(204).send();
+  });
+
   app.get("/v1/projects/:id/transport-config", async (request) => {
-    const user = await userId(request);
-    const project = await requireProject(pool, param(request, "id"), user);
+    const { project } = await readable(request);
     return readTransportConfig(pool, project.id);
   });
 
   app.get("/v1/projects/:id/transport-config/diagnostics", async (request) => {
-    const user = await userId(request);
-    const project = await requireProject(pool, param(request, "id"), user);
+    const { project } = await readable(request);
     const { rows } = await pool.query(
       `select origin, outcome, source, config_revision as "configRevision",
        created_at as "reportedAt" from project_diagnostics

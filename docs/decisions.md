@@ -13,6 +13,10 @@ SDK decisions and its gaps are in the SDK repository, `docs/architecture.md`.
 4. Connection tests are posted to `/v1/sdk/projects/:publicId/diagnostics` (the plan put them
    under the management path, which a dApp's page cannot authenticate to). They are reports from
    the developer's page, not proof.
+5. Secret keys (`brim_sk_…`) let a developer's server manage one project. Only a SHA-256 hash is
+   stored and the key is shown once. A key cannot list, create or revoke keys, disable the project
+   or reach another project, and a bad key is refused even beside a valid session cookie. Up to 10
+   are active per project. The browser SDK needs only the public project ID.
 
 ## Why there is no managed or shared Reown ID (checked 24 December 2026)
 
@@ -36,8 +40,7 @@ No partner or platform programme is documented. The route is a written agreement
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | Domain verification worker                                   | Verified inside the request; no re-verification or domain expiry                |
 | Team invitations                                             | Roles are enforced, but there is no way to add a member                         |
-| Management API keys                                          | Not built                                                                       |
-| Email verification                                           | Not built: no email provider chosen                                             |
+| Email verification and password reset                        | Not built: no email provider chosen                                             |
 | Quotas                                                       | Per-IP rate limits only. Behind the dashboard proxy all developers share one IP |
 | Config caching and signing                                   | 60 s max-age; no ETag, signature or SDK-side cache                              |
 | Separate staging and production environments for one project | One environment per project                                                     |

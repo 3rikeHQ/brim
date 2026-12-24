@@ -22,7 +22,8 @@ export function canonicalOrigin(input: string, environment: string): string {
     if (url.protocol !== "http:" && url.protocol !== "https:") throw invalid("Use http or https");
     return url.origin;
   }
-  if (url.protocol !== "https:") throw invalid("https is required");
+  if (url.protocol !== "https:")
+    throw invalid("Use an https address. Only localhost can use http, in a development project.");
   const host = url.hostname;
   // Ownership is proven with DNS, so the host must be a real domain name.
   if (isIP(host.replace(/^\[|\]$/g, "")) || !/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(host)) {
