@@ -387,7 +387,7 @@ describe("domains and SDK config", () => {
   });
 
   it("records bounded connection test reports from verified origins only", async () => {
-    const { owner, project } = await tenant();
+    const { owner, org, project } = await tenant();
     const origin = "http://localhost:5173";
     await owner.call("POST", `/v1/projects/${project.id}/domains`, { origin });
     const url = `/v1/sdk/projects/${project.publicId}/diagnostics`;
@@ -405,7 +405,37 @@ describe("domains and SDK config", () => {
     const { diagnostics } = (await owner.call("GET", list)).json();
     expect(diagnostics).toHaveLength(20);
     expect(diagnostics[0]).toMatchObject({ ...report, origin });
+    // The project list says how far each project is.
+    await owner.call("POST", `/v1/organizations/${org.id}/projects`, {
+      name: "New",
+      environment: "development",
+      networks: ["testnet"],
+    });
+    const { projects } = (await owner.call("GET", `/v1/organizations/${org.id}/projects`)).json();
+    expect(projects).toMatchObject([
+      { name: "dApp", verifiedSites: 1, lastTest: "origin_denied" },
+      { name: "New", verifiedSites: 0, lastTest: null },
+    ]);
     expect((await (await tenant()).owner.call("GET", list)).statusCode).toBe(404);
+  });
+
+  it("limits sign-in attempts, without counting reads of the session", async () => {
+    const own = await buildApp({
+      pool,
+      redis,
+      auth: createAuth({ pool, secret: "test-secret-".repeat(4), dashboardOrigin: DASHBOARD }),
+      dashboardOrigin: DASHBOARD,
+      rateLimitNamespace: `${database}:auth:`,
+    });
+    const send = async (method: Method, url: string, payload?: object) =>
+      (await own.inject({ method, url, headers: { origin: DASHBOARD }, payload })).statusCode;
+    for (let i = 0; i < 40; i++) expect(await send("GET", "/api/auth/get-session")).toBe(200);
+    // No password in the body: refused before any slow hashing, and still counted.
+    for (let i = 0; i < 30; i++)
+      expect(await send("POST", "/api/auth/sign-in/email", {})).toBe(400);
+    expect(await send("POST", "/api/auth/sign-in/email", {})).toBe(429);
+    expect(await send("GET", "/api/auth/get-session")).toBe(200);
+    await own.close();
   });
 
   it("rate limits public config", async () => {

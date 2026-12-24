@@ -2,6 +2,7 @@
 
 import type { ProjectEnvironment, Role } from "@3rike-connect/contracts";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -15,8 +16,12 @@ import { api, RequestError } from "../api";
 import { Dialog, Loading, Problem, ToastProvider, TopBar } from "../ui";
 import { SignIn } from "./sign-in";
 
-type Session = { email: string; expire: () => void };
-const SessionContext = createContext<Session>({ email: "", expire: () => {} });
+type Session = { email: string; expire: () => void; signOut: () => Promise<void> };
+const SessionContext = createContext<Session>({
+  email: "",
+  expire: () => {},
+  signOut: async () => {},
+});
 export const useSession = () => useContext(SessionContext);
 
 /** Everything under /dashboard: the bar, the toasts, and the door. */
@@ -24,6 +29,7 @@ export function Shell({ children }: { children: ReactNode }) {
   // undefined while we ask, null when nobody is signed in.
   const [email, setEmail] = useState<string | null>();
   const [error, setError] = useState("");
+  const path = usePathname();
 
   const load = useCallback(async () => {
     try {
@@ -36,16 +42,20 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => void load(), [load]);
 
-  const session = useMemo(() => (email ? { email, expire: () => setEmail(null) } : null), [email]);
-
-  const signOut = async () => {
-    try {
-      await api("/api/auth/sign-out", "POST", {});
-      setEmail(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
+  const session = useMemo(
+    () =>
+      email
+        ? {
+            email,
+            expire: () => setEmail(null),
+            signOut: async () => {
+              await api("/api/auth/sign-out", "POST", {});
+              setEmail(null);
+            },
+          }
+        : null,
+    [email],
+  );
 
   return (
     <ToastProvider>
@@ -53,10 +63,18 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link href="/docs">Docs</Link>
         {session && (
           <>
-            <Link href="/dashboard">Projects</Link>
-            <button className="btn plain small ml-2" onClick={() => void signOut()}>
-              Sign out
-            </button>
+            <Link href="/dashboard" aria-current={path === "/dashboard" ? "page" : undefined}>
+              Projects
+            </Link>
+            <Link
+              href="/dashboard/account"
+              className="me"
+              aria-label="Account"
+              title={session.email}
+              aria-current={path === "/dashboard/account" ? "page" : undefined}
+            >
+              {session.email[0]!.toUpperCase()}
+            </Link>
           </>
         )}
       </TopBar>

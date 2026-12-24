@@ -12,35 +12,57 @@ import {
 } from "../brand";
 import { WALLETS } from "../landing/wallets";
 import { Arrow, Code, TopBar } from "../ui";
-import "./docs.css";
+import { CopyPage } from "./copy-page";
 import { DocsNav } from "./nav";
+import { Samples } from "./samples";
+import "./docs.css";
 
 export const metadata: Metadata = {
   title: "Docs",
   description: `How to add ${BRAND} to a Stellar app: set up, signing, theming, errors and secret keys.`,
 };
 
-const SECTIONS = [
-  ["start", "Quick start"],
-  ["account", "Read the account"],
-  ["sign", "Sign a transaction"],
-  ["theme", "Make it yours"],
-  ["own", "Draw your own"],
-  ["javascript", "Without React"],
-  ["wallets", "Wallets"],
-  ["phones", "Phone wallets"],
-  ["sites", "Your sites"],
-  ["errors", "When something fails"],
-  ["keys", "Secret keys"],
-  ["privacy", "What we see"],
-  ["limits", "Not ready yet"],
+const GROUPS = [
+  [
+    "Build",
+    [
+      ["start", "Quick start"],
+      ["account", "Read the account"],
+      ["sign", "Sign a transaction"],
+      ["theme", "Make it yours"],
+      ["own", "Draw your own"],
+    ],
+  ],
+  [
+    "Wallets and sites",
+    [
+      ["wallets", "Wallets"],
+      ["phones", "Phone wallets"],
+      ["sites", "Your sites"],
+    ],
+  ],
+  [
+    "Run it",
+    [
+      ["errors", "When something fails"],
+      ["keys", "Secret keys"],
+      ["privacy", "What we see"],
+      ["limits", "Not ready yet"],
+    ],
+  ],
 ] as const;
-const TITLE = Object.fromEntries(SECTIONS);
+type Id = (typeof GROUPS)[number][1][number][0];
+const TITLE = Object.fromEntries(
+  GROUPS.flatMap(([, sections]): (readonly [Id, string])[] => [...sections]),
+) as Record<Id, string>;
 
-function Section({ id, children }: { id: (typeof SECTIONS)[number][0]; children: ReactNode }) {
+function Section({ id, children }: { id: Id; children: ReactNode }) {
   return (
     <section id={id} className="docs-section">
-      <h2>{TITLE[id]}</h2>
+      <h2>
+        {TITLE[id]}
+        <a className="anchor" href={`#${id}`} aria-label={`Link to ${TITLE[id]}`} />
+      </h2>
       {children}
     </section>
   );
@@ -70,7 +92,7 @@ export default function Docs() {
         <Link href="/dashboard">Dashboard</Link>
       </TopBar>
       <main className="frame docs">
-        <DocsNav sections={SECTIONS} />
+        <DocsNav groups={GROUPS} />
         <article className="page docs-body">
           <header className="docs-head">
             <h1>
@@ -84,6 +106,9 @@ export default function Docs() {
               {BRAND} is pre-alpha. The packages are not on npm yet, and the names on this page may
               still change.
             </p>
+            <div className="justify-self-start">
+              <CopyPage />
+            </div>
           </header>
 
           <Section id="start">
@@ -97,10 +122,12 @@ export default function Docs() {
                 <code>http://localhost:5173</code>. The port matters.
               </li>
               <li>
-                <b>Wrap your app.</b> One provider, and one button wherever you want it.
+                <b>Add the code.</b> In React that is one provider, and one button wherever you want
+                it. Everything below works without React too.
               </li>
             </ol>
-            <Code>{`import { ConnectButton, ConnectProvider } from "${REACT_PACKAGE}";
+            <Samples
+              react={`import { ConnectButton, ConnectProvider } from "${REACT_PACKAGE}";
 
 export function App() {
   return (
@@ -114,27 +141,49 @@ export function App() {
       <ConnectButton />
     </ConnectProvider>
   );
-}`}</Code>
+}`}
+              javascript={`import { ${CREATE_CLIENT} } from "${SDK_PACKAGE}";
+
+const { client } = await ${CREATE_CLIENT}({
+  projectId: "your project ID",
+  apiUrl: "${PUBLIC_API_URL}",
+  chains: ["stellar:testnet"],
+});
+await client.initialize(); // in the browser only
+
+button.onclick = () =>
+  client.connectWallet({ walletId: "varial", chains: ["stellar:testnet"] });`}
+            />
             <p>
-              The button says &ldquo;Connect wallet&rdquo;. Once someone connects, it shows their
-              account and opens a popup with the balance, a copy button and a way to disconnect. For
-              Mainnet, use <code>stellar:pubnet</code> and allow Mainnet in the project.
+              The React button says &ldquo;Connect wallet&rdquo;. Once someone connects, it shows
+              their account and opens a popup with the balance, a copy button and a way to
+              disconnect. For Mainnet, use <code>stellar:pubnet</code> and allow Mainnet in the
+              project.
             </p>
           </Section>
 
           <Section id="account">
-            <p>These hooks work anywhere inside the provider.</p>
-            <Code>{`import { ${HOOK}, useActiveAccount, useConnectModal } from "${REACT_PACKAGE}";
+            <p>In React, these hooks work anywhere inside the provider.</p>
+            <Samples
+              react={`import { ${HOOK}, useActiveAccount, useConnectModal } from "${REACT_PACKAGE}";
 
 const account = useActiveAccount(); // null until someone connects
 account?.address;                   // "G..."
 account?.chainId;                   // "stellar:testnet"
 
 const { open } = useConnectModal(); // open the popup from your own button
-const { status, error } = ${HOOK}(); // "loading", "ready" or "error"`}</Code>
+const { status, error } = ${HOOK}(); // "loading", "ready" or "error"`}
+              javascript={`const account = client.getActiveAccount("stellar:testnet"); // null until someone connects
+account?.address; // "G..."
+account?.chainId; // "stellar:testnet"
+
+const stop = client.subscribe(() => {
+  // Runs after every change. Read the account again here.
+});`}
+            />
             <p>
-              Connections come back after a reload. While <code>status</code> is{" "}
-              <code>loading</code>, wait before you tell anyone they are signed out.
+              Connections come back after a reload. Until <code>status</code> is <code>ready</code>,
+              or <code>initialize()</code> has finished, do not tell anyone they are signed out.
             </p>
           </Section>
 
@@ -143,7 +192,8 @@ const { status, error } = ${HOOK}(); // "loading", "ready" or "error"`}</Code>
               Build the transaction with the Stellar SDK, then hand over its XDR. {BRAND} asks the
               wallet and gives you the signed version. It does not send it: that stays your step.
             </p>
-            <Code>{`const { client } = ${HOOK}();
+            <Samples
+              react={`const { client } = ${HOOK}();
 const account = useActiveAccount();
 
 async function pay(xdr: string) {
@@ -151,7 +201,14 @@ async function pay(xdr: string) {
   type Signed = { signedTxXdr: string };
   const { signedTxXdr } = await client.signTransaction<Signed>(account, xdr);
   // Nothing is on the network yet. Submit signedTxXdr yourself.
-}`}</Code>
+}`}
+              javascript={`async function pay(xdr) {
+  const account = client.getActiveAccount("stellar:testnet");
+  if (!account) return;
+  const { signedTxXdr } = await client.signTransaction(account, xdr);
+  // Nothing is on the network yet. Submit signedTxXdr yourself.
+}`}
+            />
             <p>Before you get the result, the SDK checks three things in the browser:</p>
             <ul className="docs-list">
               <li>The transaction is the one you sent, with nothing changed.</li>
@@ -163,8 +220,8 @@ async function pay(xdr: string) {
 
           <Section id="theme">
             <p>
-              Pass <code>appearance</code> to the provider. You can try the main options on the{" "}
-              <Link href="/">front page</Link>.
+              The popup comes with the React package. Pass <code>appearance</code> to the provider
+              to change it. You can try the main options on the <Link href="/">front page</Link>.
             </p>
             <Code>{`<ConnectProvider
   options={options}
@@ -223,37 +280,29 @@ async function pay(xdr: string) {
 
           <Section id="own">
             <p>
-              You can place the pieces without a popup: <code>ConnectPanel</code> is the wallet list
-              and QR code, and <code>AccountPanel</code> is the connected account. To draw every
-              pixel yourself, use the hook underneath them.
+              In React you can place the pieces without a popup: <code>ConnectPanel</code> is the
+              wallet list and QR code, and <code>AccountPanel</code> is the connected account. To
+              draw every pixel yourself, use what is underneath them.
             </p>
-            <Code>{`import { useConnectFlow } from "${REACT_PACKAGE}";
+            <Samples
+              react={`import { useConnectFlow } from "${REACT_PACKAGE}";
 
 const { wallets, select, step, pairing, error, retry, back } = useConnectFlow();
 
 wallets;     // the list, or null while we look
 select("lobstr");
 step;        // "select", "connecting", "pairing" or "error"
-pairing?.qr; // an image address for the QR code`}</Code>
-          </Section>
-
-          <Section id="javascript">
-            <Code>{`import { ${CREATE_CLIENT} } from "${SDK_PACKAGE}";
-
-const { client } = await ${CREATE_CLIENT}({
-  projectId: "your project ID",
-  apiUrl: "${PUBLIC_API_URL}",
+pairing?.qr; // an image address for the QR code`}
+              javascript={`await client.connectWallet({
+  walletId: "lobstr",
   chains: ["stellar:testnet"],
+  // Called when the wallet is on a phone. Show the address as a QR code.
+  onPairingUri: (uri) => showQrCode(uri),
 });
-await client.initialize(); // in the browser only
 
-await client.connectWallet({ walletId: "varial", chains: ["stellar:testnet"] });
-const account = client.getActiveAccount("stellar:testnet");
-const { signedTxXdr } = await client.signTransaction(account, xdr);`}</Code>
-            <p>
-              For a wallet on a phone, also pass <code>onPairingUri</code> to{" "}
-              <code>connectWallet</code>. It gives you the address to show as a QR code.
-            </p>
+client.cancelConnection();    // they closed your popup
+await client.disconnectAll(); // they signed out`}
+            />
           </Section>
 
           <Section id="wallets">
@@ -289,8 +338,12 @@ const { signedTxXdr } = await client.signTransaction(account, xdr);`}</Code>
               </li>
               <li>Run a connection test from your page. The result appears in your project.</li>
             </ol>
-            <Code>{`const { runDiagnostics } = ${HOOK}();
-await runDiagnostics?.();`}</Code>
+            <Samples
+              react={`const { runDiagnostics } = ${HOOK}();
+await runDiagnostics?.();`}
+              javascript={`const { client, runDiagnostics } = await ${CREATE_CLIENT}(options);
+await runDiagnostics();`}
+            />
           </Section>
 
           <Section id="sites">
@@ -342,7 +395,8 @@ await runDiagnostics?.();`}</Code>
 }`}</Code>
             <h3>When the SDK does not start</h3>
             <p>
-              <code>{HOOK}().error</code> tells you why, usually one of these.
+              <code>{HOOK}().error</code> tells you why, or <code>{CREATE_CLIENT}</code> throws it.
+              It is usually one of these.
             </p>
             <Terms
               of={[
@@ -415,7 +469,7 @@ await runDiagnostics?.();`}</Code>
               <li>No wallet has been checked on a real phone.</li>
               <li>You can sign transactions, but not messages or Soroban auth entries.</li>
               <li>Only Stellar accounts that start with G. No contract accounts.</li>
-              <li>You cannot invite people to a team, or reset a password.</li>
+              <li>You cannot invite people to a team, or reset a password you have forgotten.</li>
               <li>A disabled project cannot be turned back on.</li>
             </ul>
             <p className="docs-end">

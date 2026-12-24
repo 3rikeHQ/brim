@@ -1,4 +1,4 @@
-/* The docs. One column to read, and a menu beside it that keeps your place. */
+/* The docs. One column to read, and beside it a search and a menu that keeps your place. */
 
 .docs {
   display: grid;
@@ -6,10 +6,25 @@
   align-items: start;
   gap: clamp(40px, 8vw, 112px);
 }
-.docs-nav {
+.docs-side {
   position: sticky;
-  top: 116px;
+  top: 108px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  max-height: calc(100svh - 132px);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.docs-here {
+  display: none;
+}
+.docs-nav {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 .docs-nav::before {
   content: "";
@@ -21,8 +36,16 @@
   background: var(--accent);
   transform: translateY(var(--y, 0));
 }
+.docs-nav > div {
+  display: grid;
+}
+.docs-nav p {
+  padding-bottom: 5px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
 .docs-nav a {
-  padding: 6.5px 0 6.5px 16px;
+  padding: 5px 0 5px 16px;
   border-left: 1px solid var(--line);
   color: var(--faint);
   font-size: 0.875rem;
@@ -37,12 +60,125 @@
   padding-left: 22px;
   color: var(--ink);
 }
+.docs-nav a:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Search. */
+.find-open {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 8px 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.find-open:hover {
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+:is(.find-open, .find-ask) svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.find-open kbd {
+  margin-left: auto;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--raised);
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+.find {
+  width: min(620px, calc(100vw - 32px));
+  max-height: min(600px, calc(100dvh - 32px));
+  margin-top: max(16px, 13dvh);
+  overflow: hidden;
+}
+.find[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.find-ask {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 9px 10px 9px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.find-ask input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  background: none;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  outline: none;
+}
+.find-ask input::placeholder {
+  color: var(--faint);
+}
+.find-list {
+  position: relative;
+  padding: 8px;
+  overflow-y: auto;
+}
+.find-list::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  height: var(--h, 0);
+  border-radius: 10px;
+  background: var(--raised);
+  transform: translateY(var(--y, 0));
+}
+.find-list[data-slides]::before {
+  transition-duration: 0.28s;
+}
+.find-list > div {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 10px 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.find-list small {
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+.find-list span {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.find-list mark {
+  background: none;
+  color: var(--accent-text);
+}
+.find-none {
+  padding: 30px 20px 34px;
+  color: var(--muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 
 .docs-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(64px, 8vw, 96px);
   max-width: 720px;
+  /* The React and JavaScript switch keeps its own place. */
+  overflow-anchor: none;
 }
 .docs-head {
   display: grid;
@@ -76,6 +212,35 @@
 }
 .docs-section h3 {
   margin-top: 14px;
+}
+.anchor {
+  padding: 0 0.35em;
+  color: var(--faint);
+  font-weight: 400;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    color 0.2s;
+}
+/* Drawn, not written, so that search and copying leave it out. */
+.anchor::before {
+  content: "#";
+}
+h2:hover .anchor,
+.anchor:focus-visible {
+  opacity: 1;
+}
+.anchor:hover {
+  color: var(--accent-text);
+}
+.samples {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+}
+.samples > .turn {
+  width: 100%;
 }
 .docs-section :is(p, li, dd) {
   color: color-mix(in srgb, var(--ink) 76%, var(--bg));
@@ -176,9 +341,79 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 48px;
   }
-  /* Beside the text there is no room, and above it a long menu is only in the way. */
-  .docs-nav {
+  /* No room beside the text: the menu folds into a bar that stays under the logo. */
+  .docs-side {
+    top: 70px;
+    z-index: 30;
+    grid-template: auto / minmax(0, 1fr) auto;
+    gap: 8px;
+    max-height: none;
+    margin: -32px calc(var(--pad) * -1) 0;
+    padding: 8px var(--pad) 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    /* Covers what scrolls between this bar and the one above it. */
+    box-shadow: 0 -28px 0 var(--bg);
+  }
+  .docs-here {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    padding: 0 13px 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .docs-here svg {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+    transition: rotate 0.35s var(--ease);
+  }
+  .docs-here[aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+  .find-open {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .find-open :is(span, kbd) {
     display: none;
+  }
+  .docs-nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100dvh - 150px);
+    padding: 20px var(--pad) 26px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -10px;
+    transition:
+      opacity 0.25s,
+      translate 0.35s var(--ease),
+      visibility 0.25s;
+  }
+  .docs-nav.open {
+    visibility: visible;
+    opacity: 1;
+    translate: 0;
+  }
+  .docs-nav::before {
+    left: var(--pad);
+  }
+  .docs-nav a {
+    padding-block: 8px;
+    font-size: 0.9375rem;
+  }
+  .docs-section {
+    scroll-margin-top: 154px;
   }
 }
 @media (max-width: 620px) {

@@ -117,7 +117,9 @@ export function Slide({
   useLayoutEffect(() => {
     const box = ref.current!;
     const place = () => {
-      const on = box.querySelector<HTMLElement>('[aria-pressed="true"], [aria-current]');
+      const on = box.querySelector<HTMLElement>(
+        '[aria-pressed="true"], [aria-selected="true"], [aria-current]',
+      );
       if (!on) return;
       box.style.setProperty("--x", `${on.offsetLeft}px`);
       box.style.setProperty("--y", `${on.offsetTop}px`);

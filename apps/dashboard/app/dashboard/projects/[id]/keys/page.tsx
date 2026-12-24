@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { api } from "../../../../api";
 import { BRAND, PUBLIC_API_URL } from "../../../../brand";
 import { Check, Code, Cup, Dialog, Loading, Problem, useCopy, useToast } from "../../../../ui";
-import { Ago, Confirm, useLoad, useWork } from "../../../shell";
+import { Ago, canManage, Confirm, useLoad, useWork } from "../../../shell";
 import { useProject } from "../project";
 
 type Key = {
@@ -16,15 +16,16 @@ type Key = {
 };
 
 export default function Keys() {
-  const { base, manages } = useProject();
+  const { project, base, manages } = useProject();
   // The API refuses to list keys for people who cannot manage them, so do not ask.
-  if (!manages) {
+  if (!canManage(project.role, project.environment)) {
     return <p className="text-muted">Only people who can manage this project see its keys.</p>;
   }
-  return <Manage base={base} />;
+  return <Manage base={base} active={manages} />;
 }
 
-function Manage({ base }: { base: string }) {
+/** In a disabled project you can still revoke a key, because it can still read. */
+function Manage({ base, active }: { base: string; active: boolean }) {
   const { data, error, reload } = useLoad(
     useCallback(() => api<{ keys: Key[] }>(`${base}/keys`), [base]),
   );
@@ -50,7 +51,7 @@ function Manage({ base }: { base: string }) {
           A secret key lets your server manage this project without you signing in. Never put one in
           a browser, an app or a repository. Your frontend only needs the project ID.
         </p>
-        {keys.length > 0 && (
+        {active && keys.length > 0 && (
           <button className="btn go" onClick={() => setNaming(true)}>
             Create a key
           </button>
@@ -90,20 +91,23 @@ function Manage({ base }: { base: string }) {
           <h2 className="!text-3xl">
             No keys <em>yet.</em>
           </h2>
-          <button className="btn go" onClick={() => setNaming(true)}>
-            Create a key
-          </button>
+          {active && (
+            <button className="btn go" onClick={() => setNaming(true)}>
+              Create a key
+            </button>
+          )}
         </div>
       )}
 
-      <section className="step">
-        <h2>Use a key</h2>
-        <p>
-          Send it with each request. It can read this project, change its name, networks, sites and
-          phone wallets, and read its activity. It cannot make or revoke keys, disable the project,
-          or see any other project.
-        </p>
-        <Code>{`# Read the project
+      {active && (
+        <section className="step">
+          <h2>Use a key</h2>
+          <p>
+            Send it with each request. It can read this project, change its name, networks, sites
+            and phone wallets, and read its activity. It cannot make or revoke keys, disable the
+            project, or see any other project.
+          </p>
+          <Code>{`# Read the project
 curl ${PUBLIC_API_URL}${base} \\
   -H "Authorization: Bearer $BRIM_SECRET_KEY"
 
@@ -112,7 +116,8 @@ curl ${PUBLIC_API_URL}${base}/domains \\
   -H "Authorization: Bearer $BRIM_SECRET_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"origin": "https://app.example.com"}'`}</Code>
-      </section>
+        </section>
+      )}
 
       {naming && (
         <Dialog title="Create a key" onClose={close}>

@@ -13,6 +13,7 @@ import {
 } from "../../../brand";
 import { Code, Cup, Loading, Problem, Readout, Slide, Turn, useToast } from "../../../ui";
 import { Ago, Confirm, useLoad, useWork } from "../../shell";
+import { stepsOf } from "../../steps";
 import { useProject, type Domain, type Project } from "./project";
 
 const OUTCOME: Record<DiagnosticRecord["outcome"], string> = {
@@ -41,13 +42,10 @@ export default function SetUp() {
   }
 
   const { transport, tests } = data;
-  const steps = [
-    { id: "id", name: "Project ID", done: true },
-    { id: "site", name: "Your site", done: project.domains.some((d) => d.status === "verified") },
-    // A test is the first thing we ever hear from the code itself.
-    { id: "code", name: "Your code", done: tests.length > 0 },
-    { id: "phones", name: "Phone wallets", done: tests[0]?.outcome === "ok" },
-  ];
+  const steps = stepsOf(
+    project.domains.some((domain) => domain.status === "verified"),
+    tests[0]?.outcome,
+  );
   const done = steps.filter((step) => step.done).length;
 
   return (

@@ -1,6 +1,11 @@
 "use client";
 
-import type { ProjectEnvironment, ProjectNetwork, Role } from "@3rike-connect/contracts";
+import type {
+  DiagnosticRecord,
+  ProjectEnvironment,
+  ProjectNetwork,
+  Role,
+} from "@3rike-connect/contracts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
@@ -8,6 +13,7 @@ import { api } from "../api";
 import { Arrow, Cup, Dialog, Loading, Problem, Slide } from "../ui";
 import { Networks } from "./networks";
 import { canManage, useLoad, useWork } from "./shell";
+import { stepsOf } from "./steps";
 
 type Project = {
   id: string;
@@ -15,6 +21,8 @@ type Project = {
   environment: ProjectEnvironment;
   status: string;
   networks: ProjectNetwork[];
+  verifiedSites: number;
+  lastTest: DiagnosticRecord["outcome"] | null;
 };
 type Team = { id: string; name: string; role: Role; projects: Project[] };
 
@@ -82,16 +90,7 @@ export default function Projects() {
           <h2 className="mb-3 !text-base text-muted">{team.name}</h2>
           <ul className="border-b border-line">
             {team.projects.map((project) => (
-              <li key={project.id}>
-                <Link className="project" href={`/dashboard/projects/${project.id}`}>
-                  <b>{project.name}</b>
-                  <span>
-                    {describe(project)}
-                    {project.status === "disabled" && <i className="stamp bad">Disabled</i>}
-                  </span>
-                  <Arrow />
-                </Link>
-              </li>
+              <ProjectRow key={project.id} {...project} />
             ))}
             {!team.projects.length && (
               <li className="border-t border-line py-5 text-muted">No projects in this team.</li>
@@ -104,8 +103,29 @@ export default function Projects() {
   );
 }
 
-const describe = (project: Project) =>
-  `${project.environment[0]!.toUpperCase()}${project.environment.slice(1)}, ${project.networks.join(" and ")}`;
+/** Its cup fills as the project gets ready, the same one as on its Set up page. */
+function ProjectRow({ id, name, environment, networks, status, ...project }: Project) {
+  const steps = stepsOf(project.verifiedSites > 0, project.lastTest);
+  const done = steps.filter((step) => step.done).length;
+  const off = status === "disabled";
+  return (
+    <li>
+      <Link className="project" href={`/dashboard/projects/${id}`}>
+        <Cup level={off ? 0 : done / steps.length} />
+        <b>{name}</b>
+        <span className="first-letter:uppercase">
+          {environment}, {networks.join(" and ")}
+        </span>
+        {off ? (
+          <i className="stamp bad">Disabled</i>
+        ) : (
+          <small>{done === steps.length ? "Ready" : `${done} of ${steps.length} done`}</small>
+        )}
+        <Arrow />
+      </Link>
+    </li>
+  );
+}
 
 const ENVIRONMENTS: Record<ProjectEnvironment, string> = {
   development: "Localhost works straight away.",
