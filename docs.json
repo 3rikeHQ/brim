@@ -90,5 +90,10 @@
       "twitter:image": "https://brim.3rike.com/docs/images/og-image.png",
       "twitter:image:alt": "Brim. Every Stellar wallet. One way in. Wallet connection and signing for Stellar apps."
     }
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://brim.3rike.com"
   }
 }
