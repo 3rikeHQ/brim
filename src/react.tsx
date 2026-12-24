@@ -86,7 +86,7 @@ function Demo() {
   const [theme, setTheme] = useState<NonNullable<Appearance["themeMode"]>>("auto");
   const [accent, setAccent] = useState<string>();
   const [radius, setRadius] = useState(4);
-  const [title, setTitle] = useState("Connect a wallet");
+  const [title, setTitle] = useState("");
   const [lobstrFirst, setLobstrFirst] = useState(false);
   const appearance: Appearance = {
     themeMode: theme,
@@ -95,11 +95,18 @@ function Demo() {
       "--rike-accent": accent,
       "--rike-border-radius-master": `${radius}px`,
     },
-    title,
+    title: title || undefined,
     // Each wallet's own site icon, loaded from that site. The SDK bundles none.
     walletImages: {
       varial: "https://varialwallet.com/images/apple-touch-icon.png",
       lobstr: "https://lobstr.co/site/apple-touch-icon.png",
+      // As served by Stellar Wallets Kit.
+      ...Object.fromEntries(
+        ["xbull", "albedo", "rabet", "hana", "klever"].map((id) => [
+          id,
+          `https://stellar.creit.tech/wallet-icons/${id}.png`,
+        ]),
+      ),
     },
     featuredWalletIds: lobstrFirst ? ["lobstr"] : [],
   };
@@ -137,7 +144,7 @@ function Demo() {
             Colour{" "}
             <input
               type="color"
-              value={accent ?? "#4b45e5"}
+              value={accent ?? "#01c259"}
               onChange={(e) => setAccent(e.target.value)}
             />
           </label>
