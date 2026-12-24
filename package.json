@@ -8,18 +8,19 @@
     "start": "node --env-file-if-exists=.env dist/server.js"
   },
   "dependencies": {
-    "@fastify/rate-limit": "11.3.1",
     "@brim/contracts": "link:../../../3rike-connect-sdk/packages/contracts",
+    "@fastify/rate-limit": "11.3.1",
     "better-auth": "1.7.31",
     "fastify": "5.12.10",
     "ioredis": "6.2.0",
+    "maxmind": "5.1.1",
     "pg": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@brim/sdk": "link:../../../3rike-connect-sdk/packages/sdk",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
-    "tsx": "4.23.16",
-    "@brim/sdk": "link:../../../3rike-connect-sdk/packages/sdk"
+    "tsx": "4.23.16"
   }
 }

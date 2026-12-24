@@ -6,6 +6,7 @@ import type { Redis } from "ioredis";
 import type pg from "pg";
 import type { Auth } from "./auth.js";
 import { ApiError } from "./errors.js";
+import type { ConnectionInsightsOptions } from "./insights.js";
 import { managementRoutes, type ResolveTxt } from "./management.js";
 import { publicRoutes } from "./public.js";
 
@@ -18,11 +19,17 @@ export type AppOptions = {
   publicRateLimit?: number;
   rateLimitNamespace?: string;
   logger?: boolean;
+  trustProxy?: string[];
+  connectionInsights?: ConnectionInsightsOptions;
 };
 
 export async function buildApp(options: AppOptions) {
   // Bodies and headers are never logged.
-  const app = Fastify({ logger: options.logger ?? false, bodyLimit: 16 * 1024 });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    bodyLimit: 16 * 1024,
+    trustProxy: options.trustProxy ?? false,
+  });
 
   await app.register(rateLimit, {
     global: false,
@@ -87,7 +94,7 @@ export async function buildApp(options: AppOptions) {
     dashboardOrigin: options.dashboardOrigin,
     resolveTxt: options.resolveTxt ?? dnsResolveTxt,
   });
-  publicRoutes(app, options.pool, options.publicRateLimit ?? 120);
+  publicRoutes(app, options.pool, options.publicRateLimit ?? 120, options.connectionInsights);
 
   app.get("/v1/status", async () => {
     await options.pool.query("select 1");

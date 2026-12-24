@@ -1,4 +1,12 @@
-import { isWalletConnectProjectId } from "@brim/contracts";
+import {
+  ANALYTICS_WALLETS,
+  isWalletConnectProjectId,
+  type ConnectionAnalytics,
+  type ConnectionIpSample,
+  type ConnectionReport,
+  type ProjectEnvironment,
+  type SdkLogReport,
+} from "@brim/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
@@ -20,6 +28,13 @@ import {
 } from "./challenge.js";
 import { transaction } from "./db.js";
 import { ApiError } from "./errors.js";
+import {
+  IP_RETENTION_DAYS,
+  loadSources,
+  LOG_RETENTION_DAYS,
+  saveSdkLogs,
+  sdkLogs,
+} from "./insights.js";
 import { canonicalOrigin, isLocalhost } from "./origins.js";
 import { readTransportConfig } from "./transport.js";
 
@@ -50,6 +65,10 @@ const updateTransport = z.strictObject({
     .optional(),
   revision: z.int().min(0),
 });
+const analyticsDays = z
+  .enum(["7", "30"])
+  .default("7")
+  .transform((value): ConnectionAnalytics["days"] => (value === "30" ? 30 : 7));
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
@@ -63,6 +82,30 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   }
   return result.data;
 }
+
+function analyticsRange(request: FastifyRequest) {
+  const days = parse(analyticsDays, (request.query as { days?: unknown }).days);
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  now.setUTCDate(now.getUTCDate() - days + 1);
+  return { days, today, start: now.toISOString().slice(0, 10) };
+}
+
+type AnalyticsTotals = Record<ConnectionReport["outcome"], number>;
+type OverviewProject = {
+  id: string;
+  name: string;
+  team: string;
+  environment: ProjectEnvironment;
+  totals: AnalyticsTotals;
+};
+
+type OverviewRow =
+  | (Omit<OverviewProject, "totals"> & {
+      outcome: ConnectionReport["outcome"] | null;
+      count: number;
+    })
+  | (ConnectionAnalytics["counts"][number] & { id: null });
 
 const view = (p: ProjectRow) => ({
   id: p.id,
@@ -323,6 +366,120 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
   app.get("/v1/projects/:id/transport-config", async (request) => {
     const { project } = await readable(request);
     return readTransportConfig(pool, project.id);
+  });
+
+  app.get("/v1/projects/:id/analytics", async (request, reply) => {
+    const { project } = await readable(request);
+    const { days, today, start } = analyticsRange(request);
+    const { rows: counts } = await pool.query<ConnectionAnalytics["counts"][number]>(
+      `select to_char(day, 'YYYY-MM-DD') as day, wallet, outcome, count::float8 as count
+       from project_connection_counts
+       where project_id = $1 and day between $2::date and $3::date
+       order by day, wallet, outcome`,
+      [project.id, start, today],
+    );
+    reply.header("cache-control", "no-store");
+    const sources = await loadSources(pool, start, today, { projectId: project.id });
+    return {
+      start,
+      days,
+      walletNames: ANALYTICS_WALLETS,
+      counts,
+      sources,
+    } satisfies ConnectionAnalytics;
+  });
+
+  app.get("/v1/analytics", async (request, reply) => {
+    const user = await userId(request);
+    const { days, today, start } = analyticsRange(request);
+    // Return the daily wallet counts and the per-project totals from one database snapshot.
+    const { rows } = await pool.query<OverviewRow>(
+      `select p.id, p.name, o.name as team, p.environment,
+       to_char(c.day, 'YYYY-MM-DD') as day, c.wallet, c.outcome,
+       coalesce(sum(c.count), 0)::float8 as count
+       from memberships m
+       join organizations o on o.id = m.organization_id
+       join projects p on p.organization_id = o.id
+       left join project_connection_counts c on c.project_id = p.id
+        and c.day between $2::date and $3::date
+       where m.user_id = $1
+       group by grouping sets (
+        (p.id, p.name, o.name, p.environment, c.outcome),
+        (c.day, c.wallet, c.outcome)
+       )
+       having p.id is not null or c.day is not null`,
+      [user, start, today],
+    );
+    const counts: ConnectionAnalytics["counts"] = [];
+    const projects = new Map<string, OverviewProject>();
+    for (const row of rows) {
+      if (row.id === null) {
+        const { day, wallet, outcome, count } = row;
+        counts.push({ day, wallet, outcome, count });
+        continue;
+      }
+      const { id, name, team, environment, outcome, count } = row;
+      const project = projects.get(id) ?? {
+        id,
+        name,
+        team,
+        environment,
+        totals: { connected: 0, abandoned: 0, failed: 0 },
+      };
+      if (outcome) project.totals[outcome] = count;
+      projects.set(id, project);
+    }
+    reply.header("cache-control", "no-store");
+    const sources = await loadSources(pool, start, today, { userId: user });
+    return {
+      start,
+      days,
+      walletNames: ANALYTICS_WALLETS,
+      counts,
+      sources,
+      projects: [...projects.values()],
+    };
+  });
+
+  app.get("/v1/projects/:id/analytics/ip-addresses", async (request, reply) => {
+    const user = await userId(request);
+    const project = await requireProject(pool, param(request, "id"), user);
+    if (project.role !== "owner" && project.role !== "admin") {
+      throw new ApiError(403, "FORBIDDEN", "Only team owners and admins can view IP addresses");
+    }
+    const { rows: samples } = await pool.query<ConnectionIpSample>(
+      `select id::text as id, host(ip) as ip, wallet, outcome, device, country, created_at as "reportedAt"
+       from project_connection_ips
+       where project_id = $1 and created_at >= now() - make_interval(days => $2)
+       order by created_at desc, project_connection_ips.id desc limit 50`,
+      [project.id, IP_RETENTION_DAYS],
+    );
+    reply.header("cache-control", "no-store");
+    return { samples };
+  });
+
+  app.get("/v1/projects/:id/logs", async (request, reply) => {
+    const user = await userId(request);
+    const project = await requireProject(pool, param(request, "id"), user);
+    const { rows: reports } = await pool.query<SdkLogReport>(
+      `select id::text as id, source, origin, entries, created_at as "reportedAt"
+       from project_sdk_logs
+       where project_id = $1 and created_at >= now() - make_interval(days => $2)
+       order by project_sdk_logs.id desc limit 50`,
+      [project.id, LOG_RETENTION_DAYS],
+    );
+    reply.header("cache-control", "no-store");
+    return { reports };
+  });
+
+  app.post("/v1/projects/:id/logs", async (request, reply) => {
+    const { project } = await managedByPerson(request);
+    if (project.status !== "active")
+      throw new ApiError(403, "PROJECT_DISABLED", "This project is disabled");
+    const body = sdkLogs.safeParse(request.body);
+    if (!body.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid SDK log report");
+    const saved = await saveSdkLogs(pool, project.id, "dashboard", null, body.data.entries);
+    return reply.status(201).send(saved);
   });
 
   app.get("/v1/projects/:id/transport-config/diagnostics", async (request) => {
