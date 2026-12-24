@@ -18,7 +18,7 @@ pnpm check                             # lint, typecheck, tests, build (needs se
 ```
 
 In the dashboard, create a development project and add the origin `http://localhost:5173`. Put
-the project ID in the SDK playground's `.env.local` as `VITE_3RIKE_PROJECT_ID`.
+the project ID in the demo repository's `.env.local` as `VITE_3RIKE_PROJECT_ID`.
 
 ## Layout
 
