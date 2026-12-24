@@ -22,6 +22,18 @@ In React, put `analytics: true` in the provider's `options`.
 
 The dashboard then shows connections over 7 or 30 days, by wallet, outcome, device and country. Countries are approximate, and appear only when the API has a location database.
 
+<Frame>
+  <img src="/images/analytics-project.png" alt="Project analytics: totals, a daily chart, wallets, a map and devices" />
+</Frame>
+
+The **Analytics** tab at the top compares all your projects.
+
+<Frame>
+  <img src="/images/analytics-overview.png" alt="Analytics across all projects" />
+</Frame>
+
+<Note>The screenshots show sample data.</Note>
+
 ### IP addresses
 
 To see recent IP addresses, also set `analyticsIpAddresses: true`. The API has to allow it too. Only team owners and admins can see them, and they are deleted after 7 days.
@@ -47,4 +59,8 @@ const entries = getDiagnosticLogs(); // the last 50, from this visit
 const { id } = await submitDiagnosticLogs(entries);
 ```
 
-Reports appear under **SDK logs** in your project, and are deleted after 30 days.
+Reports appear under **SDK logs** in your project, and are deleted after 30 days. You can also upload a log file there.
+
+<Frame>
+  <img src="/images/sdk-logs.png" alt="The SDK logs tab, with an upload box and a list of reports" />
+</Frame>

@@ -1,0 +1,38 @@
+---
+title: "API overview"
+description: "Where the API is, and how to call it."
+---
+
+The API is at `https://api-brim.3rike.com`. Most apps never call it directly: the SDK does.
+
+## Two kinds of route
+
+| Routes | Who calls them | How they are checked |
+| --- | --- | --- |
+| `/v1/sdk/…` | Your page, through the SDK | The public project ID and the site's `Origin` |
+| `/v1/projects/…` | Your server | A [secret key](/secret-keys) |
+
+```bash
+curl "https://api-brim.3rike.com/v1/projects/$PROJECT" \
+  -H "Authorization: Bearer $BRIM_SECRET_KEY"
+```
+
+<Note>The project ID and `Origin` header are not authentication. Anything outside a browser can send any origin, so these routes never return secrets.</Note>
+
+## Errors
+
+Every error has the same shape. Quote the `requestId` when you ask for help.
+
+```json
+{
+  "error": {
+    "code": "ORIGIN_UNVERIFIED",
+    "message": "This origin is not verified for the project",
+    "requestId": "req-1"
+  }
+}
+```
+
+## Limits
+
+The SDK routes allow 120 requests a minute from one address, and sending logs allows 12. Request bodies are limited to 16 KB.

@@ -8,39 +8,6 @@
     "dark": "#ffc83a"
   },
   "favicon": "/favicon.svg",
-  "navigation": {
-    "groups": [
-      {
-        "group": "Build",
-        "pages": [
-          "index",
-          "quickstart",
-          "account",
-          "sign",
-          "theming",
-          "custom-ui"
-        ]
-      },
-      {
-        "group": "Wallets and sites",
-        "pages": [
-          "wallets",
-          "phone-wallets",
-          "sites"
-        ]
-      },
-      {
-        "group": "Run it",
-        "pages": [
-          "analytics",
-          "errors",
-          "secret-keys",
-          "privacy",
-          "limits"
-        ]
-      }
-    ]
-  },
   "navbar": {
     "primary": {
       "type": "button",
@@ -51,6 +18,65 @@
   "footer": {
     "socials": {
       "github": "https://github.com/3rikeHQ"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Build",
+            "pages": [
+              "index",
+              "getting-started",
+              "quickstart",
+              "account",
+              "sign",
+              "theming",
+              "custom-ui"
+            ]
+          },
+          {
+            "group": "Wallets and sites",
+            "pages": [
+              "wallets",
+              "phone-wallets",
+              "sites"
+            ]
+          },
+          {
+            "group": "Run it",
+            "pages": [
+              "analytics",
+              "errors",
+              "secret-keys",
+              "privacy",
+              "limits"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-overview"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "openapi": "api.json"
+          }
+        ]
+      }
+    ]
+  },
+  "api": {
+    "playground": {
+      "display": "simple"
     }
   }
 }
