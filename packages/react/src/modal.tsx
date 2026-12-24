@@ -1,4 +1,4 @@
-import type { ChainId } from "@brim/core";
+import type { ChainId } from "@usebrim/core";
 import { useEffect, useId, useRef } from "react";
 import { AccountPanel } from "./account.js";
 import { classFor, themeStyle } from "./appearance.js";

@@ -1,5 +1,5 @@
-import { parseAccountId, type ChainId } from "@brim/core";
-import { createBrim, type ConnectOptions, type WalletConnectStatus } from "@brim/sdk";
+import { parseAccountId, type ChainId } from "@usebrim/core";
+import { createBrim, type ConnectOptions, type WalletConnectStatus } from "@usebrim/sdk";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Appearance } from "./appearance.js";
 import {

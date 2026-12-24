@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { SdkConfig } from "@brim/contracts";
+import type { SdkConfig } from "@usebrim/contracts";
 import {
   ConnectButton,
   ConnectPanel,
@@ -10,9 +10,9 @@ import {
   useBrim,
   useTransportStatus,
   type Appearance,
-} from "@brim/react";
-import type { ConnectOptions } from "@brim/sdk";
-import { fakeSignClient, memoryStorage } from "@brim/testing";
+} from "@usebrim/react";
+import type { ConnectOptions } from "@usebrim/sdk";
+import { fakeSignClient, memoryStorage } from "@usebrim/testing";
 import { cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";

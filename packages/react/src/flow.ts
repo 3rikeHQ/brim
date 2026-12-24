@@ -1,5 +1,5 @@
-import { ConnectError, type ChainId, type ConnectClient } from "@brim/core";
-import { buildPairingLink, detectMobilePlatform, wallets } from "@brim/registry";
+import { ConnectError, type ChainId, type ConnectClient } from "@usebrim/core";
+import { buildPairingLink, detectMobilePlatform, wallets } from "@usebrim/registry";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isListed } from "./appearance.js";
 import { useContextValue } from "./context.js";

@@ -13,7 +13,7 @@ export const aliases = Object.fromEntries(
     "testing",
     "react",
   ].map((name) => [
-    `@brim/${name}`,
+    `@usebrim/${name}`,
     fileURLToPath(new URL(`./packages/${name}/src/index.ts`, import.meta.url)),
   ]),
 );

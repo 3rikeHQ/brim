@@ -1,4 +1,4 @@
-import { ConnectError, type ErrorCode } from "@brim/core";
+import { ConnectError, type ErrorCode } from "@usebrim/core";
 
 /**
  * The relay refuses by closing its socket. Only these signals are recognised; anything

@@ -1,5 +1,5 @@
-import type { ChainId, ClientState } from "@brim/core";
-import type { createBrim } from "@brim/sdk";
+import type { ChainId, ClientState } from "@usebrim/core";
+import type { createBrim } from "@usebrim/sdk";
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import type { Appearance } from "./appearance.js";
 

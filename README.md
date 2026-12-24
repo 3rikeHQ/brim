@@ -2,11 +2,27 @@
 
 Mobile-first, non-custodial wallet connectivity for Stellar web apps.
 
-**Status: pre-alpha, not published to npm. No wallet has been verified on a real device.**
+**Status: early release. Real-device wallet coverage is still limited.**
+
+Install the SDK and React UI from npm.
+
+```bash
+npm install @usebrim/sdk @usebrim/react
+```
+
+For a non-React app, install just `@usebrim/sdk`.
 
 ## React
 
 ```tsx
+import {
+  ConnectProvider,
+  useActiveAccount,
+  useBrim,
+  useConnectModal,
+  useTransportStatus,
+} from "@usebrim/react";
+
 <ConnectProvider
   options={{ projectId, apiUrl, chains: ["stellar:testnet"], walletConnectProjectId }}
 >
@@ -95,6 +111,8 @@ connections noted in `docs/`, these have not been tried against the real wallets
 ## Without React
 
 ```ts
+import { createBrim } from "@usebrim/sdk";
+
 const { client, runDiagnostics } = await createBrim({
   projectId,
   apiUrl,
@@ -124,20 +142,20 @@ pnpm install
 pnpm check
 ```
 
-Manual test pages live in a separate demo repository.
+Try both integrations in the [Brim demo](https://github.com/3rikeHQ/brim-demo).
 
-## Layout
+## Packages
 
-| Path                               | Contents                                                   |
-| ---------------------------------- | ---------------------------------------------------------- |
-| `packages/react`                   | Provider, hooks and connect modal                          |
-| `packages/sdk`                     | `createBrim` with a project ID                             |
-| `packages/core`                    | Connections, scopes, per-chain selection, requests, errors |
-| `packages/stellar`                 | Stellar chain adapter and signed-XDR verification          |
-| `packages/connector-walletconnect` | Sign Client connector, chain-agnostic                      |
-| `packages/connector-injected`      | Varial extension connector                                 |
-| `packages/registry`                | Wallet definitions and allowlisted link templates          |
-| `packages/contracts`               | Types shared with the platform API                         |
-| `packages/testing`                 | Fake Sign Client, mock chains and signing fixtures         |
+| Package                                                                          | Contents                                            |
+| -------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [`@usebrim/react`](packages/react/README.md)                                     | React provider, hooks and wallet UI                 |
+| [`@usebrim/sdk`](packages/sdk/README.md)                                         | Project-configured Stellar wallet connectivity      |
+| [`@usebrim/core`](packages/core/README.md)                                       | Chain-agnostic connection state and wallet requests |
+| [`@usebrim/stellar`](packages/stellar/README.md)                                 | Stellar adapter and signed transaction validation   |
+| [`@usebrim/connector-walletconnect`](packages/connector-walletconnect/README.md) | WalletConnect sessions and signing requests         |
+| [`@usebrim/connector-injected`](packages/connector-injected/README.md)           | Browser and direct wallet connectors                |
+| [`@usebrim/registry`](packages/registry/README.md)                               | Wallet definitions and deep links                   |
+| [`@usebrim/contracts`](packages/contracts/README.md)                             | Shared API contracts                                |
+| [`@usebrim/testing`](packages/testing/README.md)                                 | Private workspace fixtures                          |
 
 See [architecture](docs/architecture.md) and [wallet research](docs/wallet-research.md).

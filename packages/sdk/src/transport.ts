@@ -1,5 +1,5 @@
-import { isWalletConnectProjectId, type WalletConnectDescriptor } from "@brim/contracts";
-import { ConnectError, type ErrorCode } from "@brim/core";
+import { isWalletConnectProjectId, type WalletConnectDescriptor } from "@usebrim/contracts";
+import { ConnectError, type ErrorCode } from "@usebrim/core";
 
 export type WalletConnectSource = "inline_customer" | "dashboard_customer" | "managed" | "none";
 

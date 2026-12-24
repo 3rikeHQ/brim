@@ -1,8 +1,8 @@
-import { createDirectConnectors, createVarialConnector } from "@brim/connector-injected";
+import { createDirectConnectors, createVarialConnector } from "@usebrim/connector-injected";
 import {
   createWalletConnectConnector,
   type WalletConnectOptions,
-} from "@brim/connector-walletconnect";
+} from "@usebrim/connector-walletconnect";
 import {
   ANALYTICS_WALLETS,
   type ApiErrorBody,
@@ -11,16 +11,16 @@ import {
   type DiagnosticReport,
   type ProjectNetwork,
   type SdkConfig,
-} from "@brim/contracts";
+} from "@usebrim/contracts";
 import {
   createClient,
   ConnectError,
   type ChainId,
   type ClientOptions,
   type Connector,
-} from "@brim/core";
-import { wallets } from "@brim/registry";
-import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@brim/stellar";
+} from "@usebrim/core";
+import { wallets } from "@usebrim/registry";
+import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@usebrim/stellar";
 import { resolveWalletConnect, type WalletConnectStatus } from "./transport.js";
 
 export {

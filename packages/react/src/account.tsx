@@ -1,5 +1,5 @@
-import type { ChainId, Connection } from "@brim/core";
-import { wallets } from "@brim/registry";
+import type { ChainId, Connection } from "@usebrim/core";
+import { wallets } from "@usebrim/registry";
 import { useEffect, useId, useState } from "react";
 import { classFor, themeStyle, type Part } from "./appearance.js";
 import { useXlmBalance } from "./balance.js";

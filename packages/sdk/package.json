@@ -1,7 +1,6 @@
 {
-  "name": "@brim/sdk",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@usebrim/sdk",
+  "version": "0.1.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -11,11 +10,18 @@
     }
   },
   "dependencies": {
-    "@brim/connector-injected": "workspace:*",
-    "@brim/contracts": "workspace:*",
-    "@brim/core": "workspace:*",
-    "@brim/registry": "workspace:*",
-    "@brim/stellar": "workspace:*",
-    "@brim/connector-walletconnect": "workspace:*"
+    "@usebrim/connector-injected": "workspace:*",
+    "@usebrim/contracts": "workspace:*",
+    "@usebrim/core": "workspace:*",
+    "@usebrim/registry": "workspace:*",
+    "@usebrim/stellar": "workspace:*",
+    "@usebrim/connector-walletconnect": "workspace:*"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
   }
 }

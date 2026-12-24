@@ -1,5 +1,5 @@
-import type { ChainId } from "@brim/core";
-import { wallets as registry } from "@brim/registry";
+import type { ChainId } from "@usebrim/core";
+import { wallets as registry } from "@usebrim/registry";
 import { useId, useState, type ReactNode } from "react";
 import { classFor, isListed, themeStyle, type Appearance, type Part } from "./appearance.js";
 import { useContextValue } from "./context.js";

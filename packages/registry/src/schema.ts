@@ -1,4 +1,4 @@
-import type { WalletDescriptor } from "@brim/core";
+import type { WalletDescriptor } from "@usebrim/core";
 
 export type Verification = "pending_device_tests" | "device_verified";
 

@@ -1,7 +1,6 @@
 {
-  "name": "@brim/connector-injected",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@usebrim/connector-injected",
+  "version": "0.1.0",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -18,11 +17,14 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@brim/core": "workspace:*",
-    "@brim/stellar": "workspace:*",
+    "@usebrim/core": "workspace:*",
+    "@usebrim/stellar": "workspace:*",
     "@albedo-link/intent": "0.12.0",
     "@creit.tech/xbull-wallet-connect": "0.4.0",
     "@lobstrco/signer-extension-api": "2.0.0",
     "@stellar/varial-sdk": "7.0.0"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
   }
 }

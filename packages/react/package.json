@@ -1,7 +1,6 @@
 {
-  "name": "@brim/react",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@usebrim/react",
+  "version": "0.1.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -11,12 +10,19 @@
     }
   },
   "dependencies": {
-    "@brim/core": "workspace:*",
-    "@brim/registry": "workspace:*",
-    "@brim/sdk": "workspace:*",
+    "@usebrim/core": "workspace:*",
+    "@usebrim/registry": "workspace:*",
+    "@usebrim/sdk": "workspace:*",
     "qrcode": "1.5.4"
   },
   "peerDependencies": {
     "react": ">=18"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
   }
 }

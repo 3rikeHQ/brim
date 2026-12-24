@@ -1,7 +1,6 @@
 {
-  "name": "@brim/connector-walletconnect",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@usebrim/connector-walletconnect",
+  "version": "0.1.0",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -18,8 +17,11 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@brim/core": "workspace:*",
+    "@usebrim/core": "workspace:*",
     "@walletconnect/sign-client": "2.26.2",
     "@walletconnect/types": "2.26.2"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
   }
 }

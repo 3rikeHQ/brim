@@ -5,8 +5,8 @@ import {
   type Connector,
   type ConnectorEvent,
   type ConnectorSession,
-} from "@brim/core";
-import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET } from "@brim/stellar";
+} from "@usebrim/core";
+import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET } from "@usebrim/stellar";
 
 type ApiError = { code: number; message: string };
 

@@ -1,7 +1,6 @@
 {
-  "name": "@brim/stellar",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@usebrim/stellar",
+  "version": "0.1.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -11,7 +10,14 @@
     }
   },
   "dependencies": {
-    "@brim/core": "workspace:*",
+    "@usebrim/core": "workspace:*",
     "@stellar/stellar-sdk": "17.5.0"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
   }
 }

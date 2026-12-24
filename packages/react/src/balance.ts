@@ -1,4 +1,4 @@
-import type { ChainId } from "@brim/core";
+import type { ChainId } from "@usebrim/core";
 import { useEffect, useState } from "react";
 
 const HORIZON: Record<string, string> = {

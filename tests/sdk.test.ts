@@ -1,7 +1,7 @@
-import type { SdkConfig, WalletConnectDescriptor } from "@brim/contracts";
-import { createBrim, resolveWalletConnect, type ConnectOptions } from "@brim/sdk";
-import { STELLAR_TESTNET } from "@brim/stellar";
-import { fakeSignClient, memoryStorage, testPayment } from "@brim/testing";
+import type { SdkConfig, WalletConnectDescriptor } from "@usebrim/contracts";
+import { createBrim, resolveWalletConnect, type ConnectOptions } from "@usebrim/sdk";
+import { STELLAR_TESTNET } from "@usebrim/stellar";
+import { fakeSignClient, memoryStorage, testPayment } from "@usebrim/testing";
 import { expect, it, vi } from "vitest";
 
 const INLINE = "a".repeat(32);

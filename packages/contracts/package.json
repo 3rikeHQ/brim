@@ -1,7 +1,6 @@
 {
-  "name": "@brim/contracts",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@usebrim/contracts",
+  "version": "0.1.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -9,5 +8,12 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
   }
 }

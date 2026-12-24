@@ -236,10 +236,10 @@ importers:
       '@albedo-link/intent':
         specifier: 0.12.0
         version: 0.12.0
-      '@brim/core':
+      '@usebrim/core':
         specifier: workspace:*
         version: link:../core
-      '@brim/stellar':
+      '@usebrim/stellar':
         specifier: workspace:*
         version: link:../stellar
       '@creit.tech/xbull-wallet-connect':
@@ -254,7 +254,7 @@ importers:
 
   packages/connector-walletconnect:
     dependencies:
-      '@brim/core':
+      '@usebrim/core':
         specifier: workspace:*
         version: link:../core
       '@walletconnect/sign-client':
@@ -270,13 +270,13 @@ importers:
 
   packages/react:
     dependencies:
-      '@brim/core':
+      '@usebrim/core':
         specifier: workspace:*
         version: link:../core
-      '@brim/registry':
+      '@usebrim/registry':
         specifier: workspace:*
         version: link:../registry
-      '@brim/sdk':
+      '@usebrim/sdk':
         specifier: workspace:*
         version: link:../sdk
       qrcode:
@@ -288,34 +288,34 @@ importers:
 
   packages/registry:
     dependencies:
-      '@brim/core':
+      '@usebrim/core':
         specifier: workspace:*
         version: link:../core
 
   packages/sdk:
     dependencies:
-      '@brim/connector-injected':
+      '@usebrim/connector-injected':
         specifier: workspace:*
         version: link:../connector-injected
-      '@brim/connector-walletconnect':
+      '@usebrim/connector-walletconnect':
         specifier: workspace:*
         version: link:../connector-walletconnect
-      '@brim/contracts':
+      '@usebrim/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@brim/core':
+      '@usebrim/core':
         specifier: workspace:*
         version: link:../core
-      '@brim/registry':
+      '@usebrim/registry':
         specifier: workspace:*
         version: link:../registry
-      '@brim/stellar':
+      '@usebrim/stellar':
         specifier: workspace:*
         version: link:../stellar
 
   packages/stellar:
     dependencies:
-      '@brim/core':
+      '@usebrim/core':
         specifier: workspace:*
         version: link:../core
       '@stellar/stellar-sdk':
@@ -324,13 +324,13 @@ importers:
 
   packages/testing:
     dependencies:
-      '@brim/connector-walletconnect':
+      '@usebrim/connector-walletconnect':
         specifier: workspace:*
         version: link:../connector-walletconnect
-      '@brim/core':
+      '@usebrim/core':
         specifier: workspace:*
         version: link:../core
-      '@brim/stellar':
+      '@usebrim/stellar':
         specifier: workspace:*
         version: link:../stellar
       '@stellar/stellar-sdk':

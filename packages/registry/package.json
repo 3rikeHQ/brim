@@ -1,7 +1,6 @@
 {
-  "name": "@brim/registry",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@usebrim/registry",
+  "version": "0.1.0",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -18,6 +17,9 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@brim/core": "workspace:*"
+    "@usebrim/core": "workspace:*"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
   }
 }

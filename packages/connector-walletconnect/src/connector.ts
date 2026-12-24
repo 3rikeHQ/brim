@@ -8,7 +8,7 @@ import {
   type Connector,
   type ConnectorEvent,
   type ConnectorSession,
-} from "@brim/core";
+} from "@usebrim/core";
 import type { SessionTypes, SignClientTypes } from "@walletconnect/types";
 import { classifyRelayError, mapRequestError } from "./errors.js";
 import { buildProposal, readScopes } from "./namespaces.js";

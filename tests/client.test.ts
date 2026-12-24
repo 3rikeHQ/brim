@@ -3,18 +3,18 @@ import {
   createVarialConnector,
   type DirectWallet,
   type VarialApi,
-} from "@brim/connector-injected";
-import { createWalletConnectConnector } from "@brim/connector-walletconnect";
+} from "@usebrim/connector-injected";
+import { createWalletConnectConnector } from "@usebrim/connector-walletconnect";
 import {
   createClient,
   type ChainId,
   type ClientOptions,
   type SigningTarget,
   type WalletDescriptor,
-} from "@brim/core";
-import { wallets } from "@brim/registry";
-import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@brim/stellar";
-import { fakeSignClient, memoryStorage, mockAdapter, signXdr, testPayment } from "@brim/testing";
+} from "@usebrim/core";
+import { wallets } from "@usebrim/registry";
+import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@usebrim/stellar";
+import { fakeSignClient, memoryStorage, mockAdapter, signXdr, testPayment } from "@usebrim/testing";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 

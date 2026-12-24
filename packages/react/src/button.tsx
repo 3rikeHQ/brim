@@ -1,4 +1,4 @@
-import type { ChainId } from "@brim/core";
+import type { ChainId } from "@usebrim/core";
 import { classFor, themeStyle } from "./appearance.js";
 import { useContextValue } from "./context.js";
 import { useActiveAccount } from "./provider.js";
