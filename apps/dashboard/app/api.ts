@@ -5,6 +5,7 @@ export class RequestError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -31,7 +32,7 @@ export async function auth<T>(path: string, method = "GET", body?: object): Prom
     const message = (data as ApiErrorBody | null)?.error?.message ?? data?.message;
     const fallback =
       response.status >= 500 ? "The API did not answer. Try again in a moment." : "Request failed";
-    throw new RequestError(response.status, message ?? fallback);
+    throw new RequestError(response.status, message ?? fallback, data?.code);
   }
   return data as T;
 }

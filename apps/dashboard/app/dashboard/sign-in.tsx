@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { auth } from "../api";
+import { auth, RequestError } from "../api";
 import { Arrow, Problem } from "../ui";
 import { MIN_PASSWORD, Password } from "./password";
+import { VerifyEmail } from "./verify-email";
 
 export function SignIn({ onDone }: { onDone: () => void }) {
   const [creating, setCreating] = useState(false);
   // Stays off until the page is running: before that a click would submit the plain form.
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  // Set while an address waits for its emailed code.
+  const [unverified, setUnverified] = useState<{ email: string; password: string } | null>(null);
 
   // Only the browser can see the address after "#".
   useEffect(() => {
@@ -19,7 +22,9 @@ export function SignIn({ onDone }: { onDone: () => void }) {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const { email, password } = Object.fromEntries(new FormData(event.currentTarget));
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get("email"));
+    const password = String(data.get("password"));
     setBusy(true);
     setError("");
     try {
@@ -28,12 +33,23 @@ export function SignIn({ onDone }: { onDone: () => void }) {
         password,
         ...(creating ? { name: email } : {}),
       });
-      onDone();
+      // Signing up gives no session until the address is proven.
+      if (!creating) return onDone();
+      setUnverified({ email, password });
     } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
+      // Signing in to an unproven address sends a new code.
+      if (e instanceof RequestError && e.code === "EMAIL_NOT_VERIFIED") {
+        setUnverified({ email, password });
+      } else {
+        setError((e as Error).message);
+      }
     }
+    setBusy(false);
   };
+
+  if (unverified) {
+    return <VerifyEmail {...unverified} onDone={onDone} onBack={() => setUnverified(null)} />;
+  }
 
   return (
     <div className="page mx-auto grid max-w-[400px] gap-8 pt-[7svh]" key={String(creating)}>
