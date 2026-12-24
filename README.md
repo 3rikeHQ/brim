@@ -48,7 +48,8 @@ pnpm check      # lint, typecheck, build
 
 | Variable              | Used by     | What it is                                                 |
 | --------------------- | ----------- | ---------------------------------------------------------- |
-| `API_URL`             | `dashboard` | Where the site forwards `/v1` and `/api/auth`              |
+| `API_URL`             | `dashboard` | Where the site forwards `/internal` and `/api/auth`        |
+| `INTERNAL_API_SECRET` | `dashboard` | The same value the API has; server only                    |
 | `NEXT_PUBLIC_API_URL` | `dashboard` | The public API address shown in code samples, set at build |
 
 The API's own variables are listed in the brim-api repository.

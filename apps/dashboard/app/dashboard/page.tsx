@@ -16,19 +16,18 @@ type Project = {
   environment: ProjectEnvironment;
   status: string;
   networks: ProjectNetwork[];
-  verifiedSites: number;
   lastTest: DiagnosticRecord["outcome"] | null;
 };
 type Team = { id: string; name: string; role: Role; projects: Project[] };
 
 const loadTeams = async () => {
   const { organizations } = await api<{ organizations: Omit<Team, "projects">[] }>(
-    "/v1/organizations",
+    "/internal/organizations",
   );
   return Promise.all(
     organizations.map(async (team): Promise<Team> => {
       const { projects } = await api<{ projects: Project[] }>(
-        `/v1/organizations/${team.id}/projects`,
+        `/internal/organizations/${team.id}/projects`,
       );
       return { ...team, projects };
     }),
@@ -100,7 +99,7 @@ export default function Projects() {
 
 /** Its cup fills as the project gets ready, the same one as on its Set up page. */
 function ProjectRow({ id, name, environment, networks, status, ...project }: Project) {
-  const steps = stepsOf(project.verifiedSites > 0, project.lastTest);
+  const steps = stepsOf(project.lastTest);
   const done = steps.filter((step) => step.done).length;
   const off = status === "disabled";
   return (
@@ -123,9 +122,9 @@ function ProjectRow({ id, name, environment, networks, status, ...project }: Pro
 }
 
 const ENVIRONMENTS: Record<ProjectEnvironment, string> = {
-  development: "Localhost works straight away.",
-  staging: "For trying things on a live domain. Localhost is refused.",
-  production: "For your real users. Localhost is refused.",
+  development: "For building. Developers in your team can manage it.",
+  staging: "For trying things before your users do. Only owners and admins manage it.",
+  production: "For your real users. Only owners and admins manage it.",
 };
 
 function CreateProject({ teams, onClose }: { teams: Team[]; onClose: () => void }) {
@@ -144,16 +143,20 @@ function CreateProject({ teams, onClose }: { teams: Team[]; onClose: () => void 
       void work.run("create", async () => {
         let team = teamId;
         if (!team) {
-          const made = await api<{ id: string }>("/v1/organizations", "POST", {
+          const made = await api<{ id: string }>("/internal/organizations", "POST", {
             name: data.get("team"),
           });
           team = made.id;
         }
-        const project = await api<{ id: string }>(`/v1/organizations/${team}/projects`, "POST", {
-          name: data.get("name"),
-          environment,
-          networks,
-        }).catch((e: unknown) => {
+        const project = await api<{ id: string }>(
+          `/internal/organizations/${team}/projects`,
+          "POST",
+          {
+            name: data.get("name"),
+            environment,
+            networks,
+          },
+        ).catch((e: unknown) => {
           // The team exists now, so a second try must not make another.
           setTeamId(team);
           throw e;

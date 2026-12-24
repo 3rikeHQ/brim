@@ -27,7 +27,7 @@ const config: NextConfig = {
       beforeFiles: docsRewrites,
       afterFiles: [
         { source: "/api/auth/:path*", destination: `${api}/api/auth/:path*` },
-        { source: "/v1/:path*", destination: `${api}/v1/:path*` },
+        { source: "/internal/:path*", destination: `${api}/internal/:path*` },
       ],
       fallback: [],
     };

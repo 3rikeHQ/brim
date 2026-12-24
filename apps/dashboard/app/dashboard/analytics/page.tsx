@@ -44,7 +44,7 @@ export default function Analytics() {
 
 function OverviewReport({ days }: { days: Overview["days"] }) {
   const { data, error, reload } = useLoad(
-    useCallback(() => api<Overview>(`/v1/analytics?days=${days}`), [days]),
+    useCallback(() => api<Overview>(`/internal/analytics?days=${days}`), [days]),
   );
 
   if (!data && !error) return <Loading>Loading analytics</Loading>;
@@ -73,7 +73,7 @@ function OverviewReport({ days }: { days: Overview["days"] }) {
               {data.projects.length ? (
                 <p className="max-w-[56ch] text-muted">
                   Turn on <code>analytics: true</code> in your Brim options, then connect a wallet
-                  from a verified site.
+                  on your site.
                 </p>
               ) : (
                 <Link href="/dashboard#new" className="btn go">

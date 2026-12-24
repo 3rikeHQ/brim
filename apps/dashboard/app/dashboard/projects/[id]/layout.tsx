@@ -20,7 +20,7 @@ const TABS = [
 export default function ProjectLayout({ children }: { children: ReactNode }) {
   const { id } = useParams<{ id: string }>();
   const path = usePathname();
-  const base = `/v1/projects/${encodeURIComponent(id)}`;
+  const base = `/internal/projects/${encodeURIComponent(id)}`;
   const { data: project, error, reload } = useLoad(useCallback(() => api<Project>(base), [base]));
   const opened = useMemo(
     () =>

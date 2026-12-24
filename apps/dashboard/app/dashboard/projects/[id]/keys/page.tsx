@@ -26,6 +26,8 @@ export default function Keys() {
 
 /** In a disabled project you can still revoke a key, because it can still read. */
 function Manage({ base, active }: { base: string; active: boolean }) {
+  // The examples are for a server, which calls the merchant API.
+  const merchant = base.replace("/internal/", "/v1/");
   const { data, error, reload } = useLoad(
     useCallback(() => api<{ keys: Key[] }>(`${base}/keys`), [base]),
   );
@@ -103,19 +105,19 @@ function Manage({ base, active }: { base: string; active: boolean }) {
         <section className="step">
           <h2>Use a key</h2>
           <p>
-            Send it with each request. It can read this project, change its name, networks, sites
-            and phone wallets, and read its activity. It cannot make or revoke keys, disable the
-            project, or see any other project.
+            Send it with each request. It can read this project, change its name, networks and phone
+            wallets, and read its activity. It cannot make or revoke keys, disable the project, or
+            see any other project.
           </p>
           <Code>{`# Read the project
-curl ${PUBLIC_API_URL}${base} \\
+curl ${PUBLIC_API_URL}${merchant} \\
   -H "Authorization: Bearer $BRIM_SECRET_KEY"
 
-# Add a site
-curl ${PUBLIC_API_URL}${base}/domains \\
+# Rename it
+curl -X PATCH ${PUBLIC_API_URL}${merchant} \\
   -H "Authorization: Bearer $BRIM_SECRET_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"origin": "https://app.example.com"}'`}</Code>
+  -d '{"name": "My app"}'`}</Code>
         </section>
       )}
 
