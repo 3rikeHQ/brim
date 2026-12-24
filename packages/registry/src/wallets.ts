@@ -1,0 +1,52 @@
+import type { LinkTemplate, WalletDefinition } from "./schema.js";
+
+const STELLAR: WalletDefinition["chains"] = ["stellar:pubnet", "stellar:testnet"];
+
+const varialLink: LinkTemplate = {
+  pair: "freighterwallet://wc?uri={uri}",
+  open: "freighterwallet://",
+  provenance:
+    "Inferred from stellar/freighter-mobile: registered scheme `freighterwallet`, " +
+    "useWalletKitEventsManager reads `uri=`, mock-dapp uses `freighterdev://wc?uri=` for dev builds. " +
+    "The production redirect prefix is a build secret, so this is unconfirmed.",
+  verification: "pending_device_tests",
+};
+
+export const wallets: WalletDefinition[] = [
+  {
+    id: "varial",
+    name: "Varial",
+    aliases: ["Freighter"],
+    transports: ["injected", "walletconnect"],
+    chains: STELLAR,
+    homePage: "https://varialwallet.com/",
+    guide: "In Varial, tap the scanner icon, then scan the code or paste the copied link.",
+    mobile: { android: varialLink, ios: varialLink },
+    verification: "pending_device_tests",
+  },
+  {
+    id: "lobstr",
+    name: "LOBSTR",
+    aliases: [],
+    transports: ["walletconnect"],
+    // Network support is advertised coverage only until measured.
+    chains: STELLAR,
+    guide:
+      "In LOBSTR, open WalletConnect from the menu and choose New connection to scan. " +
+      "Keep that screen open to receive signature requests.",
+    homePage: "https://lobstr.co/",
+    // No LOBSTR-published link format found: QR / copy fallback only.
+    mobile: { android: null, ios: null },
+    verification: "pending_device_tests",
+  },
+  {
+    id: "walletconnect",
+    name: "Other WalletConnect wallet",
+    aliases: [],
+    transports: ["walletconnect"],
+    chains: STELLAR,
+    homePage: "https://walletguide.walletconnect.network/",
+    mobile: { android: null, ios: null },
+    verification: "pending_device_tests",
+  },
+];

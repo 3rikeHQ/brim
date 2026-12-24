@@ -1,0 +1,25 @@
+{
+  "name": "@3rike-connect/connector-walletconnect",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@3rike-connect/core": "workspace:*",
+    "@walletconnect/sign-client": "2.26.2",
+    "@walletconnect/types": "2.26.2"
+  }
+}

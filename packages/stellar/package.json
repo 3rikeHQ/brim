@@ -1,0 +1,17 @@
+{
+  "name": "@3rike-connect/stellar",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@3rike-connect/core": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}

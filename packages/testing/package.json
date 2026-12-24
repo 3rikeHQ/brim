@@ -1,0 +1,26 @@
+{
+  "name": "@3rike-connect/testing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@3rike-connect/core": "workspace:*",
+    "@3rike-connect/connector-walletconnect": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0",
+    "@3rike-connect/stellar": "workspace:*"
+  }
+}
