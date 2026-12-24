@@ -171,11 +171,24 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     const user = await userId(request);
     const organization = param(request, "orgId");
     await requireMember(pool, organization, user);
-    const { rows } = await pool.query<ProjectRow>(
-      "select * from projects where organization_id = $1 order by created_at",
+    const { rows } = await pool.query<
+      ProjectRow & { verified_sites: number; last_test: string | null }
+    >(
+      `select p.*,
+       (select count(*)::int from project_domains
+        where project_id = p.id and status = 'verified') as verified_sites,
+       (select outcome from project_diagnostics
+        where project_id = p.id order by id desc limit 1) as last_test
+       from projects p where organization_id = $1 order by created_at`,
       [organization],
     );
-    return { projects: rows.map(view) };
+    return {
+      projects: rows.map((p) => ({
+        ...view(p),
+        verifiedSites: p.verified_sites,
+        lastTest: p.last_test,
+      })),
+    };
   });
 
   app.post("/v1/organizations/:orgId/projects", async (request, reply) => {

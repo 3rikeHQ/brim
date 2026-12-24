@@ -50,7 +50,15 @@ export async function buildApp(options: AppOptions) {
   app.route({
     method: ["GET", "POST"],
     url: "/api/auth/*",
-    config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+    config: {
+      rateLimit: {
+        // Each page asks who is signed in, and behind the dashboard everyone shares one IP. So
+        // reads have their own budget, and cannot use up the strict one that slows guessing.
+        max: (request) => (request.method === "GET" ? 600 : 30),
+        keyGenerator: (request) => `${request.method}:${request.ip}`,
+        timeWindow: "1 minute",
+      },
+    },
     async handler(request, reply) {
       const headers = new Headers();
       for (const [key, value] of Object.entries(request.headers)) {
