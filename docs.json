@@ -1,0 +1,55 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Brim",
+  "colors": {
+    "primary": "#7a5200",
+    "light": "#ffc83a",
+    "dark": "#ffc83a"
+  },
+  "favicon": "/favicon.svg",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Build",
+        "pages": [
+          "index",
+          "quickstart",
+          "account",
+          "sign",
+          "theming",
+          "custom-ui"
+        ]
+      },
+      {
+        "group": "Wallets and sites",
+        "pages": [
+          "wallets",
+          "phone-wallets",
+          "sites"
+        ]
+      },
+      {
+        "group": "Run it",
+        "pages": [
+          "errors",
+          "secret-keys",
+          "privacy",
+          "limits"
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "Dashboard",
+      "href": "https://brim.3rike.com/dashboard"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/3rikeHQ"
+    }
+  }
+}

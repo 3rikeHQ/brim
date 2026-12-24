@@ -1,0 +1,12 @@
+---
+title: "What we see"
+description: "What Brim receives from your page, and what it never does."
+---
+
+Brim never receives your users' keys, wallet addresses, transactions, signatures or QR codes. Those stay between the page and the wallet.
+
+When your page loads the SDK, the Brim API receives your project ID, your site's address and, like any web server, the visitor's IP address. Connection tests send their result.
+
+Connection analytics are off by default. Set `analytics: true` in `createBrim` or in your React provider options to report the wallet type and outcome of each connection.
+
+Two other services are involved. Phone wallets connect through WalletConnect's relay. The account popup asks Stellar's public Horizon server for the balance of the connected address, unless you set `enableBalance` to `false`.

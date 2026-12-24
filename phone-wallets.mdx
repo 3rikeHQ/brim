@@ -1,0 +1,32 @@
+---
+title: "Phone wallets"
+description: "QR codes and wallet apps go through WalletConnect."
+---
+
+Browser extensions need nothing extra. QR codes and wallet apps go through WalletConnect, and that needs an ID of your own.
+
+<Steps>
+  <Step title="Create a WalletConnect project">
+    Make a free project at [dashboard.reown.com](https://dashboard.reown.com) and add your site to its allowlist.
+  </Step>
+  <Step title="Save its ID">
+    Save it under **Phone wallets** in your Brim project, or pass it as `walletConnectProjectId` in `options`. The one in your code wins.
+  </Step>
+  <Step title="Test the connection">
+    Run a connection test from your page. The result appears in your project.
+  </Step>
+</Steps>
+
+<CodeGroup>
+
+```tsx React
+const { runDiagnostics } = useBrim();
+await runDiagnostics?.();
+```
+
+```js JavaScript
+const { client, runDiagnostics } = await createBrim(options);
+await runDiagnostics();
+```
+
+</CodeGroup>

@@ -1,0 +1,33 @@
+---
+title: "Read the account"
+description: "Know who is connected, and on which network."
+---
+
+In React, these hooks work anywhere inside the provider.
+
+<CodeGroup>
+
+```tsx React
+import { useBrim, useActiveAccount, useConnectModal } from "@usebrim/react";
+
+const account = useActiveAccount(); // null until someone connects
+account?.address;                   // "G..."
+account?.chainId;                   // "stellar:testnet"
+
+const { open } = useConnectModal(); // open the popup from your own button
+const { status, error } = useBrim(); // "loading", "ready" or "error"
+```
+
+```js JavaScript
+const account = client.getActiveAccount("stellar:testnet"); // null until someone connects
+account?.address; // "G..."
+account?.chainId; // "stellar:testnet"
+
+const stop = client.subscribe(() => {
+  // Runs after every change. Read the account again here.
+});
+```
+
+</CodeGroup>
+
+Connections come back after a reload. Until `status` is `ready`, or `initialize()` has finished, do not tell anyone they are signed out.

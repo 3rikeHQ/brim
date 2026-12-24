@@ -1,0 +1,53 @@
+---
+title: "Make it yours"
+description: "Theme the popup and choose which wallets it lists."
+---
+
+The popup comes with the React package. Pass `appearance` to the provider to change it.
+
+```tsx
+<ConnectProvider
+  options={options}
+  appearance={{
+    themeMode: "dark", // "light", "dark" or "auto"
+    title: "Sign in with your wallet",
+    logoUrl: "/logo.svg",
+    themeVariables: {
+      "--brim-accent": "#ffc83a",
+      "--brim-font-family": "Inter, sans-serif",
+      "--brim-border-radius-master": "6px",
+    },
+    featuredWalletIds: ["lobstr", "varial"], // listed first
+    walletImages: { lobstr: "/lobstr.png" }, // no logos are included
+  }}
+>
+```
+
+## Theme variables
+
+| Variable | What it changes |
+| --- | --- |
+| `--brim-accent` | The header |
+| `--brim-accent-text` | Words on the header. Black or white if you leave it out |
+| `--brim-highlight` | The network label |
+| `--brim-background` | The popup |
+| `--brim-text` | Words in the popup |
+| `--brim-color-mix` | A tint blended into the background |
+| `--brim-color-mix-strength` | How much of the tint, from 0 to 40 |
+| `--brim-font-family` | The typeface |
+| `--brim-font-size-master` | The size all text follows, 16px at first |
+| `--brim-border-radius-master` | The size all corners follow, 4px at first |
+| `--brim-qr-color` | The QR code. A dark hex colour, or phones cannot read it |
+
+## Other options
+
+| Option | What it does |
+| --- | --- |
+| `includeWalletIds` | List only these wallets |
+| `excludeWalletIds` | Leave these wallets out |
+| `enableBalance` | Set to `false` to hide the XLM balance |
+| `enableWalletGuide` | Set to `false` to hide "Get a wallet" |
+| `termsConditionsUrl` | A link to your terms |
+| `privacyPolicyUrl` | A link to your privacy policy |
+| `classNames` | Your own class for each part of the popup |
+| `unstyled` | Leave out Brim's CSS and write your own |
