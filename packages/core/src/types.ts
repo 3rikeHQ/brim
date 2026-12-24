@@ -57,6 +57,8 @@ export type ConnectorRequest = {
 
 export type ConnectorEvent =
   | { type: "updated"; session: ConnectorSession }
+  /** Approved for a request made before the page was reloaded. */
+  | { type: "added"; session: ConnectorSession }
   | { type: "ended"; connectionId: string; reason: "disconnected" | "expired" }
   | { type: "error"; error: Error };
 

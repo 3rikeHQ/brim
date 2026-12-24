@@ -1,19 +1,27 @@
 // @vitest-environment jsdom
 import type { SdkConfig } from "@3rike-connect/contracts";
 import {
+  ConnectButton,
+  ConnectPanel,
   ConnectProvider,
   useActiveAccount,
+  useConnectFlow,
   useConnectModal,
   use3rikeConnect,
   useTransportStatus,
+  type Appearance,
 } from "@3rike-connect/react";
 import type { ConnectOptions } from "@3rike-connect/sdk";
 import { fakeSignClient, memoryStorage } from "@3rike-connect/testing";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { StrictMode } from "react";
-import { afterEach, expect, it } from "vitest";
+import { StrictMode, type ReactNode } from "react";
+import { afterEach, expect, it, vi } from "vitest";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const config: SdkConfig = {
   schemaVersion: 1,
@@ -42,11 +50,16 @@ function App() {
   );
 }
 
-function setup(patch: Partial<ConnectOptions> = {}) {
+function setup(
+  patch: Partial<ConnectOptions> = {},
+  appearance?: Appearance,
+  children: ReactNode = <App />,
+) {
   const fake = fakeSignClient();
   render(
     <StrictMode>
       <ConnectProvider
+        appearance={appearance}
         options={{
           projectId: "3rc_proj_x",
           apiUrl: "http://api.test",
@@ -57,46 +70,46 @@ function setup(patch: Partial<ConnectOptions> = {}) {
           ...patch,
         }}
       >
-        <App />
+        {children}
       </ConnectProvider>
     </StrictMode>,
   );
-  const openLobstr = async () => {
+  const openWallet = async () => {
     await screen.findByText("status: ready");
     fireEvent.click(screen.getByText("Connect wallet"));
-    fireEvent.click(await screen.findByRole("button", { name: /LOBSTR/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /WalletConnect/ }));
   };
-  return { fake, openLobstr };
+  return { fake, openWallet };
 }
 
 const id = { walletConnectProjectId: "a".repeat(32) };
 
 it("pairs through the modal, closes it and exposes the account", async () => {
-  const { fake, openLobstr } = setup(id);
+  const { fake, openWallet } = setup(id);
   const address = fake.stellarAccount();
   fake.next({ accounts: { "stellar:testnet": [address] } });
-  await openLobstr();
+  await openWallet();
   await screen.findByText(`account: ${address}`);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it("shows the QR code while waiting, and leaves cleanly on back", async () => {
-  const { fake, openLobstr } = setup(id);
+  const { fake, openWallet } = setup(id);
   fake.client.connect = async () => ({ uri: "wc:x", approval: () => new Promise(() => {}) });
-  await openLobstr();
+  await openWallet();
   await screen.findByAltText("QR code to scan with your wallet");
   fireEvent.click(screen.getByLabelText("Back to wallets"));
-  expect(await screen.findByRole("button", { name: /LOBSTR/ })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /WalletConnect/ })).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
 it("explains a refusal in plain words and offers a retry", async () => {
-  const { fake, openLobstr } = setup(id);
+  const { fake, openWallet } = setup(id);
   fake.client.connect = async () => ({
     uri: "wc:x",
     approval: () => Promise.reject({ code: 5000, message: "User rejected" }),
   });
-  await openLobstr();
+  await openWallet();
   expect((await screen.findByRole("alert")).textContent).toContain("declined");
   expect(screen.getByText("Try again")).toBeTruthy();
 });
@@ -106,6 +119,115 @@ it("disables mobile wallets when no WalletConnect ID exists", async () => {
   await screen.findByText("mobile: not_configured");
   await screen.findByText("status: ready");
   fireEvent.click(screen.getByText("Connect wallet"));
+  const lobstr = await screen.findByRole("button", { name: /WalletConnect/ });
+  expect((lobstr as HTMLButtonElement).disabled).toBe(true);
+});
+
+it("lists LOBSTR on Testnet as Mainnet only", async () => {
+  setup(id);
+  await screen.findByText("status: ready");
+  fireEvent.click(screen.getByText("Connect wallet"));
   const lobstr = await screen.findByRole("button", { name: /LOBSTR/ });
   expect((lobstr as HTMLButtonElement).disabled).toBe(true);
+  expect(lobstr.textContent).toContain("Mainnet only");
+});
+
+it("applies order, hidden wallets, title, colours and class names", async () => {
+  setup(id, {
+    themeMode: "dark",
+    themeVariables: { "--rike-accent": "#00ff00" },
+    title: "Pick your wallet",
+    featuredWalletIds: ["walletconnect", "lobstr"],
+    excludeWalletIds: ["varial"],
+    classNames: { wallet: "my-wallet" },
+  });
+  await screen.findByText("status: ready");
+  fireEvent.click(screen.getByText("Connect wallet"));
+  await screen.findByRole("button", { name: /WalletConnect/ });
+  const names = [...document.querySelectorAll(".my-wallet .rike-name")].map((e) => e.textContent);
+  expect(names).toEqual(["WalletConnect", "LOBSTR"]);
+  expect(screen.getByText("Pick your wallet")).toBeTruthy();
+  const dialog = document.querySelector("dialog")!;
+  expect(dialog.style.getPropertyValue("--rike-accent")).toBe("#00ff00");
+  expect(dialog.style.colorScheme).toBe("dark");
+});
+
+it("offers Android's own wallet chooser, and remembers the wallet used", async () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 16)");
+  const { fake, openWallet } = setup(id);
+  fake.client.connect = async () => ({ uri: "wc:x", approval: () => new Promise(() => {}) });
+  await openWallet();
+  const link = await screen.findByRole("link", { name: "Choose a wallet on this phone" });
+  expect(link.getAttribute("href")).toBe("wc:x");
+});
+
+it("tags the last wallet used and lists where to get one", async () => {
+  localStorage.setItem("rike:last-wallet", "walletconnect");
+  setup(id);
+  await screen.findByText("status: ready");
+  fireEvent.click(screen.getByText("Connect wallet"));
+  const last = await screen.findByRole("button", { name: /WalletConnect/ });
+  expect(last.textContent).toContain("Recent");
+  expect(document.querySelector("dialog .rike-wallet")).toBe(last);
+  fireEvent.click(screen.getByRole("button", { name: "Get a wallet" }));
+  const lobstr = screen.getByRole("link", { name: /LOBSTR/ });
+  expect(lobstr.getAttribute("href")).toBe("https://lobstr.co/");
+});
+
+it("lists only the included wallets, with legal links and no guide", async () => {
+  setup(id, {
+    includeWalletIds: ["lobstr"],
+    enableWalletGuide: false,
+    privacyPolicyUrl: "https://example.com/privacy",
+  });
+  await screen.findByText("status: ready");
+  fireEvent.click(screen.getByText("Connect wallet"));
+  await screen.findByRole("button", { name: /LOBSTR/ });
+  expect(screen.queryByRole("button", { name: /WalletConnect/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Get a wallet" })).toBeNull();
+  expect(screen.getByRole("link", { name: "privacy policy" })).toBeTruthy();
+});
+
+function CustomScreen() {
+  const flow = useConnectFlow();
+  const account = useActiveAccount();
+  return (
+    <>
+      <p>step: {flow.step}</p>
+      <p>account: {account?.address ?? "none"}</p>
+      {flow.wallets?.map((wallet) => (
+        <button key={wallet.id} onClick={() => flow.select(wallet.id)}>
+          use {wallet.id}
+        </button>
+      ))}
+      {flow.pairing && <p>uri: {flow.pairing.uri}</p>}
+    </>
+  );
+}
+
+it("lets a developer draw the whole screen themselves", async () => {
+  const { fake } = setup(id, undefined, <CustomScreen />);
+  fake.client.connect = async () => ({ uri: "wc:mine", approval: () => new Promise(() => {}) });
+  fireEvent.click(await screen.findByText("use walletconnect"));
+  await screen.findByText("uri: wc:mine");
+  expect(screen.getByText("step: pairing")).toBeTruthy();
+  expect(document.querySelector("dialog")).toBeNull();
+});
+
+it("connects through an embedded panel, then disconnects from the button", async () => {
+  const { fake } = setup(
+    id,
+    undefined,
+    <>
+      <ConnectButton />
+      <ConnectPanel />
+    </>,
+  );
+  const address = fake.stellarAccount();
+  fake.next({ accounts: { "stellar:testnet": [address] } });
+  fireEvent.click(await screen.findByRole("button", { name: /WalletConnect/ }));
+  const account = await screen.findByText(`${address.slice(0, 4)}…${address.slice(-4)}`);
+  fireEvent.click(account);
+  fireEvent.click(screen.getByText("Disconnect"));
+  expect(await screen.findByRole("button", { name: "Connect wallet" })).toBeTruthy();
 });

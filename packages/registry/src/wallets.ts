@@ -29,8 +29,8 @@ export const wallets: WalletDefinition[] = [
     name: "LOBSTR",
     aliases: [],
     transports: ["walletconnect"],
-    // Network support is advertised coverage only until measured.
-    chains: STELLAR,
+    // On a phone it refused a Testnet proposal and accepted a Mainnet one.
+    chains: ["stellar:pubnet"],
     guide:
       "In LOBSTR, open WalletConnect from the menu and choose New connection to scan. " +
       "Keep that screen open to receive signature requests.",
@@ -41,7 +41,7 @@ export const wallets: WalletDefinition[] = [
   },
   {
     id: "walletconnect",
-    name: "Other WalletConnect wallet",
+    name: "WalletConnect",
     aliases: [],
     transports: ["walletconnect"],
     chains: STELLAR,

@@ -32,6 +32,10 @@ export type SignClientLike = {
 
 /** Stored per topic. Secrets stay inside Sign Client. */
 type Record_ = { connectionId: string; walletId: string; chains: ChainId[] };
+/** A request shown to a wallet and not yet answered, by pairing topic. */
+type Pending = Record_ & { expiresAt: number };
+/** How long WalletConnect keeps a proposal open. */
+const PROPOSAL_TTL_MS = 5 * 60_000;
 type Storage = { getItem(key: string): string | null; setItem(key: string, value: string): void };
 
 export type WalletConnectOptions = {
@@ -97,12 +101,51 @@ export function createWalletConnectConnector(options: WalletConnectOptions): Con
     emit({ type: "ended", connectionId: record.connectionId, reason });
   };
 
+  // Phones reload background tabs while the user is over in the wallet. What was
+  // asked is written down first, so the answer can still be accepted afterwards.
+  const pendingKey = `${storageKey}:pending`;
+  const waiting = (): Record<string, Pending> => {
+    try {
+      const all: Record<string, Pending> = JSON.parse(storage()?.getItem(pendingKey) ?? "{}");
+      return Object.fromEntries(Object.entries(all).filter(([, p]) => p.expiresAt > Date.now()));
+    } catch {
+      return {};
+    }
+  };
+  const setWaiting = (topic: string, value: Pending | null) => {
+    const next = waiting();
+    if (value) next[topic] = value;
+    else delete next[topic];
+    try {
+      storage()?.setItem(pendingKey, JSON.stringify(next));
+    } catch {
+      // Private browsing: an interrupted approval has to be repeated.
+    }
+  };
+  /** Pairings this page is still awaiting; connect() handles those itself. */
+  const live = new Set<string>();
+
+  /** Accepts a session approved for a request made before a reload. */
+  const adopt = (raw: SessionTypes.Struct) => {
+    const asked = waiting()[raw.pairingTopic];
+    if (!asked || live.has(raw.pairingTopic) || records()[raw.topic]) return;
+    const { connectionId, walletId, chains } = asked;
+    const record = { connectionId, walletId, chains };
+    setWaiting(raw.pairingTopic, null);
+    save({ ...records(), [raw.topic]: record });
+    emit({ type: "added", session: toSession(raw, record) });
+  };
+
   const client = () => {
     clientPromise ??= (async () => {
       options.onStatus?.("initializing");
       const signClient = options.createSignClient
         ? await options.createSignClient()
         : await createDefaultClient(options);
+      signClient.on("session_connect", (args) => {
+        const { session } = args as unknown as { session?: SessionTypes.Struct };
+        if (session) adopt(session);
+      });
       signClient.on("session_delete", ({ topic }) => end(topic, "disconnected"));
       signClient.on("session_expire", ({ topic }) => end(topic, "expired"));
       signClient.on("session_update", ({ topic }) => {
@@ -149,6 +192,9 @@ export function createWalletConnectConnector(options: WalletConnectOptions): Con
       let onRefusal!: (refusal: ConnectError) => void;
       const refused = new Promise<never>((_, reject) => (onRefusal = reject));
       pairing.add(onRefusal);
+      let pairingTopic: string | undefined;
+      const abandon = () => pairingTopic && setWaiting(pairingTopic, null);
+      context.signal?.addEventListener("abort", abandon, { once: true });
       try {
         const { uri, approval } = await Promise.race([
           withRelayTimeout(
@@ -160,6 +206,16 @@ export function createWalletConnectConnector(options: WalletConnectOptions): Con
         pairing.delete(onRefusal);
         if (uri) {
           options.onStatus?.("available");
+          pairingTopic = /^wc:([^@]+)@/.exec(uri)?.[1];
+          if (pairingTopic) {
+            live.add(pairingTopic);
+            setWaiting(pairingTopic, {
+              connectionId: crypto.randomUUID(),
+              walletId: context.walletId,
+              chains: context.chains,
+              expiresAt: Date.now() + PROPOSAL_TTL_MS,
+            });
+          }
           context.onPairingUri?.(uri);
         }
         raw = await approval();
@@ -169,6 +225,9 @@ export function createWalletConnectConnector(options: WalletConnectOptions): Con
         throw mapped;
       } finally {
         pairing.delete(onRefusal);
+        context.signal?.removeEventListener("abort", abandon);
+        // Answered one way or the other, or given up on.
+        abandon();
       }
 
       const record = {
@@ -191,19 +250,26 @@ export function createWalletConnectConnector(options: WalletConnectOptions): Con
 
     async restore() {
       const known = records();
-      // Nothing to restore, so do not contact the relay yet.
-      if (!Object.keys(known).length) return [];
+      // Nothing to restore or await, so do not contact the relay yet.
+      if (!Object.keys(known).length && !Object.keys(waiting()).length) return [];
       const signClient = await client();
       const kept: Record<string, Record_> = {};
       const sessions: ConnectorSession[] = [];
       for (const raw of signClient.session.getAll()) {
         // A session we have no record of was never accepted by this app.
         const record = known[raw.topic];
-        if (!record || raw.expiry * 1000 <= Date.now()) continue;
+        if (raw.expiry * 1000 <= Date.now()) continue;
+        if (!record) {
+          adopt(raw);
+          continue;
+        }
         kept[raw.topic] = record;
         sessions.push(toSession(raw, record));
       }
-      save(kept);
+      // Reread: a session adopted just above is already saved.
+      const current = records();
+      for (const topic of Object.keys(known)) if (!kept[topic]) delete current[topic];
+      save(current);
       return sessions;
     },
 

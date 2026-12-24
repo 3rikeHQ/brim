@@ -49,3 +49,10 @@ Reown's RPC reference documents only the first two.
 
 So neither wallet has a confirmed one-tap link, and LOBSTR may have no same-device route at all.
 That is the first thing to test on a phone.
+
+## LOBSTR networks
+
+One manual check on a phone, against the demo: LOBSTR refused a `stellar:testnet` proposal ("This
+service did not request a Stellar WalletConnect connection") and accepted a `stellar:pubnet` one.
+The registry therefore lists it as Mainnet only. Not recorded: app version, operating system, and
+whether another LOBSTR setup accepts Testnet. A full device run is still pending.

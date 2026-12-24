@@ -164,8 +164,28 @@ export function createClient(options: ClientOptions) {
   const remove = (connectionId: string) =>
     setConnections(state.connections.filter((c) => c.connectionId !== connectionId));
 
+  /** Selects a new connection only where nothing is selected. */
+  function fill(current: ClientState["activeAccounts"], connection: Connection) {
+    const selections = { ...current };
+    for (const scope of connection.scopes) {
+      selections[scope.chainId] ??= {
+        connectionId: connection.connectionId,
+        accountId: scope.accounts[0]!,
+      };
+    }
+    return selections;
+  }
+
   function onEvent(connector: Connector, event: ConnectorEvent) {
     if (event.type === "error") return setState({ error: toError(event.error) });
+    if (event.type === "added") {
+      const added = accept(event.session, connector, 1);
+      if (!added || find(added.connectionId)) return;
+      const connections = [...state.connections, added];
+      // During restore the saved selections are not applied yet; restore() does it.
+      if (!state.ready) return setState({ connections });
+      return setConnections(connections, fill(state.activeAccounts, added));
+    }
     const id = event.type === "ended" ? event.connectionId : event.session.connectionId;
     const current = find(id);
     if (!current || current.connectorId !== connector.id) return;
@@ -197,8 +217,15 @@ export function createClient(options: ClientOptions) {
         }
       }),
     );
+    // Keep a session that arrived while the others were being restored.
+    const selections = stored();
+    for (const connection of state.connections) {
+      if (restored.some((c) => c.connectionId === connection.connectionId)) continue;
+      restored.push(connection);
+      Object.assign(selections, fill(selections, connection));
+    }
     // A transport that is only temporarily down must not erase the saved selections.
-    setConnections(restored, stored(), !failed);
+    setConnections(restored, selections, !failed);
     setState({ ready: true });
   }
 
@@ -396,14 +423,8 @@ export function createClient(options: ClientOptions) {
           ...state.connections.filter((c) => c.connectionId !== connection.connectionId),
           connection,
         ];
-        // Fill empty selections only. A new wallet never takes over an existing choice.
-        const selections = { ...state.activeAccounts };
-        for (const scope of connection.scopes) {
-          selections[scope.chainId] ??= {
-            connectionId: connection.connectionId,
-            accountId: scope.accounts[0]!,
-          };
-        }
+        // A new wallet never takes over an existing choice.
+        const selections = fill(state.activeAccounts, connection);
         setConnections(connections, selections);
         if (attempt === current) setState({ attempt: null });
         return connection;

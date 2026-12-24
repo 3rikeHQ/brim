@@ -60,7 +60,7 @@ function setup(
     ...options,
   });
 
-  async function stellar(walletId = "lobstr", address = fake.stellarAccount()) {
+  async function stellar(walletId = "walletconnect", address = fake.stellarAccount()) {
     fake.next({ accounts: { [STELLAR_TESTNET]: [address] } });
     const connection = await client.connectWallet({ walletId, chains: [STELLAR_TESTNET] });
     const target: SigningTarget = {
@@ -85,7 +85,7 @@ describe("independent connections", () => {
   it("keeps two Stellar wallets on one chain separate", async () => {
     const { client, stellar } = setup();
     const a = await stellar("varial");
-    const b = await stellar("lobstr");
+    const b = await stellar("walletconnect");
     expect(client.getConnections({ chainId: STELLAR_TESTNET })).toHaveLength(2);
     // The second wallet must not take over the existing selection.
     expect(client.getActiveAccount(STELLAR_TESTNET)).toEqual(a.target);
@@ -245,7 +245,7 @@ describe("connection lifecycle", () => {
   it("restores connections and per-chain selections after a reload", async () => {
     const first = setup();
     await first.stellar("varial");
-    const b = await first.stellar("lobstr");
+    const b = await first.stellar("walletconnect");
     first.client.setActiveAccount(STELLAR_TESTNET, b.target);
 
     const second = setup({}, first.fake, first.storage);
@@ -257,6 +257,46 @@ describe("connection lifecycle", () => {
     expect(first.fake.requests).toHaveLength(0);
   });
 
+  it("accepts an approval that arrived after the page was reloaded", async () => {
+    const first = setup();
+    first.fake.client.connect = async () => ({
+      uri: "wc:asked@2?symKey=x",
+      approval: () => new Promise(() => {}),
+    });
+    await new Promise<void>((shown) => {
+      void first.client.connectWallet({
+        walletId: "walletconnect",
+        chains: [STELLAR_TESTNET],
+        onPairingUri: () => shown(),
+      });
+    });
+
+    // The wallet approves while nothing is listening.
+    const address = first.fake.stellarAccount();
+    const approved = (pairingTopic: string, topic: string) => ({
+      topic,
+      pairingTopic,
+      expiry: Math.floor(Date.now() / 1000) + 600,
+      peer: { metadata: { name: "Wallet" } },
+      namespaces: {
+        stellar: {
+          accounts: [`${STELLAR_TESTNET}:${address}`],
+          methods: ["stellar_signXDR"],
+          events: [],
+        },
+      },
+    });
+    const held = [approved("asked", "mine"), approved("never-asked", "other")];
+    first.fake.client.session.getAll = () => held as never;
+
+    const second = setup({}, first.fake, first.storage);
+    await second.client.initialize();
+    expect(second.client.getConnections()).toHaveLength(1);
+    expect(second.client.getActiveAccount(STELLAR_TESTNET)?.accountId).toBe(
+      `${STELLAR_TESTNET}:${address}`,
+    );
+  });
+
   it("rejects a wallet that approved no signing method", async () => {
     const { client, fake } = setup();
     fake.next({
@@ -264,7 +304,7 @@ describe("connection lifecycle", () => {
       methods: ["stellar_signMessage"],
     });
     await expect(
-      client.connectWallet({ walletId: "lobstr", chains: [STELLAR_TESTNET] }),
+      client.connectWallet({ walletId: "walletconnect", chains: [STELLAR_TESTNET] }),
     ).rejects.toMatchObject({ code: "UNSUPPORTED_METHOD" });
     expect(client.getConnections()).toEqual([]);
     expect(fake.topics()).toEqual([]);
@@ -274,7 +314,7 @@ describe("connection lifecycle", () => {
     const { client, fake } = setup();
     fake.next({ accounts: { [STELLAR_PUBNET]: [fake.stellarAccount()] } });
     await expect(
-      client.connectWallet({ walletId: "lobstr", chains: [STELLAR_TESTNET] }),
+      client.connectWallet({ walletId: "walletconnect", chains: [STELLAR_TESTNET] }),
     ).rejects.toMatchObject({ code: "UNSUPPORTED_METHOD" });
   });
 
@@ -282,7 +322,7 @@ describe("connection lifecycle", () => {
     const { client, fake } = setup();
     fake.next({ accounts: { [STELLAR_TESTNET]: [fake.stellarAccount()] } });
     const pending = client.connectWallet({
-      walletId: "lobstr",
+      walletId: "walletconnect",
       chains: [STELLAR_TESTNET],
       onPairingUri: () => client.cancelConnection(),
     });
@@ -313,14 +353,14 @@ describe("connection lifecycle", () => {
       ],
     });
     await expect(
-      client.connectWallet({ walletId: "lobstr", chains: [STELLAR_TESTNET] }),
+      client.connectWallet({ walletId: "walletconnect", chains: [STELLAR_TESTNET] }),
     ).rejects.toMatchObject({ code: "PROVIDER_UNAVAILABLE" });
   });
 
   it("says when mobile wallets lack a WalletConnect project ID", async () => {
     const { client } = setup({ connectors: [] });
     await expect(
-      client.connectWallet({ walletId: "lobstr", chains: [STELLAR_TESTNET] }),
+      client.connectWallet({ walletId: "walletconnect", chains: [STELLAR_TESTNET] }),
     ).rejects.toMatchObject({ code: "TRANSPORT_NOT_CONFIGURED" });
   });
 });

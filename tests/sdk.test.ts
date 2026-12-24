@@ -59,7 +59,7 @@ async function setup(
     const address = fake.stellarAccount();
     fake.next({ accounts: { [STELLAR_TESTNET]: [address] } });
     return sdk.client
-      .connectWallet({ walletId: "lobstr", chains: [STELLAR_TESTNET] })
+      .connectWallet({ walletId: "walletconnect", chains: [STELLAR_TESTNET] })
       .then((connection) => ({ connection, address }));
   };
   return { ...sdk, server, fake, connect };

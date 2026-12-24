@@ -1,51 +1,35 @@
-import { parseAccountId, type ChainId, type ClientState } from "@3rike-connect/core";
+import { parseAccountId, type ChainId } from "@3rike-connect/core";
 import {
   create3rikeConnect,
   type ConnectOptions,
   type WalletConnectStatus,
 } from "@3rike-connect/sdk";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Appearance } from "./appearance.js";
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+  ClientContext,
+  useClientState,
+  useContextValue,
+  type Context,
+  type Sdk,
+} from "./context.js";
 import { ConnectModal } from "./modal.js";
 
-type Sdk = Awaited<ReturnType<typeof create3rikeConnect>>;
-
-type Context = {
-  sdk: Sdk | null;
-  error: Error | null;
-  modal: { chainId: ChainId } | null;
-  chains: ChainId[];
-  open: (chainId?: ChainId) => void;
-  close: () => void;
-};
-
-const ClientContext = createContext<Context | null>(null);
-
-const EMPTY: ClientState = {
-  ready: false,
-  connections: [],
-  activeAccounts: {},
-  attempt: null,
-  requests: {},
-  error: null,
-};
+const DEFAULT_APPEARANCE: Appearance = {};
 
 export type ConnectProviderProps = {
   /** Read once per combination of API, project and WalletConnect ID. */
   options: ConnectOptions;
+  /** How the built-in UI looks. */
+  appearance?: Appearance;
   children: ReactNode;
 };
 
-export function ConnectProvider({ options, children }: ConnectProviderProps) {
+export function ConnectProvider({
+  options,
+  appearance = DEFAULT_APPEARANCE,
+  children,
+}: ConnectProviderProps) {
   const [loaded, setLoaded] = useState<{ sdk: Sdk | null; error: Error | null }>({
     sdk: null,
     error: null,
@@ -83,35 +67,15 @@ export function ConnectProvider({ options, children }: ConnectProviderProps) {
   );
   const close = useCallback(() => setModal(null), []);
   const value = useMemo(
-    () => ({ ...loaded, modal, chains: options.chains, open, close }),
-    [loaded, modal, options.chains, open, close],
+    () => ({ ...loaded, modal, appearance, chains: options.chains, open, close }),
+    [loaded, modal, appearance, options.chains, open, close],
   );
 
   return (
     <ClientContext.Provider value={value}>
       {children}
-      {modal && loaded.sdk && (
-        <ConnectModal client={loaded.sdk.client} chainId={modal.chainId} onClose={close} />
-      )}
+      {modal && loaded.sdk && <ConnectModal chainId={modal.chainId} onClose={close} />}
     </ClientContext.Provider>
-  );
-}
-
-function useContextValue() {
-  const value = useContext(ClientContext);
-  if (!value) throw new Error("Wrap your app in <ConnectProvider>");
-  return value;
-}
-
-function useClientState(sdk: Sdk | null): ClientState {
-  const subscribe = useCallback(
-    (listener: () => void) => sdk?.client.subscribe(listener) ?? (() => {}),
-    [sdk],
-  );
-  return useSyncExternalStore(
-    subscribe,
-    () => sdk?.client.getState() ?? EMPTY,
-    () => EMPTY,
   );
 }
 
