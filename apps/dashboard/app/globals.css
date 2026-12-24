@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  input,
+  select {
+    @apply min-h-11 rounded-md border border-neutral-400 bg-transparent px-3;
+  }
+}
+
+@utility btn {
+  @apply min-h-11 cursor-pointer rounded-md border border-neutral-400 px-4 disabled:opacity-50;
+}

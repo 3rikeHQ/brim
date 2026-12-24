@@ -1,0 +1,7 @@
+# The SDK lives in ../3rike-connect-sdk and is linked from there. Build it first.
+packages:
+  - apps/*
+
+allowBuilds:
+  esbuild: true
+  sharp: false
