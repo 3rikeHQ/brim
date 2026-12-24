@@ -20,7 +20,6 @@ jobs:
         image: redis:7-alpine
         ports: ["56379:6379"]
     # The SDK is checked out beside this repo. Set the SDK_REPOSITORY variable to owner/name.
-    # While it is private, SDK_DEPLOY_KEY holds a read-only deploy key for it.
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +28,6 @@ jobs:
         with:
           repository: ${{ vars.SDK_REPOSITORY }}
           path: 3rike-connect-sdk
-          ssh-key: ${{ secrets.SDK_DEPLOY_KEY }}
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: platform/package.json
