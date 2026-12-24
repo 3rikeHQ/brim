@@ -9,7 +9,7 @@ SDK decisions and its gaps are in the SDK repository, `docs/architecture.md`.
 2. The backend is a modular monolith and never receives keys, pairing URIs, XDR, signatures or
    wallet addresses.
 3. Login and sessions are Better Auth's, pinned past pnpm's one-day minimum release age. Tenant
-   access is checked in `apps/api/src/access.ts`; outsiders get 404.
+   access is checked in `src/access.ts` in brim-api; outsiders get 404.
 4. Connection tests are posted to `/v1/sdk/projects/:publicId/diagnostics` (the plan put them
    under the management path, which a dApp's page cannot authenticate to). They are reports from
    the developer's page, not proof.

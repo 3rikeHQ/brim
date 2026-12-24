@@ -7,23 +7,18 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "pnpm --filter api build && pnpm --filter dashboard build",
-    "typecheck": "tsc -b && pnpm --filter dashboard exec next typegen && tsc -p apps/dashboard/tsconfig.json",
-    "test": "vitest run",
+    "build": "pnpm --filter dashboard build",
+    "typecheck": "pnpm --filter dashboard exec next typegen && tsc -p apps/dashboard/tsconfig.json",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "services:up": "scripts/dev-services.sh up",
-    "services:down": "scripts/dev-services.sh down",
-    "dev:api": "pnpm --filter api dev",
-    "dev:dashboard": "pnpm --filter dashboard dev"
+    "check": "pnpm lint && pnpm typecheck && pnpm build",
+    "dev": "pnpm --filter dashboard dev"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.77.0",
-    "vitest": "5.1.2"
+    "typescript-eslint": "8.77.0"
   }
 }

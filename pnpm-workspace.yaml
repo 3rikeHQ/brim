@@ -1,7 +1,16 @@
-# The SDK lives in ../3rike-connect-sdk and is linked from there. Build it first.
+# The SDK packages come from npm (@usebrim/*), under their @brim/* import names.
 packages:
   - apps/*
 
 allowBuilds:
   esbuild: true
   sharp: false
+
+minimumReleaseAgeExclude:
+  - "@usebrim/connector-injected@0.1.1"
+  - "@usebrim/connector-walletconnect@0.1.1"
+  - "@usebrim/contracts@0.1.1 || 0.2.0"
+  - "@usebrim/core@0.1.1"
+  - "@usebrim/registry@0.1.1"
+  - "@usebrim/sdk@0.1.1"
+  - "@usebrim/stellar@0.1.1"

@@ -8,33 +8,11 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_PASSWORD: dev
-        ports: ["55432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
-      redis:
-        image: redis:7-alpine
-        ports: ["56379:6379"]
-    # The SDK is checked out beside this repo. Set the SDK_REPOSITORY variable to owner/name.
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: platform
-      - uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.SDK_REPOSITORY }}
-          path: 3rike-connect-sdk
       - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: platform/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: pnpm install --frozen-lockfile && pnpm exec tsc -b
-        working-directory: 3rike-connect-sdk
-      - run: pnpm install --frozen-lockfile && pnpm check
-        working-directory: platform
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check

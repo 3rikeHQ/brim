@@ -1,7 +1,7 @@
 # Brim
 
-Wallet connection and signing for Stellar apps. This repository contains the API, docs and
-developer dashboard. The [SDK](../3rike-connect-sdk) lives in its own repository beside this one.
+Wallet connection and signing for Stellar apps. This repository contains the landing page, docs and
+developer dashboard. The API is in [brim-api](https://github.com/3rikeHQ/brim-api). The SDK lives in its own repository and is installed here from npm (`@usebrim/*`).
 
 To track wallet connection outcomes, pass `analytics: true` to `createBrim` on your verified site.
 Open **Analytics** in the dashboard to compare projects, or select a project there to see its own
@@ -23,33 +23,26 @@ connection traces. Developers can also call `submitDiagnosticLogs()` directly or
 JSON array returned by `getDiagnosticLogs()` under **Projects → SDK logs**. Brim keeps up to
 50 reports for 30 days, with up to 50 structured entries per report.
 
-Brim was called 3rike Connect. The local checkout folders and development database use the old name. The
+Brim was called 3rike Connect. The local checkout folders use the old name. The
 names in the site's code samples are set in `apps/dashboard/app/brand.ts`.
 
 ## Run
 
-Needs Node 22.13+, pnpm and Podman.
+Needs Node 22.13+ and pnpm. Start [brim-api](https://github.com/3rikeHQ/brim-api) first; the
+dashboard expects it at `http://127.0.0.1:8787`.
 
 ```bash
-(cd ../3rike-connect-sdk && pnpm install && pnpm exec tsc -b) # first, and after SDK changes
 pnpm install
-pnpm services:up                       # Postgres and Redis on loopback
-cp apps/api/.env.example apps/api/.env # set AUTH_SECRET: openssl rand -base64 32
-pnpm dev:api                           # http://localhost:8787
-pnpm dev:dashboard                     # http://localhost:3000
-pnpm check                             # lint, typecheck, tests, build (needs services)
+pnpm dev        # http://localhost:3000
+pnpm check      # lint, typecheck, build
 ```
-
-In the dashboard, create a development project and add the origin `http://localhost:5173`. Put
-the project ID in the demo repository's `.env.local` as `VITE_BRIM_PROJECT_ID`.
 
 ## Layout
 
-| Path             | Contents                                                   |
-| ---------------- | ---------------------------------------------------------- |
-| `apps/api`       | Projects, sites, secret keys, SDK config, connection tests |
-| `apps/dashboard` | Landing page `/`, docs `/docs`, dashboard `/dashboard`     |
-| `docs`           | Internal decisions and the unsent Reown request            |
+| Path             | Contents                                               |
+| ---------------- | ------------------------------------------------------ |
+| `apps/dashboard` | Landing page `/`, docs `/docs`, dashboard `/dashboard` |
+| `docs`           | Internal decisions and the unsent Reown request        |
 
 ## Deploy
 
@@ -58,6 +51,6 @@ the project ID in the demo repository's `.env.local` as `VITE_BRIM_PROJECT_ID`.
 | `API_URL`             | `dashboard` | Where the site forwards `/v1` and `/api/auth`              |
 | `NEXT_PUBLIC_API_URL` | `dashboard` | The public API address shown in code samples, set at build |
 
-The API's own variables are in `apps/api/.env.example`.
+The API's own variables are listed in the brim-api repository.
 
 See [docs/decisions.md](docs/decisions.md).
