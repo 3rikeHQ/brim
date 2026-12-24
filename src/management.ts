@@ -1,4 +1,4 @@
-import { isWalletConnectProjectId } from "@3rike-connect/contracts";
+import { isWalletConnectProjectId } from "@brim/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";

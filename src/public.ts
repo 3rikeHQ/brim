@@ -1,4 +1,4 @@
-import { DIAGNOSTIC_OUTCOMES, type SdkConfig } from "@3rike-connect/contracts";
+import { DIAGNOSTIC_OUTCOMES, type SdkConfig } from "@brim/contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";

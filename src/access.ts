@@ -1,4 +1,4 @@
-import type { ProjectEnvironment, Role } from "@3rike-connect/contracts";
+import type { ProjectEnvironment, Role } from "@brim/contracts";
 import type pg from "pg";
 import { ApiError } from "./errors.js";
 

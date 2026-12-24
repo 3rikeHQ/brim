@@ -1,4 +1,4 @@
-import type { ApiErrorCode } from "@3rike-connect/contracts";
+import type { ApiErrorCode } from "@brim/contracts";
 
 export class ApiError extends Error {
   constructor(

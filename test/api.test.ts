@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { fetchProjectConfig } from "@3rike-connect/sdk";
+import { fetchProjectConfig } from "@brim/sdk";
 import { Redis } from "ioredis";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
