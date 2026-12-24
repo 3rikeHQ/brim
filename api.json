@@ -3,7 +3,7 @@
   "info": {
     "title": "Brim API",
     "version": "0.2.0",
-    "description": "The routes the SDK calls, and the routes a secret key can call."
+    "description": "The API your server calls with a project's secret key."
   },
   "servers": [
     {
@@ -12,452 +12,22 @@
   ],
   "tags": [
     {
-      "name": "SDK"
-    },
-    {
       "name": "Project"
-    },
-    {
-      "name": "Sites"
     },
     {
       "name": "Phone wallets"
     },
     {
       "name": "Analytics"
-    },
-    {
-      "name": "Service"
     }
   ],
   "paths": {
-    "/v1/sdk/projects/{publicId}/config": {
-      "get": {
-        "tags": [
-          "SDK"
-        ],
-        "summary": "Get a project's configuration",
-        "parameters": [
-          {
-            "name": "publicId",
-            "in": "path",
-            "required": true,
-            "description": "The public project ID from your dashboard.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Origin",
-            "in": "header",
-            "required": true,
-            "description": "A site listed on the project. Browsers set this themselves.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The configuration, cacheable for 60 seconds",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SdkConfig"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "description": "The SDK calls this when your page loads. It never returns anything secret.",
-        "security": []
-      }
-    },
-    "/v1/sdk/projects/{publicId}/connection-events": {
-      "post": {
-        "tags": [
-          "SDK"
-        ],
-        "summary": "Report a connection outcome",
-        "parameters": [
-          {
-            "name": "publicId",
-            "in": "path",
-            "required": true,
-            "description": "The public project ID from your dashboard.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Origin",
-            "in": "header",
-            "required": true,
-            "description": "A site listed on the project. Browsers set this themselves.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Recorded"
-          },
-          "400": {
-            "description": "The request is not valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "description": "Sent only when `analytics` is on.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "wallet": {
-                    "type": "string",
-                    "enum": [
-                      "varial",
-                      "lobstr",
-                      "xbull",
-                      "albedo",
-                      "rabet",
-                      "hana",
-                      "klever",
-                      "walletconnect"
-                    ]
-                  },
-                  "outcome": {
-                    "type": "string",
-                    "enum": [
-                      "connected",
-                      "abandoned",
-                      "failed"
-                    ]
-                  },
-                  "includeIpAddress": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "wallet",
-                  "outcome"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "security": []
-      }
-    },
-    "/v1/sdk/projects/{publicId}/logs": {
-      "post": {
-        "tags": [
-          "SDK"
-        ],
-        "summary": "Send connection logs",
-        "parameters": [
-          {
-            "name": "publicId",
-            "in": "path",
-            "required": true,
-            "description": "The public project ID from your dashboard.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Origin",
-            "in": "header",
-            "required": true,
-            "description": "A site listed on the project. Browsers set this themselves.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Saved",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request is not valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "description": "Limited to 12 requests a minute. Reports are deleted after 30 days.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "entries": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/LogEntry"
-                    },
-                    "minItems": 1,
-                    "maxItems": 50
-                  }
-                },
-                "required": [
-                  "entries"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "security": []
-      }
-    },
-    "/v1/sdk/projects/{publicId}/diagnostics": {
-      "post": {
-        "tags": [
-          "SDK"
-        ],
-        "summary": "Send a connection test result",
-        "parameters": [
-          {
-            "name": "publicId",
-            "in": "path",
-            "required": true,
-            "description": "The public project ID from your dashboard.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Origin",
-            "in": "header",
-            "required": true,
-            "description": "A site listed on the project. Browsers set this themselves.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Recorded"
-          },
-          "400": {
-            "description": "The request is not valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "description": "Only the last 20 results are kept.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "outcome": {
-                    "type": "string",
-                    "enum": [
-                      "ok",
-                      "not_configured",
-                      "disabled",
-                      "invalid_project_id",
-                      "origin_denied",
-                      "rate_limited",
-                      "relay_unreachable"
-                    ]
-                  },
-                  "source": {
-                    "type": "string",
-                    "enum": [
-                      "inline_customer",
-                      "dashboard_customer",
-                      "managed",
-                      "none"
-                    ]
-                  },
-                  "configRevision": {
-                    "type": "integer",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "outcome",
-                  "source",
-                  "configRevision"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "security": []
-      }
-    },
     "/v1/projects/{id}": {
       "get": {
         "tags": [
           "Project"
         ],
-        "summary": "Get a project and its sites",
+        "summary": "Get a project",
         "parameters": [
           {
             "name": "id",
@@ -476,7 +46,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProjectWithSites"
+                  "$ref": "#/components/schemas/ProjectWithRole"
                 }
               }
             }
@@ -493,6 +63,16 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -558,6 +138,16 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -701,6 +291,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -780,236 +380,9 @@
                 }
               }
             }
-          }
-        },
-        "security": [
-          {
-            "secretKey": []
-          }
-        ]
-      }
-    },
-    "/v1/projects/{id}/domains": {
-      "post": {
-        "tags": [
-          "Sites"
-        ],
-        "summary": "Add a site",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "The ID in your project's dashboard address. Not the public project ID.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "The site. A live one comes with the DNS record to add, shown only here",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Domain"
-                }
-              }
-            }
           },
-          "400": {
-            "description": "The request is not valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, unknown or revoked secret key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "description": "Adding a pending site again issues a new record. Localhost is accepted only for development projects, and is verified at once.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "origin": {
-                    "type": "string",
-                    "maxLength": 300,
-                    "examples": [
-                      "https://app.example.com"
-                    ]
-                  }
-                },
-                "required": [
-                  "origin"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "secretKey": []
-          }
-        ]
-      }
-    },
-    "/v1/projects/{id}/domains/{domainId}/verify": {
-      "post": {
-        "tags": [
-          "Sites"
-        ],
-        "summary": "Check a site's DNS record",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "The ID in your project's dashboard address. Not the public project ID.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "domainId",
-            "in": "path",
-            "required": true,
-            "description": "The site's ID.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Verified",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "const": "verified"
-                    }
-                  },
-                  "required": [
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, unknown or revoked secret key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Verification failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "secretKey": []
-          }
-        ]
-      }
-    },
-    "/v1/projects/{id}/domains/{domainId}": {
-      "delete": {
-        "tags": [
-          "Sites"
-        ],
-        "summary": "Remove a site",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "The ID in your project's dashboard address. Not the public project ID.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "domainId",
-            "in": "path",
-            "required": true,
-            "description": "The site's ID.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Removed"
-          },
-          "401": {
-            "description": "Missing, unknown or revoked secret key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
+          "429": {
+            "description": "Too many requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -1067,6 +440,16 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -1142,6 +525,16 @@
           },
           "409": {
             "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -1228,6 +621,16 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -1339,6 +742,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1346,37 +759,6 @@
             "secretKey": []
           }
         ]
-      }
-    },
-    "/v1/status": {
-      "get": {
-        "tags": [
-          "Service"
-        ],
-        "summary": "Check that the API is up",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Up",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "const": "ok"
-                    }
-                  },
-                  "required": [
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        },
-        "security": []
       }
     }
   },
@@ -1482,117 +864,6 @@
         ],
         "additionalProperties": false
       },
-      "ProjectWithSites": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "organizationId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "publicId": {
-            "type": "string",
-            "examples": [
-              "brim_proj_\u2026"
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "environment": {
-            "type": "string",
-            "enum": [
-              "development",
-              "staging",
-              "production"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "disabled"
-            ]
-          },
-          "networks": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "testnet",
-                "mainnet"
-              ]
-            },
-            "minItems": 1,
-            "maxItems": 2
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "owner",
-              "admin",
-              "developer",
-              "viewer"
-            ]
-          },
-          "domains": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "origin": {
-                  "type": "string"
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "pending",
-                    "verified"
-                  ]
-                },
-                "verifiedAt": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "date-time"
-                }
-              },
-              "required": [
-                "id",
-                "origin",
-                "status",
-                "verifiedAt"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "id",
-          "organizationId",
-          "publicId",
-          "name",
-          "environment",
-          "status",
-          "networks",
-          "createdAt",
-          "role",
-          "domains"
-        ],
-        "additionalProperties": false
-      },
       "TransportConfig": {
         "type": "object",
         "properties": {
@@ -1630,170 +901,6 @@
           "walletConnectProjectId",
           "revision",
           "managed"
-        ],
-        "additionalProperties": false
-      },
-      "Domain": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "origin": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "verified"
-            ]
-          },
-          "challenge": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "const": "TXT"
-                  },
-                  "name": {
-                    "type": "string",
-                    "examples": [
-                      "_brim.app.example.com"
-                    ]
-                  },
-                  "value": {
-                    "type": "string",
-                    "examples": [
-                      "brim-verification=\u2026"
-                    ]
-                  },
-                  "expiresAt": {
-                    "type": "string",
-                    "format": "date-time"
-                  }
-                },
-                "required": [
-                  "type",
-                  "name",
-                  "value",
-                  "expiresAt"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "origin",
-          "status",
-          "challenge"
-        ],
-        "additionalProperties": false
-      },
-      "SdkConfig": {
-        "type": "object",
-        "properties": {
-          "schemaVersion": {
-            "const": 1
-          },
-          "publicId": {
-            "type": "string"
-          },
-          "configVersion": {
-            "type": "integer"
-          },
-          "ttlSeconds": {
-            "type": "integer"
-          },
-          "environment": {
-            "type": "string",
-            "enum": [
-              "development",
-              "staging",
-              "production"
-            ]
-          },
-          "app": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "origin": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "name",
-              "origin"
-            ],
-            "additionalProperties": false
-          },
-          "networks": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "testnet",
-                "mainnet"
-              ]
-            },
-            "minItems": 1,
-            "maxItems": 2
-          },
-          "walletConnect": {
-            "type": "object",
-            "properties": {
-              "enabled": {
-                "type": "boolean"
-              },
-              "customerProjectId": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "managedBinding": {
-                "type": "null"
-              }
-            },
-            "required": [
-              "enabled",
-              "customerProjectId",
-              "managedBinding"
-            ],
-            "additionalProperties": false
-          },
-          "telemetry": {
-            "type": "object",
-            "properties": {
-              "enabled": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "enabled"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "schemaVersion",
-          "publicId",
-          "configVersion",
-          "ttlSeconds",
-          "environment",
-          "app",
-          "networks",
-          "walletConnect",
-          "telemetry"
         ],
         "additionalProperties": false
       },
@@ -1903,70 +1010,77 @@
         ],
         "additionalProperties": false
       },
-      "LogEntry": {
+      "ProjectWithRole": {
         "type": "object",
         "properties": {
-          "at": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publicId": {
+            "type": "string",
+            "examples": [
+              "brim_proj_\u2026"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "development",
+              "staging",
+              "production"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "testnet",
+                "mainnet"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "createdAt": {
             "type": "string",
             "format": "date-time"
           },
-          "wallet": {
+          "role": {
             "type": "string",
             "enum": [
-              "varial",
-              "lobstr",
-              "xbull",
-              "albedo",
-              "rabet",
-              "hana",
-              "klever",
-              "walletconnect"
-            ]
-          },
-          "level": {
-            "type": "string",
-            "enum": [
-              "info",
-              "warn",
-              "error"
-            ]
-          },
-          "code": {
-            "type": "string",
-            "enum": [
-              "CONNECT_STARTED",
-              "CONNECTED",
-              "UNKNOWN",
-              "TRANSPORT_NOT_CONFIGURED",
-              "TRANSPORT_DISABLED",
-              "WALLETCONNECT_INVALID_PROJECT_ID",
-              "WALLETCONNECT_ORIGIN_DENIED",
-              "WALLETCONNECT_RATE_LIMITED",
-              "WALLETCONNECT_CONFIG_CHANGED",
-              "PROVIDER_UNAVAILABLE",
-              "WALLET_NOT_AVAILABLE",
-              "USER_REJECTED",
-              "USER_CANCELED",
-              "APPROVAL_EXPIRED",
-              "SESSION_EXPIRED",
-              "SESSION_REVOKED",
-              "UNSUPPORTED_CHAIN",
-              "UNSUPPORTED_METHOD",
-              "ACCOUNT_MISMATCH",
-              "CHAIN_MISMATCH",
-              "INVALID_PAYLOAD",
-              "INVALID_RESPONSE",
-              "REQUEST_IN_PROGRESS",
-              "UNKNOWN_OUTCOME",
-              "SIGNATURE_VALIDATION_FAILED",
-              "SUBMISSION_FAILED"
+              "owner",
+              "admin",
+              "developer",
+              "viewer"
             ]
           }
         },
         "required": [
-          "at",
-          "level",
-          "code"
+          "id",
+          "organizationId",
+          "publicId",
+          "name",
+          "environment",
+          "status",
+          "networks",
+          "createdAt",
+          "role"
         ],
         "additionalProperties": false
       }

@@ -3,21 +3,14 @@ title: "API overview"
 description: "Where the API is, and how to call it."
 ---
 
-The API is at `https://api-brim.3rike.com`. Most apps never call it directly: the SDK does.
+The API is at `https://api-brim.3rike.com`. Call it from your server to manage a project: its name and networks, its phone wallet settings and its analytics. You don't need it to connect wallets, because the SDK does that for you.
 
-## Two kinds of route
-
-| Routes | Who calls them | How they are checked |
-| --- | --- | --- |
-| `/v1/sdk/…` | Your page, through the SDK | The public project ID and the site's `Origin` |
-| `/v1/projects/…` | Your server | A [secret key](/secret-keys) |
+Send a [secret key](/secret-keys) with every request. A key works for one project, and must never reach a browser.
 
 ```bash
 curl "https://api-brim.3rike.com/v1/projects/$PROJECT" \
   -H "Authorization: Bearer $BRIM_SECRET_KEY"
 ```
-
-<Note>The project ID and `Origin` header are not authentication. Anything outside a browser can send any origin, so these routes never return secrets.</Note>
 
 ## Errors
 
@@ -26,8 +19,8 @@ Every error has the same shape. Quote the `requestId` when you ask for help.
 ```json
 {
   "error": {
-    "code": "ORIGIN_UNVERIFIED",
-    "message": "This origin is not verified for the project",
+    "code": "UNAUTHENTICATED",
+    "message": "Unknown or revoked secret key",
     "requestId": "req-1"
   }
 }
@@ -35,4 +28,11 @@ Every error has the same shape. Quote the `requestId` when you ask for help.
 
 ## Limits
 
-The SDK routes allow 120 requests a minute from one address, and sending logs allows 12. Request bodies are limited to 16 KB.
+| Limit | Requests a minute | How it counts |
+| --- | --- | --- |
+| Each secret key | 120 | Sliding window: any 60 seconds |
+| Each IP address | 300 | Fixed window: resets every minute |
+
+Past either you get `429` with the code `RATE_LIMITED`. Wait for the number of seconds in the `Retry-After` header, then try again.
+
+Request bodies are limited to 16 KB.

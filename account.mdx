@@ -20,7 +20,7 @@ const { status, error } = useBrim(); // "loading", "ready" or "error"
 
 ```js JavaScript
 const account = client.getActiveAccount("stellar:testnet"); // null until someone connects
-account?.address; // "G..."
+account?.accountId.split(":")[2]; // "G..."
 account?.chainId; // "stellar:testnet"
 
 const stop = client.subscribe(() => {
