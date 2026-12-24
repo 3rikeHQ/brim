@@ -96,22 +96,29 @@ export function ConnectPanel(props: ConnectPanelProps) {
         titleClass={css("title", "brim-title")}
         headerClass={css("header", "brim-header")}
         title={title}
-        eyebrow={listing && !appearance.title ? "You’re connecting to" : undefined}
+        eyebrow={listing && !appearance.title ? "Connect to" : undefined}
         network={flow.network}
         onBack={listing ? undefined : () => (guide ? setGuide(false) : flow.back())}
         backLabel="All wallets"
         onClose={props.onClose}
       >
-        {step !== "select" ? (
+        {/* A desktop QR code already carries the wallet's icon. */}
+        {!browsing && !(step === "pairing" && !flow.isMobile && !flow.error) && (
           <Journey
             appName={appName}
             logo={appearance.logoUrl}
-            state={flow.error ? "broken" : step === "connecting" ? "moving" : "waiting"}
+            state={
+              flow.error
+                ? "broken"
+                : step === "connecting"
+                  ? "moving"
+                  : step === "pairing"
+                    ? "waiting"
+                    : "idle"
+            }
           >
             {image}
           </Journey>
-        ) : (
-          appearance.logoUrl && <img className="brim-brand" src={appearance.logoUrl} alt="" />
         )}
       </Head>
 
@@ -125,8 +132,11 @@ export function ConnectPanel(props: ConnectPanelProps) {
         )}
 
         {listing && (
-          <ul className={css("walletList", "brim-list brim-route")}>
+          <ul className={css("walletList", "brim-list")}>
             {flow.wallets === null && <li role="status">Looking for wallets…</li>}
+            {flow.wallets?.length === 0 && (
+              <li role="status">No wallets available on this network.</li>
+            )}
             {ready?.map((w) => (
               <li key={w.id}>
                 <button
@@ -142,6 +152,7 @@ export function ConnectPanel(props: ConnectPanelProps) {
                   </span>
                   <span className="brim-end">
                     {w.tag && <span className="brim-tag">{TAG[w.tag]}</span>}
+                    {w.available && <Icon name="next" />}
                   </span>
                 </button>
               </li>
@@ -181,7 +192,6 @@ export function ConnectPanel(props: ConnectPanelProps) {
               <Code src={pairing.qr} className={css("qr", "brim-qr")} icon={image} />
             )}
             {flow.guide && <p className="brim-hint">{flow.guide}</p>}
-            <div className="brim-tear" aria-hidden="true" />
             {pairing.deepLink && (
               // A separate tap keeps the browser's permission to open another app.
               <a className={css("primaryButton", "brim-primary")} href={pairing.deepLink}>
@@ -232,9 +242,9 @@ export function ConnectPanel(props: ConnectPanelProps) {
           </div>
         )}
 
-        {listing && (
+        {(listing || appearance.enableDiagnosticLogs) && (
           <footer className="brim-footer">
-            {(appearance.enableWalletGuide ?? true) && (
+            {listing && (appearance.enableWalletGuide ?? true) && (
               <p>
                 New to wallets?{" "}
                 <button type="button" className="brim-link" onClick={() => setGuide(true)}>
@@ -242,7 +252,7 @@ export function ConnectPanel(props: ConnectPanelProps) {
                 </button>
               </p>
             )}
-            {legal.length > 0 && (
+            {listing && legal.length > 0 && (
               <p>
                 By connecting you agree to the{" "}
                 {legal.map(([label, url], index) => (
@@ -256,10 +266,60 @@ export function ConnectPanel(props: ConnectPanelProps) {
                 .
               </p>
             )}
+            {appearance.enableDiagnosticLogs && <DiagnosticLogs />}
           </footer>
         )}
       </div>
     </div>
+  );
+}
+
+function DiagnosticLogs() {
+  const { sdk } = useContextValue();
+  const [sending, setSending] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const entries = sdk?.getDiagnosticLogs() ?? [];
+
+  return (
+    <details className="brim-logs">
+      <summary>Connection logs</summary>
+      {entries.length === 0 ? (
+        <p>Try connecting a wallet to create a log.</p>
+      ) : (
+        <>
+          <p>Review the entries before sharing them with this app’s support team.</p>
+          <ul aria-label="Log entries">
+            {entries.map(({ at, wallet, code }, index) => (
+              <li key={`${at}:${index}`}>
+                {wallet && `${wallet} · `}
+                {code}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="brim-link"
+            disabled={sending}
+            onClick={async () => {
+              if (!sdk || sending) return;
+              setSending(true);
+              setFeedback("");
+              try {
+                const { id } = await sdk.submitDiagnosticLogs(entries);
+                setFeedback(`Report sent. ID ${id}`);
+              } catch {
+                setFeedback("Could not send the report. Try again.");
+              } finally {
+                setSending(false);
+              }
+            }}
+          >
+            {sending ? "Sending logs" : "Send logs"}
+          </button>
+          {feedback && <p role="status">{feedback}</p>}
+        </>
+      )}
+    </details>
   );
 }
 

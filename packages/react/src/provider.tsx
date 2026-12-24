@@ -35,6 +35,8 @@ export function ConnectProvider({
     options.apiUrl,
     options.projectId,
     options.walletConnectProjectId ?? null,
+    options.analytics ?? false,
+    options.analyticsIpAddresses ?? false,
   ]);
   // Strict mode runs effects twice; one client must still be created.
   const created = useRef<{ key: string; sdk: Promise<Sdk> } | null>(null);
@@ -90,6 +92,8 @@ export function useBrim() {
     error,
     client: sdk?.client ?? null,
     runDiagnostics: sdk?.runDiagnostics ?? null,
+    getDiagnosticLogs: sdk?.getDiagnosticLogs ?? null,
+    submitDiagnosticLogs: sdk?.submitDiagnosticLogs ?? null,
     refreshConfiguration: sdk?.refreshConfiguration ?? null,
     state,
   };

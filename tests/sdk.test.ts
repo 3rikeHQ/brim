@@ -29,9 +29,12 @@ async function setup(
     apiUrl: "http://api.test",
     storage: memoryStorage(),
     createSignClient: async () => fake.client,
-    fetch: async (_url, init) => {
+    fetch: async (url, init) => {
       if (init?.method === "POST") {
         server.onReport(String(init.body));
+        if (String(url).endsWith("/logs")) {
+          return new Response(JSON.stringify({ id: "42" }), { status: 201 });
+        }
         return new Response(null, { status: 204 });
       }
       if (server.status !== 200) {
@@ -94,6 +97,35 @@ it("does not report connection outcomes by default", async () => {
   sdk.server.onReport = report;
   await sdk.connect();
   expect(report).not.toHaveBeenCalled();
+});
+
+it("uploads a sanitized connection trace only when requested", async () => {
+  const sdk = await setup(policy({ customerProjectId: SAVED }));
+  const report = vi.fn();
+  sdk.server.onReport = report;
+  const { address } = await sdk.connect();
+  expect(report).not.toHaveBeenCalled();
+  expect(sdk.getDiagnosticLogs()).toMatchObject([
+    { wallet: "walletconnect", level: "info", code: "CONNECT_STARTED" },
+    { wallet: "walletconnect", level: "info", code: "CONNECTED" },
+  ]);
+  expect(await sdk.submitDiagnosticLogs()).toEqual({ id: "42" });
+  const body = report.mock.calls[0]?.[0] as string;
+  expect(body).not.toContain(address);
+  expect(JSON.parse(body)).toEqual({ entries: sdk.getDiagnosticLogs() });
+});
+
+it("requests IP retention only with analytics and the explicit IP setting", async () => {
+  const sdk = await setup(policy({ customerProjectId: SAVED }), {
+    analytics: true,
+    analyticsIpAddresses: true,
+  });
+  const report = vi.fn();
+  sdk.server.onReport = report;
+  await sdk.connect();
+  expect(report).toHaveBeenCalledExactlyOnceWith(
+    JSON.stringify({ wallet: "walletconnect", outcome: "connected", includeIpAddress: true }),
+  );
 });
 
 it.each([

@@ -78,11 +78,67 @@ export type ConnectionReport = {
   outcome: (typeof CONNECTION_OUTCOMES)[number];
 };
 
+export const CONNECTION_DEVICES = ["desktop", "mobile", "tablet", "webview", "unknown"] as const;
+export type ConnectionDevice = (typeof CONNECTION_DEVICES)[number];
+export type ConnectionSource = { device: ConnectionDevice; country: string | null; count: number };
+export type ConnectionIpSample = ConnectionReport & {
+  id: string;
+  ip: string;
+  country: string | null;
+  device: ConnectionDevice;
+  reportedAt: string;
+};
+
 export type ConnectionAnalytics = {
   start: string;
   days: 7 | 30;
   walletNames: typeof ANALYTICS_WALLETS;
   counts: (ConnectionReport & { day: string; count: number })[];
+  sources?: ConnectionSource[];
+};
+
+export const SDK_LOG_CODES = [
+  "CONNECT_STARTED",
+  "CONNECTED",
+  "UNKNOWN",
+  "TRANSPORT_NOT_CONFIGURED",
+  "TRANSPORT_DISABLED",
+  "WALLETCONNECT_INVALID_PROJECT_ID",
+  "WALLETCONNECT_ORIGIN_DENIED",
+  "WALLETCONNECT_RATE_LIMITED",
+  "WALLETCONNECT_CONFIG_CHANGED",
+  "PROVIDER_UNAVAILABLE",
+  "WALLET_NOT_AVAILABLE",
+  "USER_REJECTED",
+  "USER_CANCELED",
+  "APPROVAL_EXPIRED",
+  "SESSION_EXPIRED",
+  "SESSION_REVOKED",
+  "UNSUPPORTED_CHAIN",
+  "UNSUPPORTED_METHOD",
+  "ACCOUNT_MISMATCH",
+  "CHAIN_MISMATCH",
+  "INVALID_PAYLOAD",
+  "INVALID_RESPONSE",
+  "REQUEST_IN_PROGRESS",
+  "UNKNOWN_OUTCOME",
+  "SIGNATURE_VALIDATION_FAILED",
+  "SUBMISSION_FAILED",
+] as const;
+export const SDK_LOG_LEVELS = ["info", "warn", "error"] as const;
+export const SDK_LOG_LIMIT = 50;
+export type SdkLogEntry = {
+  at: string;
+  wallet?: ConnectionReport["wallet"];
+  level: (typeof SDK_LOG_LEVELS)[number];
+  code: (typeof SDK_LOG_CODES)[number];
+};
+export type SdkLogReport = {
+  id: string;
+  source: "sdk" | "dashboard";
+  origin: string | null;
+  reportedAt: string;
+  entries: SdkLogEntry[];
 };
 
 /** A format check only. It cannot show the ID exists or allows your origin. */

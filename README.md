@@ -81,9 +81,8 @@ Use as much of the built-in UI as you like.
 No wallet logos are bundled: pass your own with `walletImages`. `unstyled` leaves out the built-in
 CSS, and your own single-class rules override it.
 
-The built-in screens use a "route" layout: a coloured header that names your app, wallets as stops
-down a dashed line, and your app and the wallet joined while a connection is pending. On wide
-windows the header sits to the side.
+The built-in screens have a compact coloured header naming your app, plain wallet rows, and your
+app and the wallet joined by a dotted line while a connection is pending.
 
 **Place the parts.** `<ConnectButton />` shows the connected account and opens a popup with the XLM
 balance, copy, explorer link, account switching and disconnect (also `<AccountPanel />`). The
@@ -132,8 +131,16 @@ await client.signTransaction(client.getActiveAccount("stellar:testnet")!, xdr);
 `runDiagnostics()` tests the relay from your page and records the result in your dashboard.
 
 Pass `analytics: true` to `createBrim` to count wallet connection outcomes in the project's
-Analytics tab. Brim receives the selected wallet type and outcome. Reports contain no addresses,
-pairing URIs or signing payloads. Existing sessions restored by the SDK are excluded.
+Analytics tab. The API can infer browser device and approximate country from the request. Add
+`analyticsIpAddresses: true` to request IP retention if the API has enabled it. Reports contain
+no wallet addresses, pairing URIs or signing payloads. Restored sessions are excluded.
+
+The SDK keeps the last 50 connection log entries in memory. Call `getDiagnosticLogs()` to
+export an array of timestamps, wallet IDs and status codes. After the user reviews the entries,
+call `submitDiagnosticLogs()` to share them with the project's **SDK logs** tab, or upload the
+exported array as JSON in that tab. In React, both methods are exposed by `useBrim()`. Set
+`appearance={{ enableDiagnosticLogs: true }}` on `ConnectProvider` to add a log review and send
+control to the built-in connect panel.
 
 ## Develop
 

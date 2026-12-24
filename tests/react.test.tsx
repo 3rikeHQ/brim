@@ -13,7 +13,7 @@ import {
 } from "@usebrim/react";
 import type { ConnectOptions } from "@usebrim/sdk";
 import { fakeSignClient, memoryStorage } from "@usebrim/testing";
-import { cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -116,6 +116,43 @@ it("explains a refusal in plain words and offers a retry", async () => {
   await openWallet();
   expect((await screen.findByRole("alert")).textContent).toContain("declined");
   expect(screen.getByText("Try again")).toBeTruthy();
+  expect(screen.queryByText("Connection logs")).toBeNull();
+});
+
+it("lets users review and submit a connection log from the opted-in popup", async () => {
+  const sent = vi.fn();
+  const { fake, openWallet } = setup(
+    {
+      ...id,
+      fetch: async (url, options) => {
+        if (String(url).endsWith("/logs")) {
+          sent(JSON.parse(String(options?.body)));
+          return new Response(JSON.stringify({ id: "7" }), { status: 201 });
+        }
+        return new Response(JSON.stringify(config));
+      },
+    },
+    { enableDiagnosticLogs: true },
+  );
+  fake.client.connect = async () => ({
+    uri: "wc:private-pairing",
+    approval: () => Promise.reject({ code: 5000, message: "User rejected" }),
+  });
+  await openWallet();
+  await screen.findByRole("alert");
+  expect(sent).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Connection logs"));
+  expect(
+    within(screen.getByRole("list", { name: "Log entries" })).getByText(/USER_REJECTED/),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Send logs" }));
+  expect(await screen.findByText("Report sent. ID 7")).toBeTruthy();
+  expect(sent).toHaveBeenCalledExactlyOnceWith({
+    entries: [
+      { at: expect.any(String), wallet: "walletconnect", level: "info", code: "CONNECT_STARTED" },
+      { at: expect.any(String), wallet: "walletconnect", level: "warn", code: "USER_REJECTED" },
+    ],
+  });
 });
 
 it("disables mobile wallets when no WalletConnect ID exists", async () => {

@@ -5,12 +5,15 @@ import {
 } from "@usebrim/connector-walletconnect";
 import {
   ANALYTICS_WALLETS,
+  SDK_LOG_CODES,
+  SDK_LOG_LIMIT,
   type ApiErrorBody,
   type ApiErrorCode,
   type ConnectionReport,
   type DiagnosticReport,
   type ProjectNetwork,
   type SdkConfig,
+  type SdkLogEntry,
 } from "@usebrim/contracts";
 import {
   createClient,
@@ -55,6 +58,8 @@ export type ConnectOptions = {
   fetch?: typeof fetch;
   /** Reports the selected wallet type and connection outcome to Brim. Off by default. */
   analytics?: boolean;
+  /** Requests short-lived IP retention for analytics when the Brim API also allows it. */
+  analyticsIpAddresses?: boolean;
   storage?: ClientOptions["storage"];
   /** Replaces the built-in connectors. For tests. */
   connectors?: Connector[];
@@ -270,36 +275,83 @@ export async function createBrim(options: ConnectOptions) {
     serializeRemoteRequests: options.serializeRemoteRequests,
   });
 
-  if (options.analytics) {
-    const connectWallet = client.connectWallet;
-    const url = new URL(
-      `/v1/sdk/projects/${encodeURIComponent(options.projectId)}/connection-events`,
-      options.apiUrl,
-    );
-    const send = async (wallet: string, outcome: ConnectionReport["outcome"]) => {
-      if (!Object.hasOwn(ANALYTICS_WALLETS, wallet)) return;
-      await (options.fetch ?? fetch)(url, {
+  const projectPath = `/v1/sdk/projects/${encodeURIComponent(options.projectId)}`;
+  const reports: SdkLogEntry[] = [];
+  const codes = new Set<string>(SDK_LOG_CODES);
+  const remember = (
+    wallet: SdkLogEntry["wallet"],
+    level: SdkLogEntry["level"],
+    code: SdkLogEntry["code"],
+  ) => {
+    reports.push({ at: new Date().toISOString(), wallet, level, code });
+    if (reports.length > SDK_LOG_LIMIT) reports.shift();
+  };
+  const getDiagnosticLogs = () => reports.map((entry) => ({ ...entry }));
+
+  async function submitDiagnosticLogs(
+    entries: SdkLogEntry[] = getDiagnosticLogs(),
+  ): Promise<{ id: string }> {
+    const response = await (options.fetch ?? fetch)(
+      new URL(`${projectPath}/logs`, options.apiUrl),
+      {
         method: "POST",
         credentials: "omit",
-        keepalive: true,
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ wallet, outcome }),
-      });
-    };
-
-    client.connectWallet = async (input) => {
-      let outcome: ConnectionReport["outcome"] = "connected";
-      try {
-        return await connectWallet(input);
-      } catch (error) {
-        const code = (error as ConnectError).code;
-        outcome = code === "USER_CANCELED" || code === "USER_REJECTED" ? "abandoned" : "failed";
-        throw error;
-      } finally {
-        void send(input.walletId, outcome).catch(() => {});
-      }
-    };
+        body: JSON.stringify({
+          entries: entries.map(({ at, wallet, level, code }) => ({ at, wallet, level, code })),
+        }),
+      },
+    );
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
+      throw new ProjectConfigError(
+        body?.error?.code ?? "INTERNAL",
+        body?.error?.message ?? "Could not send SDK logs",
+      );
+    }
+    return response.json() as Promise<{ id: string }>;
   }
+
+  const sendConnectionReport = async (
+    wallet: ConnectionReport["wallet"],
+    outcome: ConnectionReport["outcome"],
+  ) => {
+    await (options.fetch ?? fetch)(new URL(`${projectPath}/connection-events`, options.apiUrl), {
+      method: "POST",
+      credentials: "omit",
+      keepalive: true,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        wallet,
+        outcome,
+        ...(options.analyticsIpAddresses && { includeIpAddress: true }),
+      }),
+    });
+  };
+  const connectWallet = client.connectWallet;
+  client.connectWallet = async (input) => {
+    const wallet = Object.hasOwn(ANALYTICS_WALLETS, input.walletId)
+      ? (input.walletId as ConnectionReport["wallet"])
+      : undefined;
+    let outcome: ConnectionReport["outcome"] = "connected";
+    remember(wallet, "info", "CONNECT_STARTED");
+    try {
+      const connection = await connectWallet(input);
+      remember(wallet, "info", "CONNECTED");
+      return connection;
+    } catch (error) {
+      const code = error instanceof ConnectError ? error.code : "UNKNOWN";
+      outcome = code === "USER_CANCELED" || code === "USER_REJECTED" ? "abandoned" : "failed";
+      remember(
+        wallet,
+        outcome === "abandoned" ? "warn" : "error",
+        codes.has(code) ? code : "UNKNOWN",
+      );
+      throw error;
+    } finally {
+      if (options.analytics && wallet) void sendConnectionReport(wallet, outcome).catch(() => {});
+    }
+  };
 
   return {
     config,
@@ -307,6 +359,8 @@ export async function createBrim(options: ConnectOptions) {
     getTransportStatus,
     refreshConfiguration,
     runDiagnostics,
+    getDiagnosticLogs,
+    submitDiagnosticLogs,
     subscribeTransportStatus(listener: () => void) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

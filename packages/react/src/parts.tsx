@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "./ui.js";
 
-/** The coloured block at the top of every screen. On wide popups it sits to the side. */
+/** The shared heading for wallet selection, connection and account screens. */
 export function Head(props: {
   titleId: string;
   titleClass: string;
@@ -12,6 +12,7 @@ export function Head(props: {
   onBack?: () => void;
   backLabel?: string;
   onClose?: () => void;
+  leading?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -27,21 +28,24 @@ export function Head(props: {
             <Icon name="back" />
             {props.backLabel}
           </button>
-        ) : (
-          <span />
-        )}
+        ) : null}
+        <span className="brim-network">Stellar {props.network}</span>
         {props.onClose && (
           <button type="button" className="brim-close" onClick={props.onClose} aria-label="Close">
             <Icon name="close" />
           </button>
         )}
       </div>
-      {props.eyebrow && <p className="brim-eyebrow">{props.eyebrow}</p>}
+      <div className="brim-heading">
+        {props.leading}
+        <div className="brim-heading-copy">
+          {props.eyebrow && <p className="brim-eyebrow">{props.eyebrow}</p>}
+          <h2 id={props.titleId} className={props.titleClass}>
+            {props.title}
+          </h2>
+        </div>
+      </div>
       {props.children}
-      <h2 id={props.titleId} className={props.titleClass}>
-        {props.title}
-      </h2>
-      <span className="brim-network">Stellar {props.network}</span>
     </header>
   );
 }
@@ -50,13 +54,13 @@ export function Head(props: {
 export function Journey(props: {
   appName: string;
   logo?: string;
-  state: "moving" | "waiting" | "broken";
-  children: ReactNode;
+  state: "idle" | "moving" | "waiting" | "broken";
+  children?: ReactNode;
 }) {
   return (
     <div className={`brim-journey brim-${props.state}`}>
       {props.logo ? (
-        <img className="brim-image" src={props.logo} alt="" />
+        <img className="brim-image brim-brand" src={props.logo} alt="" />
       ) : (
         <span className="brim-image brim-app" aria-hidden="true">
           {props.appName.charAt(0)}
@@ -65,7 +69,11 @@ export function Journey(props: {
       <span className="brim-road" aria-hidden="true">
         {props.state === "broken" && <Icon name="close" />}
       </span>
-      {props.children}
+      {props.children ?? (
+        <span className="brim-image brim-destination" aria-hidden="true">
+          ?
+        </span>
+      )}
     </div>
   );
 }

@@ -58,6 +58,8 @@ export type Appearance = {
   enableBalance?: boolean;
   /** The "Get a wallet" screen. On by default. */
   enableWalletGuide?: boolean;
+  /** Let users review and submit an SDK log report from the connect screen. Off by default. */
+  enableDiagnosticLogs?: boolean;
   termsConditionsUrl?: string;
   privacyPolicyUrl?: string;
   classNames?: Partial<Record<Part, string>>;

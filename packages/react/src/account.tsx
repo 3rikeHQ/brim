@@ -56,8 +56,10 @@ export function AccountPanel(props: AccountPanelProps) {
         titleId={props.titleId ?? ownId}
         titleClass={css("title", "brim-title")}
         headerClass={css("header", "brim-header")}
+        eyebrow="Connected wallet"
         network={NETWORK[chainId] ?? chainId}
         onClose={props.onClose}
+        leading={<Avatar address={account.address} />}
         title={
           <button
             type="button"
@@ -72,21 +74,28 @@ export function AccountPanel(props: AccountPanelProps) {
             <Icon name={copied ? "check" : "copy"} />
           </button>
         }
-      >
-        <Avatar address={account.address} />
-      </Head>
+      />
 
       <div className="brim-content">
-        {balance && <p className="brim-balance">{balance}</p>}
-        {current && (
-          <p className="brim-via">
-            <WalletImage
-              id={current.walletId}
-              name={nameOf(current)}
-              url={appearance.walletImages?.[current.walletId]}
-            />
-            Connected with {nameOf(current)}
-          </p>
+        {(balance || current) && (
+          <div className="brim-account-summary">
+            {balance && (
+              <div>
+                <p className="brim-balance-label">XLM balance</p>
+                <p className="brim-balance">{balance}</p>
+              </div>
+            )}
+            {current && (
+              <p className="brim-via">
+                <WalletImage
+                  id={current.walletId}
+                  name={nameOf(current)}
+                  url={appearance.walletImages?.[current.walletId]}
+                />
+                Connected with {nameOf(current)}
+              </p>
+            )}
+          </div>
         )}
 
         {others.length > 0 && (
