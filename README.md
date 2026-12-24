@@ -1,7 +1,12 @@
-# 3rike Connect
+# Brim
 
-The main repository of 3rike Connect: the API and developer dashboard behind the [3rike Connect SDK](../3rike-connect-sdk), which
-lives in its own repository beside this one.
+Wallet connection and signing for Stellar apps. This is the main repository: the API, and the site
+with the landing page, docs and developer dashboard. The [SDK](../3rike-connect-sdk) lives in its
+own repository beside this one.
+
+Brim was called 3rike Connect. The repositories, the `@3rike-connect/*` packages and the SDK's
+exported names still use the old name. The site's code samples show the planned names, which are
+set in `apps/dashboard/app/brand.ts`.
 
 ## Run
 
@@ -22,10 +27,19 @@ the project ID in the demo repository's `.env.local` as `VITE_3RIKE_PROJECT_ID`.
 
 ## Layout
 
-| Path             | Contents                                        |
-| ---------------- | ----------------------------------------------- |
-| `apps/api`       | Projects, domains, SDK config, connection tests |
-| `apps/dashboard` | Developer dashboard                             |
-| `docs`           | Internal decisions and the unsent Reown request |
+| Path             | Contents                                                   |
+| ---------------- | ---------------------------------------------------------- |
+| `apps/api`       | Projects, sites, secret keys, SDK config, connection tests |
+| `apps/dashboard` | Landing page `/`, docs `/docs`, dashboard `/dashboard`     |
+| `docs`           | Internal decisions and the unsent Reown request            |
+
+## Deploy
+
+| Variable              | Used by     | What it is                                                 |
+| --------------------- | ----------- | ---------------------------------------------------------- |
+| `API_URL`             | `dashboard` | Where the site forwards `/v1` and `/api/auth`              |
+| `NEXT_PUBLIC_API_URL` | `dashboard` | The public API address shown in code samples, set at build |
+
+The API's own variables are in `apps/api/.env.example`.
 
 See [docs/decisions.md](docs/decisions.md).

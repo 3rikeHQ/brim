@@ -20,7 +20,9 @@ export async function api<T>(path: string, method = "GET", body?: object): Promi
   if (!response.ok) {
     // Better Auth puts `message` at the top level; our routes nest it under `error`.
     const message = (data as ApiErrorBody | null)?.error?.message ?? data?.message;
-    throw new RequestError(response.status, message ?? "Request failed");
+    const fallback =
+      response.status >= 500 ? "The API did not answer. Try again in a moment." : "Request failed";
+    throw new RequestError(response.status, message ?? fallback);
   }
   return data as T;
 }

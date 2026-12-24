@@ -13,6 +13,9 @@ const config: NextConfig = {
       { source: "/v1/:path*", destination: `${api}/v1/:path*` },
     ];
   },
+  async redirects() {
+    return [{ source: "/projects/:id", destination: "/dashboard/projects/:id", permanent: false }];
+  },
   async headers() {
     return [
       {

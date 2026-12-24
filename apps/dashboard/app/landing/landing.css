@@ -1,0 +1,810 @@
+/* The landing page. Black, white, and yellow for one thing: whatever is filling up.
+   The page's colours are registered below so one can fade into the next as you scroll. */
+
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a0a0a;
+}
+@property --panel {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #131313;
+}
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f7f7f5;
+}
+@property --muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a3a3a0;
+}
+@property --faint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7f7f7b;
+}
+@property --level {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: -8%;
+}
+
+.landing {
+  position: relative;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--ink);
+  transition:
+    --bg 0.7s ease,
+    --panel 0.7s ease,
+    --ink 0.7s ease,
+    --muted 0.7s ease,
+    --faint 0.7s ease;
+}
+.landing .top::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -14px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask: linear-gradient(#000 72%, transparent);
+  mask: linear-gradient(#000 72%, transparent);
+  pointer-events: none;
+}
+.landing .body {
+  max-width: 46ch;
+  font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.part {
+  padding: clamp(80px, 14vh, 150px) var(--edge);
+}
+.part > .fill {
+  max-width: 12em;
+  margin-bottom: clamp(36px, 6vh, 64px);
+}
+/* The last section is yellow, so what is yellow in the header turns black there. */
+.landing.gold {
+  --bg: #ffc83a;
+  --panel: #ffd35f;
+  --ink: #0a0a0a;
+  --muted: #3a2d08;
+  --faint: #5a4815;
+  --line: rgb(10 10 10 / 0.18);
+  --line-2: rgb(10 10 10 / 0.4);
+  --accent-text: #6b4700;
+}
+.landing.gold .top {
+  --accent: #0a0a0a;
+  --accent-ink: #ffc83a;
+}
+
+/* ---------------------------------------------------------------- filling */
+
+.fill {
+  font-size: clamp(2rem, 3.9vw, 3.4rem);
+  font-weight: 420;
+  line-height: 1.04;
+  letter-spacing: -0.052em;
+  text-wrap: balance;
+}
+.fill span,
+.hero h1 > span {
+  padding-bottom: 0.12em;
+  background: linear-gradient(
+    to top,
+    var(--ink) var(--level),
+    var(--accent) var(--level) calc(var(--level) + 5%),
+    color-mix(in srgb, var(--ink) 15%, transparent) 0
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: transparent;
+}
+.fill span {
+  transition: --level 1.3s cubic-bezier(0.45, 0, 0.15, 1);
+}
+.fill[data-full] span {
+  --level: 104%;
+}
+@media (scripting: none) {
+  .fill span {
+    --level: 104%;
+  }
+}
+@keyframes fill {
+  from {
+    --level: -8%;
+  }
+  to {
+    --level: 104%;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* ------------------------------------------------------------------- hero */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+}
+.hero-words {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: clamp(14px, 2.2svh, 22px);
+  padding: clamp(104px, 16.5svh, 176px) var(--pad) 0;
+  text-align: center;
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(2.5rem, min(5.7vw, 10svh), 5.5rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.056em;
+}
+.hero h1 > span {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  padding-inline: 0.06em;
+  animation: fill 1.4s 0.2s cubic-bezier(0.45, 0, 0.15, 1) both;
+}
+.hero h1 > span + span {
+  margin-top: -0.06em;
+  animation-delay: 0.6s;
+}
+.hero h1 em {
+  font-size: 1.07em;
+  letter-spacing: -0.03em;
+}
+.hero-words p {
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+  color: var(--muted);
+  text-wrap: balance;
+  animation: arrive 0.8s 0.9s var(--ease) both;
+}
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.hero-words .hero-links {
+  margin-top: clamp(4px, 1svh, 10px);
+  pointer-events: auto;
+  animation: arrive 0.8s 1.05s var(--ease) both;
+}
+
+/* Everything below the buttons belongs to the picture. */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: clamp(20px, 4svh, 44px);
+  animation: show 1.2s 0.5s ease backwards;
+}
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pill {
+  padding: 0 1.15em;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.9375rem;
+  font-weight: 460;
+  line-height: 2.6;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+/* The wallets on the rim. */
+.rim .pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* The threads: not on a page yet, kept with Threads.tsx. */
+.threads {
+  position: absolute;
+  inset: auto 0 clamp(28px, 6svh, 60px);
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--edge);
+}
+.join {
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  width: 60px;
+  height: 60px;
+  padding: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0a0a0a;
+  --accent: #ffc83a;
+  transform: translateX(-50%);
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+/* -------------------------------------------------------------- the popup */
+
+.halftone {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 100%;
+}
+.popup {
+  position: relative;
+  width: min(348px, 100%);
+  min-height: 442px;
+  overflow: hidden;
+  border-radius: calc(var(--p-r) * 7);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 50px 90px -40px rgb(0 0 0 / 0.45);
+  transition:
+    background 0.35s,
+    border-radius 0.35s var(--ease);
+}
+.popup.light {
+  --panel: #ffffff;
+}
+.popup.dark {
+  --panel: #131313;
+}
+.popup-head {
+  display: grid;
+  justify-items: start;
+  padding: 20px 22px 18px;
+  background: var(--p-accent);
+  color: var(--p-ink);
+  box-shadow: inset 0 -1px var(--line);
+  transition:
+    background 0.35s,
+    color 0.35s;
+}
+.popup-head > span {
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+.popup-head strong {
+  font-size: 1.5rem;
+  font-weight: 620;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.popup-trip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+}
+.popup-trip i {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.popup-trip i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.popup-trip[data-stage="asking"] i::after {
+  transform: scaleX(0.8);
+  transition: transform 1.7s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.popup-trip[data-stage="connected"] i::after {
+  transform: scaleX(1);
+  transition: transform 0.25s;
+}
+.popup-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border-radius: calc(var(--p-r) * 3);
+  background: var(--p-ink);
+  color: var(--p-accent);
+  font-weight: 620;
+}
+.popup-tile.small {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+.popup-list {
+  display: grid;
+  padding: 10px;
+}
+.popup-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 5px 12px;
+  border-radius: calc(var(--p-r) * 4);
+  font-size: 0.9375rem;
+  transition: background 0.15s;
+}
+.popup-list button:hover,
+.popup-list button[data-next] {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.popup-list b {
+  font-weight: 560;
+}
+.popup-list small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.popup-wait {
+  display: grid;
+  gap: 3px;
+  padding: 34px 22px;
+  text-align: center;
+  animation: arrive 0.45s var(--ease) both;
+}
+.popup-wait strong {
+  font-size: 1.1875rem;
+  font-weight: 580;
+  letter-spacing: -0.025em;
+}
+.popup-wait span {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.popup .popup-wait {
+  padding-top: 84px;
+}
+
+/* ---------------------------------------------------------------- wallets */
+
+.wallets li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.wallets li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.wallets i {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 50%;
+  background: linear-gradient(var(--accent), var(--accent)) bottom / 100% 0 no-repeat;
+  transition:
+    background-size 0.7s var(--ease),
+    border-color 0.5s;
+}
+.wallets li[data-full] i {
+  border-color: var(--accent);
+  background-size: 100% 78%;
+}
+.wallets b {
+  font-size: 1.3125rem;
+  font-weight: 480;
+  letter-spacing: -0.03em;
+}
+.wallets span {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  text-align: right;
+  color: var(--muted);
+}
+.wallets small {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--faint);
+}
+
+/* ---------------------------------------------------------- make it yours */
+
+.yours {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(36px, 6vw, 96px);
+}
+.yours-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 600px;
+  overflow: hidden;
+  padding: 40px 20px;
+  border-radius: 28px;
+  background: #f1f1ef;
+}
+.yours .code pre {
+  font-size: 0.78rem;
+}
+.swatch {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.2s;
+}
+.swatch:hover {
+  transform: scale(1.08);
+}
+.swatch[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.16),
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--ink);
+}
+.swatch.any {
+  overflow: hidden;
+  background: conic-gradient(#ff4d3d, #ffc83a, #01c259, #2f6bff, #b45cff, #ff4d3d);
+  cursor: pointer;
+}
+.swatch.any input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.swatch.any:focus-within {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+.landing [type="range"] {
+  width: 130px;
+  accent-color: var(--ink);
+}
+
+/* ----------------------------------------------------------------- checks */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(40px, 7vw, 110px);
+}
+.yours > *,
+.split > * {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.split-words {
+  display: grid;
+  align-content: center;
+  gap: 28px;
+}
+/* Follows the list beside it. */
+.sticky-words {
+  position: sticky;
+  top: 24svh;
+  align-self: start;
+}
+.inspection {
+  display: grid;
+  gap: 26px;
+}
+.inspection dl {
+  display: grid;
+  border-block: 1px solid var(--line);
+}
+.inspection dl div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+  padding: 14px 0;
+}
+.inspection dl div + div {
+  border-top: 1px solid var(--line);
+}
+.inspection dt {
+  color: var(--muted);
+}
+.inspection dd {
+  font-size: 1.375rem;
+  font-weight: 480;
+  letter-spacing: -0.03em;
+}
+.inspection dd span {
+  display: inline-block;
+  animation: arrive 0.45s var(--ease) both;
+}
+.checks {
+  display: grid;
+  gap: 20px;
+}
+.checks li {
+  display: flex;
+  gap: 16px;
+  color: var(--faint);
+  transition: color 0.35s;
+}
+.checks i {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 50%;
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+.checks b {
+  display: block;
+  font-size: 1.1875rem;
+  font-weight: 520;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+}
+.checks small {
+  font-size: 0.9375rem;
+}
+.checks li[data-state] {
+  color: var(--ink);
+}
+.checks li[data-state] small {
+  color: var(--muted);
+}
+.checks li[data-state="passed"] i {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+.checks li[data-state="failed"] i {
+  border-color: var(--refuse);
+  background: var(--refuse);
+  color: #fff;
+}
+.verdict {
+  position: relative;
+  overflow: hidden;
+  padding: 17px 22px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-weight: 520;
+  letter-spacing: -0.015em;
+  color: var(--muted);
+  transition:
+    background 0.35s,
+    color 0.35s;
+}
+.verdict[data-state="passed"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.verdict[data-state="failed"] {
+  background: color-mix(in srgb, var(--refuse) 10%, transparent);
+  color: var(--refuse);
+}
+
+/* ---------------------------------------------------------------- privacy */
+
+.ledger {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(40px, 7vw, 110px);
+}
+.ledger h3 {
+  padding-bottom: 16px;
+  color: var(--muted);
+}
+.ledger li {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.struck li {
+  width: fit-content;
+  border-color: transparent;
+  color: var(--muted);
+  background: linear-gradient(var(--accent), var(--accent)) 0 52% / 0 2px no-repeat;
+  transition:
+    background-size 0.8s var(--ease),
+    color 0.6s;
+}
+.struck[data-seen] li {
+  background-size: 100% 2px;
+}
+.struck li:nth-child(2) {
+  transition-delay: 0.12s;
+}
+.struck li:nth-child(3) {
+  transition-delay: 0.24s;
+}
+.struck li:nth-child(4) {
+  transition-delay: 0.36s;
+}
+.struck li:nth-child(5) {
+  transition-delay: 0.48s;
+}
+
+/* ----------------------------------------------------------------- set up */
+
+.steps {
+  position: relative;
+  display: grid;
+  gap: 26px;
+  padding-left: 30px;
+}
+/* The line down the side fills as you read. */
+.steps::before,
+.steps::after {
+  content: "";
+  position: absolute;
+  inset: 6px auto 6px 0;
+  width: 2px;
+  background: var(--line-2);
+}
+.steps::after {
+  background: var(--accent);
+  transform: scaleY(var(--done, 0));
+  transform-origin: top;
+}
+.steps b {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 520;
+  letter-spacing: -0.03em;
+}
+.steps span {
+  color: var(--muted);
+}
+
+/* -------------------------------------------------------------------- end */
+
+/* A whole screen with the words in its middle. The footer sits at the bottom, out of the way. */
+.end {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 120px var(--pad);
+  overflow: hidden;
+}
+.rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-mask: linear-gradient(transparent, #000 38%, #000 62%, transparent 92%);
+  mask: linear-gradient(transparent, #000 38%, #000 62%, transparent 92%);
+}
+.end .btn.plain {
+  background: var(--bg);
+}
+.end .btn.plain:hover {
+  background: var(--panel);
+}
+.end-words {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  text-align: center;
+}
+.end h2 {
+  font-size: clamp(2.8rem, 6.4vw, 6.2rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.056em;
+}
+.end p {
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+  color: var(--muted);
+}
+.end-words .hero-links {
+  margin-top: 10px;
+}
+.end footer {
+  position: absolute;
+  inset: auto var(--edge) 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 24px 0 28px;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.end footer nav {
+  display: flex;
+  gap: 24px;
+}
+.end footer a:hover {
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ phone */
+
+@media (max-width: 900px) {
+  .hero h1 {
+    font-size: clamp(2.3rem, 10.6vw, 4.6rem);
+  }
+  .stage .pill:is(:nth-child(7), :nth-child(8)) {
+    display: none;
+  }
+  .yours,
+  .split,
+  .ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yours > :last-child {
+    order: -1;
+  }
+  .yours-stage {
+    min-height: 0;
+    padding: 36px 16px;
+  }
+  .sticky-words {
+    position: static;
+  }
+}
+/* Four names fit side by side on a phone. */
+@media (max-width: 620px) {
+  .threads {
+    bottom: 84px;
+  }
+  .pill {
+    padding: 0 0.95em;
+    font-size: 0.875rem;
+  }
+  .threads .pill:is(:nth-child(1), :nth-child(4)) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing {
+    transition: none;
+  }
+}
