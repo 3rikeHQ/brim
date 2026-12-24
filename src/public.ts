@@ -10,6 +10,7 @@ import { z } from "zod";
 import { transaction } from "./db.js";
 import type { ProjectRow } from "./access.js";
 import { ApiError } from "./errors.js";
+import type { Limit } from "./limits.js";
 import { saveSdkLogs, sdkLogs, sourceOf, type ConnectionInsightsOptions } from "./insights.js";
 import { readTransportConfig } from "./transport.js";
 
@@ -33,15 +34,20 @@ const connectionReport = z.strictObject({
   includeIpAddress: z.boolean().optional(),
 });
 
+function isWebOrigin(value: string) {
+  return value.length <= 300 && /^https?:\/\//.test(value) && URL.parse(value)?.origin === value;
+}
+
 export function publicRoutes(
   app: FastifyInstance,
   pool: pg.Pool,
+  limit: Limit,
   rateLimit: number,
   insights: ConnectionInsightsOptions = {},
 ) {
   const config = { rateLimit: { max: rateLimit, timeWindow: "1 minute" } };
 
-  /** The one gate for SDK requests: a known, active project on a verified origin. */
+  /** The one gate for SDK requests: a known, active project, asked from a web page. */
   async function authorize(request: FastifyRequest, reply: FastifyReply) {
     const origin = request.headers.origin;
     reply.header("vary", "Origin");
@@ -55,12 +61,9 @@ export function publicRoutes(
     const project = rows[0];
     if (!project) throw new ApiError(404, "INVALID_PROJECT", "Unknown project ID");
 
-    const verified = await pool.query(
-      "select 1 from project_domains where project_id = $1 and origin = $2 and status = 'verified'",
-      [project.id, origin ?? ""],
-    );
-    if (!origin || !verified.rowCount) {
-      throw new ApiError(403, "ORIGIN_UNVERIFIED", "This origin is not verified for the project");
+    // Any site may ask. Which sites can use phone wallets is set on the WalletConnect allowlist.
+    if (!origin || !isWebOrigin(origin)) {
+      throw new ApiError(403, "ORIGIN_UNVERIFIED", "Send the request from a web page");
     }
     if (project.status !== "active") {
       throw new ApiError(403, "PROJECT_DISABLED", "This project is disabled");
@@ -136,17 +139,14 @@ export function publicRoutes(
     return reply.status(204).send();
   });
 
-  app.post(
-    "/v1/sdk/projects/:publicId/logs",
-    { config: { rateLimit: { max: 12, timeWindow: "1 minute" } } },
-    async (request, reply) => {
-      const { project, origin } = await authorize(request, reply);
-      const body = sdkLogs.safeParse(request.body);
-      if (!body.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid SDK log report");
-      const saved = await saveSdkLogs(pool, project.id, "sdk", origin, body.data.entries);
-      return reply.status(201).send(saved);
-    },
-  );
+  app.post("/v1/sdk/projects/:publicId/logs", { config }, async (request, reply) => {
+    const { project, origin } = await authorize(request, reply);
+    await limit(`logs:${request.ip}`, 12);
+    const body = sdkLogs.safeParse(request.body);
+    if (!body.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid SDK log report");
+    const saved = await saveSdkLogs(pool, project.id, "sdk", origin, body.data.entries);
+    return reply.status(201).send(saved);
+  });
 
   app.post("/v1/sdk/projects/:publicId/diagnostics", { config }, async (request, reply) => {
     const { project, origin } = await authorize(request, reply);

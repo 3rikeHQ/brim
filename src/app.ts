@@ -1,13 +1,14 @@
-import { resolveTxt as dnsResolveTxt } from "node:dns/promises";
 import rateLimit from "@fastify/rate-limit";
 import type { ApiErrorBody, ApiErrorCode } from "@brim/contracts";
-import Fastify, { type FastifyError } from "fastify";
+import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from "fastify";
 import type { Redis } from "ioredis";
 import type pg from "pg";
 import type { Auth } from "./auth.js";
+import { hashToken } from "./challenge.js";
 import { ApiError } from "./errors.js";
 import type { ConnectionInsightsOptions } from "./insights.js";
-import { managementRoutes, type ResolveTxt } from "./management.js";
+import { slidingWindow } from "./limits.js";
+import { managementRoutes } from "./management.js";
 import { publicRoutes } from "./public.js";
 
 export type AppOptions = {
@@ -15,7 +16,10 @@ export type AppOptions = {
   redis: Redis;
   auth: Auth;
   dashboardOrigin: string;
-  resolveTxt?: ResolveTxt;
+  /** Sent by the dashboard's server with everything it forwards. */
+  internalSecret: string;
+  keyRateLimit?: number;
+  userRateLimit?: number;
   publicRateLimit?: number;
   rateLimitNamespace?: string;
   logger?: boolean;
@@ -31,10 +35,25 @@ export async function buildApp(options: AppOptions) {
     trustProxy: options.trustProxy ?? false,
   });
 
+  const namespace = options.rateLimitNamespace ?? "brim-rate:";
+  const limit = slidingWindow(options.redis, `${namespace}sliding:`);
+
   await app.register(rateLimit, {
     global: false,
     redis: options.redis,
-    nameSpace: options.rateLimitNamespace ?? "brim-rate:",
+    nameSpace: namespace,
+  });
+
+  // The dashboard's routes and sign-in are answered only for the dashboard's own server.
+  const expected = hashToken(options.internalSecret);
+  app.addHook("onRequest", async (request) => {
+    const route = request.routeOptions.url;
+    if (!route?.startsWith("/internal/") && !route?.startsWith("/api/auth/")) return;
+    // Comparing hashes takes the same time however much of a guess is right.
+    const sent = request.headers["x-brim-dashboard"];
+    if (typeof sent !== "string" || hashToken(sent) !== expected) {
+      throw new ApiError(403, "FORBIDDEN", "Use the dashboard");
+    }
   });
 
   app.setErrorHandler((error: FastifyError | ApiError, request, reply) => {
@@ -50,51 +69,62 @@ export async function buildApp(options: AppOptions) {
     } else {
       request.log.error({ name: error.name, code: error.code }, "unhandled error");
     }
+    if (error instanceof ApiError && error.retryAfter) {
+      reply.header("retry-after", error.retryAfter);
+    }
     const body: ApiErrorBody = { error: { code, message, requestId: request.id } };
     return reply.status(status).send(body);
   });
 
-  app.route({
-    method: ["GET", "POST"],
-    url: "/api/auth/*",
-    config: {
-      rateLimit: {
-        // Each page asks who is signed in, and behind the dashboard everyone shares one IP. So
-        // reads have their own budget, and cannot use up the strict one that slows guessing.
-        max: (request) => (request.method === "GET" ? 600 : 30),
-        keyGenerator: (request) => `${request.method}:${request.ip}`,
-        timeWindow: "1 minute",
-      },
+  async function auth(request: FastifyRequest, reply: FastifyReply) {
+    const headers = new Headers();
+    for (const [key, value] of Object.entries(request.headers)) {
+      if (value !== undefined && key !== "content-length") headers.set(key, String(value));
+    }
+    const response = await options.auth.handler(
+      new Request(new URL(request.url, options.dashboardOrigin), {
+        method: request.method,
+        headers,
+        body: request.body ? JSON.stringify(request.body) : undefined,
+      }),
+    );
+    reply.status(response.status);
+    for (const [key, value] of response.headers) {
+      if (key !== "set-cookie") reply.header(key, value);
+    }
+    const cookies = response.headers.getSetCookie();
+    if (cookies.length) reply.header("set-cookie", cookies);
+    return reply.send(await response.text());
+  }
+
+  // Each page asks who is signed in, and behind the dashboard everyone shares one IP. So reads
+  // have their own roomy fixed window, and cannot use up the sliding one that slows guessing.
+  app.get("/api/auth/*", { config: { rateLimit: { max: 600, timeWindow: "1 minute" } } }, auth);
+  app.post(
+    "/api/auth/*",
+    {
+      // The dashboard passes on who is signing in. Without it, everyone shares the proxy's IP.
+      onRequest: (request) =>
+        limit(`sign-in:${request.headers["x-brim-client-ip"] ?? request.ip}`, 30),
     },
-    async handler(request, reply) {
-      const headers = new Headers();
-      for (const [key, value] of Object.entries(request.headers)) {
-        if (value !== undefined && key !== "content-length") headers.set(key, String(value));
-      }
-      const response = await options.auth.handler(
-        new Request(new URL(request.url, options.dashboardOrigin), {
-          method: request.method,
-          headers,
-          body: request.body ? JSON.stringify(request.body) : undefined,
-        }),
-      );
-      reply.status(response.status);
-      for (const [key, value] of response.headers) {
-        if (key !== "set-cookie") reply.header(key, value);
-      }
-      const cookies = response.headers.getSetCookie();
-      if (cookies.length) reply.header("set-cookie", cookies);
-      return reply.send(await response.text());
-    },
-  });
+    auth,
+  );
 
   managementRoutes(app, {
     pool: options.pool,
     auth: options.auth,
     dashboardOrigin: options.dashboardOrigin,
-    resolveTxt: options.resolveTxt ?? dnsResolveTxt,
+    limit,
+    keyRateLimit: options.keyRateLimit ?? 120,
+    userRateLimit: options.userRateLimit ?? 300,
   });
-  publicRoutes(app, options.pool, options.publicRateLimit ?? 120, options.connectionInsights);
+  publicRoutes(
+    app,
+    options.pool,
+    limit,
+    options.publicRateLimit ?? 120,
+    options.connectionInsights,
+  );
 
   app.get("/v1/status", async () => {
     await options.pool.query("select 1");

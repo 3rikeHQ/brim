@@ -7,12 +7,15 @@ import { buildApp } from "../src/app.js";
 import { createAuth } from "../src/auth.js";
 import { createPool, migrate } from "../src/db.js";
 import { deviceFromHeaders, pruneConnectionDetails } from "../src/insights.js";
+import { slidingWindow } from "../src/limits.js";
 
 const base = process.env.TEST_DATABASE_URL ?? "postgres://postgres:dev@127.0.0.1:55432";
 const redisUrl = process.env.TEST_REDIS_URL ?? "redis://127.0.0.1:56379";
 const database = `rike_test_${randomUUID().replaceAll("-", "")}`;
 const DASHBOARD = "http://dashboard.test";
-const dns = new Map<string, string[][]>();
+const SECRET = "test-internal-secret-".repeat(2);
+// What the dashboard's server adds to everything it forwards.
+const PROXY = { "x-brim-dashboard": SECRET };
 
 let pool: pg.Pool;
 let redis: Redis;
@@ -36,7 +39,7 @@ beforeAll(async () => {
     redis,
     auth: createAuth({ pool, secret: "test-secret-".repeat(4), dashboardOrigin: DASHBOARD }),
     dashboardOrigin: DASHBOARD,
-    resolveTxt: async (name) => dns.get(name) ?? [],
+    internalSecret: SECRET,
     publicRateLimit: 80,
     rateLimitNamespace: `${database}:`,
     connectionInsights: {
@@ -62,7 +65,7 @@ async function user() {
     method: "POST",
     url: "/api/auth/sign-up/email",
     remoteAddress: `2001:db8::${(++testSignup).toString(16)}`,
-    headers: { origin: DASHBOARD },
+    headers: { ...PROXY, origin: DASHBOARD },
     payload: {
       name: "Test",
       email: `${randomUUID()}@example.com`,
@@ -72,15 +75,20 @@ async function user() {
   expect(response.statusCode).toBe(200);
   const cookie = response.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
   const call = (method: Method, url: string, payload?: object, origin = DASHBOARD) =>
-    app.inject({ method, url, headers: { cookie, origin }, ...(payload ? { payload } : {}) });
+    app.inject({
+      method,
+      url,
+      headers: { ...PROXY, cookie, origin },
+      ...(payload ? { payload } : {}),
+    });
   return { id: response.json().user.id as string, call };
 }
 
 async function tenant(environment = "development") {
   const owner = await user();
-  const org = (await owner.call("POST", "/v1/organizations", { name: "Acme" })).json();
+  const org = (await owner.call("POST", "/internal/organizations", { name: "Acme" })).json();
   const project = (
-    await owner.call("POST", `/v1/organizations/${org.id}/projects`, {
+    await owner.call("POST", `/internal/organizations/${org.id}/projects`, {
       name: "dApp",
       environment,
       networks: ["testnet"],
@@ -103,12 +111,16 @@ describe("projects", () => {
   });
 
   it("requires sign-in and a trusted origin for writes", async () => {
-    const anonymous = await app.inject({ method: "GET", url: "/v1/organizations" });
+    const anonymous = await app.inject({
+      method: "GET",
+      url: "/internal/organizations",
+      headers: { ...PROXY, origin: DASHBOARD },
+    });
     expect(anonymous.statusCode).toBe(401);
     const { owner } = await tenant();
     const forged = await owner.call(
       "POST",
-      "/v1/organizations",
+      "/internal/organizations",
       { name: "x" },
       "https://evil.test",
     );
@@ -119,33 +131,22 @@ describe("projects", () => {
     const victim = await tenant();
     const attacker = await tenant();
     const id = victim.project.id;
-    const domain = (
-      await victim.owner.call("POST", `/v1/projects/${id}/domains`, {
-        origin: "http://localhost:5173",
-      })
-    ).json();
     const attempts: [Method, string, object?][] = [
-      ["GET", `/v1/organizations/${victim.org.id}/projects`],
+      ["GET", `/internal/organizations/${victim.org.id}/projects`],
       [
         "POST",
-        `/v1/organizations/${victim.org.id}/projects`,
+        `/internal/organizations/${victim.org.id}/projects`,
         { name: "x", environment: "development", networks: ["testnet"] },
       ],
-      ["GET", `/v1/projects/${id}`],
-      ["PATCH", `/v1/projects/${id}`, { name: "stolen" }],
-      ["POST", `/v1/projects/${id}/disable`],
-      ["POST", `/v1/projects/${id}/domains`, { origin: "https://evil.example.com" }],
-      ["POST", `/v1/projects/${id}/domains/${domain.id}/verify`],
-      ["DELETE", `/v1/projects/${id}/domains/${domain.id}`],
-      ["GET", `/v1/projects/${id}/transport-config`],
-      ["PUT", `/v1/projects/${id}/transport-config`, { enabled: false, revision: 0 }],
-      ["DELETE", `/v1/projects/${id}/transport-config/walletconnect-id`],
-      ["GET", `/v1/projects/${id}/activity`],
-      ["GET", `/v1/projects/${id}/keys`],
-      ["POST", `/v1/projects/${id}/keys`, { name: "x" }],
-      // Own project, another tenant's domain id.
-      ["DELETE", `/v1/projects/${attacker.project.id}/domains/${domain.id}`],
-      ["POST", `/v1/projects/${attacker.project.id}/domains/${domain.id}/verify`],
+      ["GET", `/internal/projects/${id}`],
+      ["PATCH", `/internal/projects/${id}`, { name: "stolen" }],
+      ["POST", `/internal/projects/${id}/disable`],
+      ["GET", `/internal/projects/${id}/transport-config`],
+      ["PUT", `/internal/projects/${id}/transport-config`, { enabled: false, revision: 0 }],
+      ["DELETE", `/internal/projects/${id}/transport-config/walletconnect-id`],
+      ["GET", `/internal/projects/${id}/activity`],
+      ["GET", `/internal/projects/${id}/keys`],
+      ["POST", `/internal/projects/${id}/keys`, { name: "x" }],
     ];
     for (const [method, url, body] of attempts) {
       const response = await attacker.owner.call(method, url, body);
@@ -162,10 +163,10 @@ describe("projects", () => {
         "insert into memberships (organization_id, user_id, role) values ($1, $2, $3)",
         [org.id, member.id, role],
       );
-      expect((await member.call("GET", `/v1/projects/${project.id}`)).statusCode).toBe(200);
-      expect((await member.call("POST", `/v1/projects/${project.id}/disable`)).statusCode).toBe(
-        403,
-      );
+      expect((await member.call("GET", `/internal/projects/${project.id}`)).statusCode).toBe(200);
+      expect(
+        (await member.call("POST", `/internal/projects/${project.id}/disable`)).statusCode,
+      ).toBe(403);
     }
   });
 });
@@ -181,10 +182,16 @@ describe("secret keys and activity", () => {
 
   async function keyed() {
     const made = await tenant();
-    const url = `/v1/projects/${made.project.id}`;
+    const url = `/internal/projects/${made.project.id}`;
     const response = await made.owner.call("POST", `${url}/keys`, { name: "CI" });
     expect(response.statusCode).toBe(201);
-    return { ...made, url, key: response.json() as { id: string; secret: string; hint: string } };
+    const merchant = `/v1/projects/${made.project.id}`;
+    return {
+      ...made,
+      url,
+      merchant,
+      key: response.json() as { id: string; secret: string; hint: string },
+    };
   }
 
   it("shows a secret once and stores only its hash", async () => {
@@ -198,32 +205,35 @@ describe("secret keys and activity", () => {
   });
 
   it("lets a server manage its own project without a cookie or origin", async () => {
-    const { owner, url, key } = await keyed();
-    expect((await withKey(key.secret, "GET", url)).statusCode).toBe(200);
-    const added = await withKey(key.secret, "POST", `${url}/domains`, {
-      origin: "http://localhost:5173",
-    });
-    expect(added.statusCode).toBe(201);
+    const { owner, url, merchant, key } = await keyed();
+    expect((await withKey(key.secret, "GET", merchant)).statusCode).toBe(200);
+    const renamed = await withKey(key.secret, "PATCH", merchant, { name: "Renamed" });
+    expect(renamed.statusCode).toBe(200);
     expect((await owner.call("GET", `${url}/keys`)).json().keys[0].lastUsedAt).not.toBeNull();
     expect((await owner.call("GET", `${url}/activity`)).json().activity).toMatchObject([
-      { action: "domain.added", actorType: "key", actor: "CI" },
+      { action: "project.updated", actorType: "key", actor: "CI" },
       { action: "key.created", actorType: "person" },
       { action: "project.created", actorType: "person" },
     ]);
   });
 
   it("keeps a key inside its project and away from keys, disabling and organizations", async () => {
-    const { org, url, key } = await keyed();
+    const { org, url, merchant, key } = await keyed();
     const other = await tenant();
     const attempts: [Method, string, number, object?][] = [
       ["GET", `/v1/projects/${other.project.id}`, 404],
       ["PATCH", `/v1/projects/${other.project.id}`, 404, { name: "stolen" }],
-      ["GET", `${url}/keys`, 401],
-      ["POST", `${url}/keys`, 403, { name: "another" }],
-      ["DELETE", `${url}/keys/${key.id}`, 403],
-      ["POST", `${url}/disable`, 403],
-      ["GET", "/v1/organizations", 401],
-      ["GET", `/v1/organizations/${org.id}/projects`, 401],
+      // What only a person may do has no merchant route at all.
+      ["GET", `${merchant}/keys`, 404],
+      ["POST", `${merchant}/keys`, 404, { name: "another" }],
+      ["DELETE", `${merchant}/keys/${key.id}`, 404],
+      ["POST", `${merchant}/disable`, 404],
+      ["GET", "/v1/organizations", 404],
+      // And the dashboard's routes are not for programs holding keys.
+      ["GET", url, 403],
+      ["GET", `${url}/keys`, 403],
+      ["GET", "/internal/organizations", 403],
+      ["GET", `/internal/organizations/${org.id}/projects`, 403],
     ];
     for (const [method, path, status, body] of attempts) {
       const response = await withKey(key.secret, method, path, body);
@@ -231,15 +241,15 @@ describe("secret keys and activity", () => {
     }
   });
 
-  it("refuses a revoked or unknown key, even beside a valid session", async () => {
-    const { owner, url, key } = await keyed();
+  it("takes only a live key on the merchant API, even beside a valid session", async () => {
+    const { owner, url, merchant, key } = await keyed();
     expect((await owner.call("DELETE", `${url}/keys/${key.id}`)).statusCode).toBe(204);
-    expect((await withKey(key.secret, "GET", url)).statusCode).toBe(401);
-    expect((await withKey("brim_sk_guess", "GET", url)).statusCode).toBe(401);
+    expect((await withKey(key.secret, "GET", merchant)).statusCode).toBe(401);
+    expect((await withKey("brim_sk_guess", "GET", merchant)).statusCode).toBe(401);
     const signedIn = await app.inject({
       method: "POST",
       url: "/api/auth/sign-up/email",
-      headers: { origin: DASHBOARD },
+      headers: { ...PROXY, origin: DASHBOARD },
       payload: {
         name: "T",
         email: `${randomUUID()}@example.com`,
@@ -249,10 +259,11 @@ describe("secret keys and activity", () => {
     const cookie = signedIn.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
     const both = await app.inject({
       method: "GET",
-      url,
-      headers: { cookie, authorization: `Bearer ${key.secret}` },
+      url: merchant,
+      headers: { ...PROXY, cookie, authorization: `Bearer ${key.secret}` },
     });
     expect(both.statusCode).toBe(401);
+    expect((await owner.call("GET", merchant)).statusCode).toBe(401);
     expect((await owner.call("GET", `${url}/keys`)).json().keys).toEqual([]);
   });
 
@@ -267,83 +278,88 @@ describe("secret keys and activity", () => {
       "insert into memberships (organization_id, user_id, role) values ($1, $2, 'viewer')",
       [org.id, viewer.id],
     );
-    const made = await viewer.call("POST", `/v1/projects/${project.id}/keys`, { name: "x" });
+    const made = await viewer.call("POST", `/internal/projects/${project.id}/keys`, { name: "x" });
     expect(made.statusCode).toBe(403);
   });
 });
 
-describe("domains and SDK config", () => {
-  it("serves config only after DNS ownership is proven", async () => {
-    const { owner, project } = await tenant("production");
+describe("SDK, dashboard and analytics", () => {
+  it("serves any web origin, and nothing that is not one", async () => {
+    const { project } = await tenant("production");
     const origin = "https://app.example.com";
-    const added = (
-      await owner.call("POST", `/v1/projects/${project.id}/domains`, { origin })
-    ).json();
-    const verify = () =>
-      owner.call("POST", `/v1/projects/${project.id}/domains/${added.id}/verify`);
-
-    const blocked = await config(project.publicId, origin);
-    expect(blocked.json().error.code).toBe("ORIGIN_UNVERIFIED");
-
-    dns.set(added.challenge.name, [["brim-verification=wrong"]]);
-    expect((await verify()).json().error.code).toBe("VERIFICATION_FAILED");
-
-    const value: string = added.challenge.value;
-    dns.set(added.challenge.name, [[value.slice(0, 10), value.slice(10)]]);
-    expect((await verify()).statusCode).toBe(200);
-    expect((await verify()).statusCode).toBe(200);
-
     const allowed = await config(project.publicId, origin);
     expect(allowed.headers["access-control-allow-origin"]).toBe(origin);
     expect(allowed.json()).toMatchObject({
       app: { name: "dApp", origin },
       walletConnect: { enabled: true, customerProjectId: null, managedBinding: null },
     });
-    expect((await config(project.publicId, "https://app.example.com.evil.test")).statusCode).toBe(
-      403,
-    );
-    expect((await config(project.publicId)).statusCode).toBe(403);
-
-    // Revoking removes access.
-    await owner.call("DELETE", `/v1/projects/${project.id}/domains/${added.id}`);
-    expect((await config(project.publicId, origin)).statusCode).toBe(403);
+    for (const bad of [undefined, "null", "file://", "https://a.test/path"]) {
+      expect((await config(project.publicId, bad)).statusCode, String(bad)).toBe(403);
+    }
   });
 
-  it("refuses an expired challenge", async () => {
-    const { owner, project } = await tenant("production");
-    const added = (
-      await owner.call("POST", `/v1/projects/${project.id}/domains`, {
-        origin: "https://late.example.com",
-      })
-    ).json();
-    await pool.query("update domain_challenges set expires_at = now() where domain_id = $1", [
-      added.id,
-    ]);
-    dns.set(added.challenge.name, [[added.challenge.value]]);
-    const response = await owner.call(
-      "POST",
-      `/v1/projects/${project.id}/domains/${added.id}/verify`,
-    );
-    expect(response.statusCode).toBe(422);
+  it("keeps the dashboard's routes to the dashboard's own pages", async () => {
+    const { owner } = await tenant();
+    const signedIn = await owner.call("GET", "/internal/organizations");
+    expect(signedIn.statusCode).toBe(200);
+    const read = async (headers: Record<string, string>) =>
+      (
+        await app.inject({
+          method: "GET",
+          url: "/internal/organizations",
+          headers: { ...PROXY, ...headers },
+        })
+      ).statusCode;
+    expect(await read({ origin: "https://evil.test" })).toBe(403);
+    expect(await read({})).toBe(403);
+    expect(await read({ "sec-fetch-site": "cross-site" })).toBe(403);
+    // Past the browser check, a session is still needed.
+    expect(await read({ "sec-fetch-site": "same-origin" })).toBe(401);
+    expect(await read({ origin: DASHBOARD })).toBe(401);
   });
 
-  it.each([
-    ["production", "http://localhost:5173"],
-    ["production", "http://app.example.com"],
-    ["production", "https://*.example.com"],
-    ["production", "https://app.example.com/path"],
-    ["production", "https://192.168.0.1"],
-    ["development", "ftp://localhost"],
-  ])("rejects a %s origin of %s", async (environment, origin) => {
-    const { owner, project } = await tenant(environment);
-    const response = await owner.call("POST", `/v1/projects/${project.id}/domains`, { origin });
-    expect(response.statusCode).toBe(400);
+  it("answers the dashboard's routes and sign-in only for the dashboard's server", async () => {
+    const { owner } = await tenant();
+    expect((await owner.call("GET", "/internal/organizations")).statusCode).toBe(200);
+    for (const sent of [{}, { "x-brim-dashboard": "guess" }]) {
+      for (const url of ["/internal/organizations", "/api/auth/get-session"]) {
+        const headers = { ...sent, origin: DASHBOARD };
+        expect((await app.inject({ method: "GET", url, headers })).statusCode, url).toBe(403);
+      }
+    }
+    // The merchant API and the SDK need no such secret.
+    expect((await app.inject({ method: "GET", url: "/v1/status" })).statusCode).toBe(200);
+  });
+
+  it("limits each secret key and each signed-in person", async () => {
+    const { owner, project } = await tenant();
+    const base = `/internal/projects/${project.id}`;
+    const secret = (await owner.call("POST", `${base}/keys`, { name: "CI" })).json().secret;
+    const limited = await buildApp({
+      pool,
+      redis,
+      auth: createAuth({ pool, secret: "test-secret-".repeat(4), dashboardOrigin: DASHBOARD }),
+      dashboardOrigin: DASHBOARD,
+      internalSecret: SECRET,
+      rateLimitNamespace: `${database}:limits:`,
+      keyRateLimit: 3,
+    });
+    const codes: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const response = await limited.inject({
+        method: "GET",
+        url: `/v1/projects/${project.id}`,
+        headers: { authorization: `Bearer ${secret}` },
+      });
+      codes.push(response.statusCode);
+    }
+    expect(codes).toEqual([200, 200, 200, 429, 429]);
+    await limited.close();
   });
 
   it("works through the SDK, then stops when the project is disabled", async () => {
     const { owner, project } = await tenant();
     const origin = "http://localhost:5173";
-    await owner.call("POST", `/v1/projects/${project.id}/domains`, { origin });
     const load = () =>
       fetchProjectConfig({
         projectId: project.publicId,
@@ -355,15 +371,14 @@ describe("domains and SDK config", () => {
         },
       });
     await expect(load()).resolves.toMatchObject({ publicId: project.publicId });
-    await owner.call("POST", `/v1/projects/${project.id}/disable`);
+    await owner.call("POST", `/internal/projects/${project.id}/disable`);
     await expect(load()).rejects.toMatchObject({ code: "PROJECT_DISABLED" });
   });
 
   it("serves a saved WalletConnect ID only while the transport is on", async () => {
     const { owner, project } = await tenant();
     const origin = "http://localhost:5173";
-    await owner.call("POST", `/v1/projects/${project.id}/domains`, { origin });
-    const url = `/v1/projects/${project.id}/transport-config`;
+    const url = `/internal/projects/${project.id}/transport-config`;
     const walletConnectProjectId = "a".repeat(32);
     const served = async () => (await config(project.publicId, origin)).json().walletConnect;
 
@@ -394,10 +409,9 @@ describe("domains and SDK config", () => {
     expect(removed.json()).toMatchObject({ walletConnectProjectId: null, revision: 3 });
   });
 
-  it("records bounded connection test reports from verified origins only", async () => {
+  it("records bounded connection test reports", async () => {
     const { owner, org, project } = await tenant();
     const origin = "http://localhost:5173";
-    await owner.call("POST", `/v1/projects/${project.id}/domains`, { origin });
     const url = `/v1/sdk/projects/${project.publicId}/diagnostics`;
     const report = { outcome: "origin_denied", source: "inline_customer", configRevision: 2 };
     const send = (from: string, payload: object = report) =>
@@ -405,24 +419,26 @@ describe("domains and SDK config", () => {
 
     const preflight = await app.inject({ method: "OPTIONS", url, headers: { origin } });
     expect(preflight.headers["access-control-allow-origin"]).toBe(origin);
-    expect((await send("https://evil.example.com")).statusCode).toBe(403);
+    expect((await send("null")).statusCode).toBe(403);
     expect((await send(origin, { ...report, pairingUri: "wc:secret" })).statusCode).toBe(400);
     for (let i = 0; i < 22; i++) expect((await send(origin)).statusCode).toBe(204);
 
-    const list = `/v1/projects/${project.id}/transport-config/diagnostics`;
+    const list = `/internal/projects/${project.id}/transport-config/diagnostics`;
     const { diagnostics } = (await owner.call("GET", list)).json();
     expect(diagnostics).toHaveLength(20);
     expect(diagnostics[0]).toMatchObject({ ...report, origin });
     // The project list says how far each project is.
-    await owner.call("POST", `/v1/organizations/${org.id}/projects`, {
+    await owner.call("POST", `/internal/organizations/${org.id}/projects`, {
       name: "New",
       environment: "development",
       networks: ["testnet"],
     });
-    const { projects } = (await owner.call("GET", `/v1/organizations/${org.id}/projects`)).json();
+    const { projects } = (
+      await owner.call("GET", `/internal/organizations/${org.id}/projects`)
+    ).json();
     expect(projects).toMatchObject([
-      { name: "dApp", verifiedSites: 1, lastTest: "origin_denied" },
-      { name: "New", verifiedSites: 0, lastTest: null },
+      { name: "dApp", lastTest: "origin_denied" },
+      { name: "New", lastTest: null },
     ]);
     expect((await (await tenant()).owner.call("GET", list)).statusCode).toBe(404);
   });
@@ -430,15 +446,14 @@ describe("domains and SDK config", () => {
   it("aggregates connection outcomes by UTC day and keeps analytics private to the project", async () => {
     const { owner, project } = await tenant();
     const origin = "http://localhost:5173";
-    const base = `/v1/projects/${project.id}`;
-    await owner.call("POST", `${base}/domains`, { origin });
+    const base = `/internal/projects/${project.id}`;
     const url = `/v1/sdk/projects/${project.publicId}/connection-events`;
     const send = (payload: object, from = origin) =>
       app.inject({ method: "POST", url, headers: { origin: from }, payload });
     const report = { wallet: "varial", outcome: "connected" };
     const preflight = await app.inject({ method: "OPTIONS", url, headers: { origin } });
     expect(preflight.headers["access-control-allow-origin"]).toBe(origin);
-    expect((await send(report, "https://unverified.example.org")).statusCode).toBe(403);
+    expect((await send(report, "null")).statusCode).toBe(403);
     expect((await send({ ...report, address: "unexpected" })).statusCode).toBe(400);
     expect((await send({ ...report, wallet: "__proto__" })).statusCode).toBe(400);
     expect(
@@ -464,7 +479,15 @@ describe("domains and SDK config", () => {
     expect((await owner.call("GET", `${analytics}?days=99`)).statusCode).toBe(400);
     const outsider = await user();
     expect((await outsider.call("GET", analytics)).statusCode).toBe(404);
-    expect((await app.inject({ method: "GET", url: analytics })).statusCode).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: analytics,
+          headers: { ...PROXY, origin: DASHBOARD },
+        })
+      ).statusCode,
+    ).toBe(401);
     await owner.call("POST", `${base}/disable`);
     expect((await send(report)).statusCode).toBe(403);
   });
@@ -472,10 +495,12 @@ describe("domains and SDK config", () => {
   it("rolls up wallet outcomes across a user's teams and excludes other teams", async () => {
     const { owner, project } = await tenant();
     const other = await tenant();
-    const team = (await owner.call("POST", "/v1/organizations", { name: "Second team" })).json();
+    const team = (
+      await owner.call("POST", "/internal/organizations", { name: "Second team" })
+    ).json();
     const create = async (name: string) =>
       (
-        await owner.call("POST", `/v1/organizations/${team.id}/projects`, {
+        await owner.call("POST", `/internal/organizations/${team.id}/projects`, {
           name,
           environment: "development",
           networks: ["testnet"],
@@ -492,7 +517,7 @@ describe("domains and SDK config", () => {
       [project.id, second.id, other.project.id],
     );
 
-    const result = await owner.call("GET", "/v1/analytics");
+    const result = await owner.call("GET", "/internal/analytics");
     expect(result.statusCode).toBe(200);
     expect(result.headers["cache-control"]).toBe("no-store");
     const week = result.json();
@@ -514,16 +539,24 @@ describe("domains and SDK config", () => {
         }),
       ]),
     );
-    const month = (await owner.call("GET", "/v1/analytics?days=30")).json();
+    const month = (await owner.call("GET", "/internal/analytics?days=30")).json();
     expect(month.counts).toHaveLength(2);
     expect(
       month.projects.find((entry: { id: string }) => entry.id === second.id).totals.failed,
     ).toBe(1);
-    expect((await (await user()).call("GET", "/v1/analytics")).json()).toMatchObject({
+    expect((await (await user()).call("GET", "/internal/analytics")).json()).toMatchObject({
       projects: [],
       counts: [],
     });
-    expect((await app.inject({ method: "GET", url: "/v1/analytics" })).statusCode).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: "/internal/analytics",
+          headers: { ...PROXY, origin: DASHBOARD },
+        })
+      ).statusCode,
+    ).toBe(401);
   });
 
   it.each([
@@ -538,9 +571,8 @@ describe("domains and SDK config", () => {
 
   it("keeps inferred sources aggregated and raw IPs available only to opted-in project admins", async () => {
     const { owner, org, project } = await tenant();
-    const base = `/v1/projects/${project.id}`;
+    const base = `/internal/projects/${project.id}`;
     const origin = "http://localhost:5173";
-    await owner.call("POST", `${base}/domains`, { origin });
     const send = (includeIpAddress?: boolean) =>
       app.inject({
         method: "POST",
@@ -555,7 +587,7 @@ describe("domains and SDK config", () => {
       });
     expect((await send()).statusCode).toBe(204);
     expect((await send(true)).statusCode).toBe(204);
-    const overview = (await owner.call("GET", "/v1/analytics")).json();
+    const overview = (await owner.call("GET", "/internal/analytics")).json();
     expect(overview.sources).toEqual([{ device: "mobile", country: "NG", count: 2 }]);
     expect(JSON.stringify(overview)).not.toContain("198.51.100.12");
     const detailsPath = `${base}/analytics/ip-addresses`;
@@ -586,9 +618,8 @@ describe("domains and SDK config", () => {
   it("accepts structured SDK and dashboard reports and keeps them within the project", async () => {
     const { owner, project } = await tenant();
     const origin = "http://localhost:5173";
-    const base = `/v1/projects/${project.id}`;
+    const base = `/internal/projects/${project.id}`;
     const dashboard = `${base}/logs`;
-    await owner.call("POST", `${base}/domains`, { origin });
     const url = `/v1/sdk/projects/${project.publicId}/logs`;
     const entry = {
       at: new Date().toISOString(),
@@ -603,7 +634,7 @@ describe("domains and SDK config", () => {
         headers: { origin: from },
         payload: { entries },
       });
-    expect((await send("https://unverified.example")).statusCode).toBe(403);
+    expect((await send("null")).statusCode).toBe(403);
     const entryWithMessage = { ...entry, message: "raw wallet output" };
     expect((await send(origin, [entryWithMessage])).statusCode).toBe(400);
     expect((await send(origin)).statusCode).toBe(201);
@@ -622,10 +653,12 @@ describe("domains and SDK config", () => {
       redis,
       auth: createAuth({ pool, secret: "test-secret-".repeat(4), dashboardOrigin: DASHBOARD }),
       dashboardOrigin: DASHBOARD,
+      internalSecret: SECRET,
       rateLimitNamespace: `${database}:auth:`,
     });
     const send = async (method: Method, url: string, payload?: object) =>
-      (await own.inject({ method, url, headers: { origin: DASHBOARD }, payload })).statusCode;
+      (await own.inject({ method, url, headers: { ...PROXY, origin: DASHBOARD }, payload }))
+        .statusCode;
     for (let i = 0; i < 40; i++) expect(await send("GET", "/api/auth/get-session")).toBe(200);
     // No password in the body: refused before any slow hashing, and still counted.
     for (let i = 0; i < 30; i++)
@@ -634,6 +667,41 @@ describe("domains and SDK config", () => {
     expect(await send("GET", "/api/auth/get-session")).toBe(200);
     await own.close();
   });
+
+  it("does not free the whole limit when the minute turns over", async () => {
+    const window = 2_000;
+    const limit = slidingWindow(redis, `${database}:sliding-test:`, window);
+    // Waits for the given point in the next window, by the clock Redis uses.
+    const until = async (point: number) => {
+      const [seconds, micros] = await redis.time();
+      const elapsed = (Number(seconds) * 1000 + Number(micros) / 1000) % window;
+      await new Promise((done) => setTimeout(done, window - elapsed + point * window));
+    };
+    const take = async (times: number) => {
+      let allowed = 0;
+      for (let i = 0; i < times; i++) {
+        await limit("a", 10).then(
+          () => allowed++,
+          (error: { status: number; retryAfter: number }) => {
+            expect(error.status).toBe(429);
+            expect(error.retryAfter).toBeGreaterThan(0);
+          },
+        );
+      }
+      return allowed;
+    };
+
+    await until(0.7);
+    expect(await take(15)).toBe(10);
+    // A fixed window would allow ten more here.
+    await until(0.02);
+    expect(await take(10)).toBe(0);
+    // Half way on, about half of the last window has faded.
+    await new Promise((done) => setTimeout(done, window * 0.5));
+    const later = await take(10);
+    expect(later).toBeGreaterThanOrEqual(4);
+    expect(later).toBeLessThanOrEqual(7);
+  }, 15_000);
 
   it("rate limits public config", async () => {
     let last = 0;

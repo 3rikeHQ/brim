@@ -7,7 +7,7 @@ import {
   type ProjectEnvironment,
   type SdkLogReport,
 } from "@brim/contracts";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
 import {
@@ -19,15 +19,10 @@ import {
   type ProjectRow,
 } from "./access.js";
 import type { Auth } from "./auth.js";
-import {
-  createChallenge,
-  createPublicId,
-  createSecretKey,
-  hashToken,
-  recordName,
-} from "./challenge.js";
+import { createPublicId, createSecretKey, hashToken } from "./challenge.js";
 import { transaction } from "./db.js";
 import { ApiError } from "./errors.js";
+import type { Limit } from "./limits.js";
 import {
   IP_RETENTION_DAYS,
   loadSources,
@@ -35,15 +30,20 @@ import {
   saveSdkLogs,
   sdkLogs,
 } from "./insights.js";
-import { canonicalOrigin, isLocalhost } from "./origins.js";
 import { readTransportConfig } from "./transport.js";
-
-export type ResolveTxt = (name: string) => Promise<string[][]>;
 
 const MAX_ACTIVE_KEYS = 10;
 const ACTIVITY_LIMIT = 50;
 
-type Deps = { pool: pg.Pool; auth: Auth; dashboardOrigin: string; resolveTxt: ResolveTxt };
+type Deps = {
+  pool: pg.Pool;
+  auth: Auth;
+  dashboardOrigin: string;
+  limit: Limit;
+  /** Requests a minute for one secret key, and for one signed-in person on the dashboard. */
+  keyRateLimit: number;
+  userRateLimit: number;
+};
 
 const uuid = z.uuid();
 const name = z.string().trim().min(1).max(100);
@@ -118,18 +118,55 @@ const view = (p: ProjectRow) => ({
   createdAt: p.created_at,
 });
 
+/**
+ * Two surfaces share these handlers. `/v1` is the API merchants call, and takes only a secret
+ * key. `/internal` belongs to the dashboard, takes only a signed-in session, and may change
+ * whenever the dashboard does.
+ */
+const MERCHANT = "/v1";
+const DASHBOARD = "/internal";
+
 export function managementRoutes(app: FastifyInstance, deps: Deps) {
   const { pool } = deps;
 
+  type Handler = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+  const onBoth =
+    (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE") => (path: string, handler: Handler) => {
+      for (const base of [MERCHANT, DASHBOARD]) {
+        // Merchants' servers have their own addresses, so guesses at keys are limited by address.
+        // The dashboard's requests all arrive from its proxy, and are limited per person.
+        const config = base === MERCHANT ? { rateLimit: { max: 300, timeWindow: "1 minute" } } : {};
+        app.route({ method, url: base + path, handler, config });
+      }
+    };
+  const shared = {
+    get: onBoth("GET"),
+    post: onBoth("POST"),
+    put: onBoth("PUT"),
+    patch: onBoth("PATCH"),
+    delete: onBoth("DELETE"),
+  };
+
+  /**
+   * Keeps other websites off the dashboard's routes. A browser sends Origin on writes and
+   * cross-site reads, and marks its own same-origin reads with Sec-Fetch-Site. A program
+   * outside a browser can send either, so the session is what actually protects these.
+   */
+  function fromDashboard(request: FastifyRequest) {
+    const { origin } = request.headers;
+    if (origin !== undefined) return origin === deps.dashboardOrigin;
+    return request.method === "GET" && request.headers["sec-fetch-site"] === "same-origin";
+  }
+
   async function userId(request: FastifyRequest) {
-    // Cookie auth, so writes must come from the dashboard origin (CSRF).
-    if (request.method !== "GET" && request.headers.origin !== deps.dashboardOrigin) {
+    if (!fromDashboard(request)) {
       throw new ApiError(403, "FORBIDDEN", "Untrusted request origin");
     }
     const headers = new Headers();
     if (request.headers.cookie) headers.set("cookie", request.headers.cookie);
     const session = await deps.auth.api.getSession({ headers });
     if (!session) throw new ApiError(401, "UNAUTHENTICATED", "Sign in first");
+    await deps.limit(`user:${session.user.id}`, deps.userRateLimit);
     return session.user.id;
   }
 
@@ -146,19 +183,20 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
        where token_hash = $1 and revoked_at is null returning id, project_id`,
       [hashToken(secret ?? "")],
     );
-    // Never falls back to a cookie: a bad key must fail loudly.
     if (!rows[0]) throw new ApiError(401, "UNAUTHENTICATED", "Unknown or revoked secret key");
+    await deps.limit(`key:${rows[0].id}`, deps.keyRateLimit);
     return { actor: `key:${rows[0].id}`, projectId: rows[0].project_id };
   }
 
-  /** Loads the project for a member, or for a server holding that project's own key. */
+  /** Loads the project for a member on the dashboard, or for a server holding its own key. */
   async function readable(request: FastifyRequest) {
     const id = param(request, "id");
-    const key = await keyHolder(request);
-    if (!key) {
+    if (!request.routeOptions.url?.startsWith(`${MERCHANT}/`)) {
       const user = await userId(request);
       return { user, project: await requireProject(pool, id, user) };
     }
+    const key = await keyHolder(request);
+    if (!key) throw new ApiError(401, "UNAUTHENTICATED", "Send a secret key");
     if (key.projectId !== id) throw notFound();
     const { rows } = await pool.query<ProjectRow>("select * from projects where id = $1", [id]);
     return { user: key.actor, project: { ...rows[0]!, role: "admin" as const } };
@@ -181,7 +219,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
   const bumpConfig = (db: pg.PoolClient, projectId: string) =>
     db.query("update projects set config_version = config_version + 1 where id = $1", [projectId]);
 
-  app.get("/v1/organizations", async (request) => {
+  app.get("/internal/organizations", async (request) => {
     const user = await userId(request);
     const { rows } = await pool.query(
       `select o.id, o.name, m.role from organizations o
@@ -191,7 +229,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return { organizations: rows };
   });
 
-  app.post("/v1/organizations", async (request, reply) => {
+  app.post("/internal/organizations", async (request, reply) => {
     const user = await userId(request);
     const body = parse(z.strictObject({ name }), request.body);
     const id = await transaction(pool, async (db) => {
@@ -210,31 +248,21 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return reply.status(201).send({ id, name: body.name, role: "owner" });
   });
 
-  app.get("/v1/organizations/:orgId/projects", async (request) => {
+  app.get("/internal/organizations/:orgId/projects", async (request) => {
     const user = await userId(request);
     const organization = param(request, "orgId");
     await requireMember(pool, organization, user);
-    const { rows } = await pool.query<
-      ProjectRow & { verified_sites: number; last_test: string | null }
-    >(
+    const { rows } = await pool.query<ProjectRow & { last_test: string | null }>(
       `select p.*,
-       (select count(*)::int from project_domains
-        where project_id = p.id and status = 'verified') as verified_sites,
        (select outcome from project_diagnostics
         where project_id = p.id order by id desc limit 1) as last_test
        from projects p where organization_id = $1 order by created_at`,
       [organization],
     );
-    return {
-      projects: rows.map((p) => ({
-        ...view(p),
-        verifiedSites: p.verified_sites,
-        lastTest: p.last_test,
-      })),
-    };
+    return { projects: rows.map((p) => ({ ...view(p), lastTest: p.last_test })) };
   });
 
-  app.post("/v1/organizations/:orgId/projects", async (request, reply) => {
+  app.post("/internal/organizations/:orgId/projects", async (request, reply) => {
     const user = await userId(request);
     const organization = param(request, "orgId");
     const role = await requireMember(pool, organization, user);
@@ -253,21 +281,12 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return reply.status(201).send(view(project));
   });
 
-  app.get("/v1/projects/:id", async (request) => {
+  shared.get("/projects/:id", async (request) => {
     const { project } = await readable(request);
-    const domains = await pool.query(
-      `select id, origin, status, verified_at as "verifiedAt" from project_domains
-       where project_id = $1 and status <> 'revoked' order by created_at`,
-      [project.id],
-    );
-    return {
-      ...view(project),
-      role: project.role,
-      domains: domains.rows,
-    };
+    return { ...view(project), role: project.role };
   });
 
-  app.patch("/v1/projects/:id", async (request) => {
+  shared.patch("/projects/:id", async (request) => {
     const { user, project } = await managed(request);
     const body = parse(updateProject, request.body);
     return transaction(pool, async (db) => {
@@ -281,7 +300,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     });
   });
 
-  app.post("/v1/projects/:id/disable", async (request) => {
+  app.post("/internal/projects/:id/disable", async (request) => {
     const { user, project } = await managedByPerson(request);
     await transaction(pool, async (db) => {
       await db.query("update projects set status = 'disabled' where id = $1", [project.id]);
@@ -291,7 +310,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return { status: "disabled" };
   });
 
-  app.get("/v1/projects/:id/activity", async (request) => {
+  shared.get("/projects/:id/activity", async (request) => {
     const { project } = await readable(request);
     const { rows } = await pool.query(
       `select a.id, a.action, a.created_at as "at",
@@ -306,7 +325,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return { activity: rows };
   });
 
-  app.get("/v1/projects/:id/keys", async (request) => {
+  app.get("/internal/projects/:id/keys", async (request) => {
     const { project } = await managedByPerson(request);
     const { rows } = await pool.query(
       `select id, name, hint, created_at as "createdAt", last_used_at as "lastUsedAt"
@@ -316,7 +335,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return { keys: rows };
   });
 
-  app.post("/v1/projects/:id/keys", async (request, reply) => {
+  app.post("/internal/projects/:id/keys", async (request, reply) => {
     const { user, project } = await managedByPerson(request);
     const body = parse(z.strictObject({ name }), request.body);
     const secret = createSecretKey();
@@ -348,7 +367,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
       .send({ ...key, secret: secret.value });
   });
 
-  app.delete("/v1/projects/:id/keys/:keyId", async (request, reply) => {
+  app.delete("/internal/projects/:id/keys/:keyId", async (request, reply) => {
     const { user, project } = await managedByPerson(request);
     const keyId = param(request, "keyId");
     await transaction(pool, async (db) => {
@@ -363,12 +382,12 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return reply.status(204).send();
   });
 
-  app.get("/v1/projects/:id/transport-config", async (request) => {
+  shared.get("/projects/:id/transport-config", async (request) => {
     const { project } = await readable(request);
     return readTransportConfig(pool, project.id);
   });
 
-  app.get("/v1/projects/:id/analytics", async (request, reply) => {
+  shared.get("/projects/:id/analytics", async (request, reply) => {
     const { project } = await readable(request);
     const { days, today, start } = analyticsRange(request);
     const { rows: counts } = await pool.query<ConnectionAnalytics["counts"][number]>(
@@ -389,7 +408,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     } satisfies ConnectionAnalytics;
   });
 
-  app.get("/v1/analytics", async (request, reply) => {
+  app.get("/internal/analytics", async (request, reply) => {
     const user = await userId(request);
     const { days, today, start } = analyticsRange(request);
     // Return the daily wallet counts and the per-project totals from one database snapshot.
@@ -441,7 +460,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     };
   });
 
-  app.get("/v1/projects/:id/analytics/ip-addresses", async (request, reply) => {
+  app.get("/internal/projects/:id/analytics/ip-addresses", async (request, reply) => {
     const user = await userId(request);
     const project = await requireProject(pool, param(request, "id"), user);
     if (project.role !== "owner" && project.role !== "admin") {
@@ -458,7 +477,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return { samples };
   });
 
-  app.get("/v1/projects/:id/logs", async (request, reply) => {
+  app.get("/internal/projects/:id/logs", async (request, reply) => {
     const user = await userId(request);
     const project = await requireProject(pool, param(request, "id"), user);
     const { rows: reports } = await pool.query<SdkLogReport>(
@@ -472,7 +491,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return { reports };
   });
 
-  app.post("/v1/projects/:id/logs", async (request, reply) => {
+  app.post("/internal/projects/:id/logs", async (request, reply) => {
     const { project } = await managedByPerson(request);
     if (project.status !== "active")
       throw new ApiError(403, "PROJECT_DISABLED", "This project is disabled");
@@ -482,7 +501,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return reply.status(201).send(saved);
   });
 
-  app.get("/v1/projects/:id/transport-config/diagnostics", async (request) => {
+  shared.get("/projects/:id/transport-config/diagnostics", async (request) => {
     const { project } = await readable(request);
     const { rows } = await pool.query(
       `select origin, outcome, source, config_revision as "configRevision",
@@ -493,7 +512,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return { diagnostics: rows };
   });
 
-  app.put("/v1/projects/:id/transport-config", async (request) => {
+  shared.put("/projects/:id/transport-config", async (request) => {
     const { user, project } = await managed(request);
     const body = parse(updateTransport, request.body);
     return transaction(pool, async (db) => {
@@ -522,7 +541,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     });
   });
 
-  app.delete("/v1/projects/:id/transport-config/walletconnect-id", async (request) => {
+  shared.delete("/projects/:id/transport-config/walletconnect-id", async (request) => {
     const { user, project } = await managed(request);
     return transaction(pool, async (db) => {
       const removed = await db.query(
@@ -537,117 +556,5 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
       }
       return readTransportConfig(db, project.id);
     });
-  });
-
-  /** Adding an existing origin issues a fresh challenge, since only its hash is stored. */
-  app.post("/v1/projects/:id/domains", async (request, reply) => {
-    const { user, project } = await managed(request);
-    const body = parse(z.strictObject({ origin: z.string().max(300) }), request.body);
-    const origin = canonicalOrigin(body.origin, project.environment);
-    // canonicalOrigin only lets localhost through for development projects.
-    const local = isLocalhost(new URL(origin).hostname);
-    const challenge = createChallenge();
-
-    const domain = await transaction(pool, async (db) => {
-      const { rows } = await db.query<{ id: string; status: string }>(
-        `insert into project_domains (project_id, origin, status, verified_at)
-         values ($1, $2, $3, $4)
-         on conflict (project_id, origin) do update set
-           status = case when project_domains.status = 'verified' then 'verified' else excluded.status end,
-           verified_at = coalesce(project_domains.verified_at, excluded.verified_at)
-         returning id, status`,
-        [project.id, origin, local ? "verified" : "pending", local ? new Date() : null],
-      );
-      const domain = rows[0]!;
-      if (domain.status === "pending") {
-        await db.query(
-          `insert into domain_challenges (domain_id, token_hash, expires_at) values ($1, $2, $3)
-           on conflict (domain_id) do update set
-             token_hash = excluded.token_hash, expires_at = excluded.expires_at, consumed_at = null`,
-          [domain.id, challenge.hash, challenge.expiresAt],
-        );
-      }
-      await bumpConfig(db, project.id);
-      await audit(db, project.organization_id, project.id, user, "domain.added");
-      return domain;
-    });
-
-    return reply.status(201).send({
-      id: domain.id,
-      origin,
-      status: domain.status,
-      challenge:
-        domain.status === "pending"
-          ? {
-              type: "TXT",
-              name: recordName(origin),
-              value: challenge.value,
-              expiresAt: challenge.expiresAt,
-            }
-          : null,
-    });
-  });
-
-  app.post("/v1/projects/:id/domains/:domainId/verify", async (request) => {
-    const { user, project } = await managed(request);
-    const domainId = param(request, "domainId");
-    const { rows } = await pool.query<{
-      origin: string;
-      status: string;
-      token_hash: string | null;
-      expires_at: Date | null;
-      consumed_at: Date | null;
-    }>(
-      `select d.origin, d.status, c.token_hash, c.expires_at, c.consumed_at
-       from project_domains d left join domain_challenges c on c.domain_id = d.id
-       where d.id = $1 and d.project_id = $2`,
-      [domainId, project.id],
-    );
-    const domain = rows[0];
-    if (!domain || domain.status === "revoked") throw new ApiError(404, "NOT_FOUND", "Not found");
-    if (domain.status === "verified") return { status: "verified" };
-
-    const failed = (message: string) => new ApiError(422, "VERIFICATION_FAILED", message);
-    if (!domain.token_hash || domain.consumed_at || domain.expires_at! <= new Date()) {
-      throw failed("The challenge has expired. Add the domain again for a new one.");
-    }
-    const records = await deps.resolveTxt(recordName(domain.origin)).catch(() => []);
-    // A long TXT value arrives split into chunks.
-    if (!records.some((chunks) => hashToken(chunks.join("")) === domain.token_hash)) {
-      throw failed("TXT record not found yet. DNS changes can take a few minutes.");
-    }
-
-    await transaction(pool, async (db) => {
-      const consumed = await db.query(
-        `update domain_challenges set consumed_at = now()
-         where domain_id = $1 and token_hash = $2 and consumed_at is null`,
-        [domainId, domain.token_hash],
-      );
-      if (!consumed.rowCount) throw failed("The challenge was already used or replaced.");
-      const verified = await db.query(
-        "update project_domains set status = 'verified', verified_at = now() where id = $1 and status <> 'revoked'",
-        [domainId],
-      );
-      if (!verified.rowCount) throw failed("The domain was removed.");
-      await bumpConfig(db, project.id);
-      await audit(db, project.organization_id, project.id, user, "domain.verified");
-    });
-    return { status: "verified" };
-  });
-
-  app.delete("/v1/projects/:id/domains/:domainId", async (request, reply) => {
-    const { user, project } = await managed(request);
-    const domainId = param(request, "domainId");
-    await transaction(pool, async (db) => {
-      const revoked = await db.query(
-        "update project_domains set status = 'revoked', verified_at = null where id = $1 and project_id = $2",
-        [domainId, project.id],
-      );
-      if (!revoked.rowCount) throw new ApiError(404, "NOT_FOUND", "Not found");
-      await db.query("delete from domain_challenges where domain_id = $1", [domainId]);
-      await bumpConfig(db, project.id);
-      await audit(db, project.organization_id, project.id, user, "domain.revoked");
-    });
-    return reply.status(204).send();
   });
 }

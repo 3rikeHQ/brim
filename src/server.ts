@@ -15,6 +15,10 @@ const secret = env("AUTH_SECRET");
 if (secret.length < 32) throw new Error("AUTH_SECRET must be at least 32 characters");
 
 const dashboardOrigin = env("DASHBOARD_ORIGIN");
+const internalSecret = env("INTERNAL_API_SECRET");
+if (internalSecret.length < 32) {
+  throw new Error("INTERNAL_API_SECRET must be at least 32 characters");
+}
 const pool = createPool(env("DATABASE_URL"));
 await migrate(pool);
 await pruneConnectionDetails(pool);
@@ -25,6 +29,7 @@ const app = await buildApp({
   redis: new Redis(env("REDIS_URL")),
   auth: createAuth({ pool, secret, dashboardOrigin }),
   dashboardOrigin,
+  internalSecret,
   logger: true,
   trustProxy: process.env.BRIM_TRUSTED_PROXIES?.split(",")
     .map((value) => value.trim())
