@@ -1,6 +1,6 @@
-# 3rike Connect platform
+# 3rike Connect
 
-The API and developer dashboard behind the [3rike Connect SDK](../3rike-connect-sdk), which
+The main repository of 3rike Connect: the API and developer dashboard behind the [3rike Connect SDK](../3rike-connect-sdk), which
 lives in its own repository beside this one.
 
 ## Run
