@@ -60,6 +60,31 @@ export type DiagnosticReport = {
 
 export type DiagnosticRecord = DiagnosticReport & { origin: string; reportedAt: string };
 
+export const ANALYTICS_WALLETS = {
+  varial: "Varial",
+  lobstr: "LOBSTR",
+  xbull: "xBull",
+  albedo: "Albedo",
+  rabet: "Rabet",
+  hana: "Hana",
+  klever: "Klever",
+  walletconnect: "WalletConnect",
+} as const;
+
+export const CONNECTION_OUTCOMES = ["connected", "abandoned", "failed"] as const;
+
+export type ConnectionReport = {
+  wallet: keyof typeof ANALYTICS_WALLETS;
+  outcome: (typeof CONNECTION_OUTCOMES)[number];
+};
+
+export type ConnectionAnalytics = {
+  start: string;
+  days: 7 | 30;
+  walletNames: typeof ANALYTICS_WALLETS;
+  counts: (ConnectionReport & { day: string; count: number })[];
+};
+
 /** A format check only. It cannot show the ID exists or allows your origin. */
 export const isWalletConnectProjectId = (value: unknown): value is string =>
   typeof value === "string" && /^[A-Za-z0-9]{16,64}$/.test(value);

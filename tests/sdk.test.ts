@@ -65,6 +65,37 @@ async function setup(
   return { ...sdk, server, fake, connect };
 }
 
+it("reports only the selected wallet and result when connection analytics is enabled", async () => {
+  const sdk = await setup(policy({ customerProjectId: SAVED }), { analytics: true });
+  const report = vi.fn();
+  sdk.server.onReport = report;
+  await sdk.connect();
+  expect(report).toHaveBeenCalledExactlyOnceWith(
+    JSON.stringify({ wallet: "walletconnect", outcome: "connected" }),
+  );
+
+  const controller = new AbortController();
+  controller.abort();
+  await expect(
+    sdk.client.connectWallet({
+      walletId: "walletconnect",
+      chains: [STELLAR_TESTNET],
+      signal: controller.signal,
+    }),
+  ).rejects.toMatchObject({ code: "USER_CANCELED" });
+  expect(report).toHaveBeenLastCalledWith(
+    JSON.stringify({ wallet: "walletconnect", outcome: "abandoned" }),
+  );
+});
+
+it("does not report connection outcomes by default", async () => {
+  const sdk = await setup(policy({ customerProjectId: SAVED }));
+  const report = vi.fn();
+  sdk.server.onReport = report;
+  await sdk.connect();
+  expect(report).not.toHaveBeenCalled();
+});
+
 it.each([
   ["inline over saved and managed", INLINE, SAVED, MANAGED, "inline_customer", INLINE],
   ["saved over managed", undefined, SAVED, MANAGED, "dashboard_customer", SAVED],

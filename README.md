@@ -113,6 +113,10 @@ await client.signTransaction(client.getActiveAccount("stellar:testnet")!, xdr);
 
 `runDiagnostics()` tests the relay from your page and records the result in your dashboard.
 
+Pass `analytics: true` to `createBrim` to count wallet connection outcomes in the project's
+Analytics tab. Brim receives the selected wallet type and outcome. Reports contain no addresses,
+pairing URIs or signing payloads. Existing sessions restored by the SDK are excluded.
+
 ## Develop
 
 ```bash

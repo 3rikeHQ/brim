@@ -3,12 +3,14 @@ import {
   createWalletConnectConnector,
   type WalletConnectOptions,
 } from "@brim/connector-walletconnect";
-import type {
-  ApiErrorBody,
-  ApiErrorCode,
-  DiagnosticReport,
-  ProjectNetwork,
-  SdkConfig,
+import {
+  ANALYTICS_WALLETS,
+  type ApiErrorBody,
+  type ApiErrorCode,
+  type ConnectionReport,
+  type DiagnosticReport,
+  type ProjectNetwork,
+  type SdkConfig,
 } from "@brim/contracts";
 import {
   createClient,
@@ -51,6 +53,8 @@ export type ConnectOptions = {
   metadata?: WalletConnectOptions["metadata"];
   serializeRemoteRequests?: ClientOptions["serializeRemoteRequests"];
   fetch?: typeof fetch;
+  /** Reports the selected wallet type and connection outcome to Brim. Off by default. */
+  analytics?: boolean;
   storage?: ClientOptions["storage"];
   /** Replaces the built-in connectors. For tests. */
   connectors?: Connector[];
@@ -265,6 +269,38 @@ export async function createBrim(options: ConnectOptions) {
     storageKey: options.projectId,
     serializeRemoteRequests: options.serializeRemoteRequests,
   });
+
+  if (options.analytics) {
+    const connectWallet = client.connectWallet;
+    const url = new URL(
+      `/v1/sdk/projects/${encodeURIComponent(options.projectId)}/connection-events`,
+      options.apiUrl,
+    );
+    const send = async (wallet: string, outcome: ConnectionReport["outcome"]) => {
+      if (!Object.hasOwn(ANALYTICS_WALLETS, wallet)) return;
+      await (options.fetch ?? fetch)(url, {
+        method: "POST",
+        credentials: "omit",
+        keepalive: true,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ wallet, outcome }),
+      });
+    };
+
+    client.connectWallet = async (input) => {
+      let outcome: ConnectionReport["outcome"] = "connected";
+      try {
+        return await connectWallet(input);
+      } catch (error) {
+        const code = (error as ConnectError).code;
+        outcome = code === "USER_CANCELED" || code === "USER_REJECTED" ? "abandoned" : "failed";
+        throw error;
+      } finally {
+        void send(input.walletId, outcome).catch(() => {});
+      }
+    };
+  }
+
   return {
     config,
     client,
