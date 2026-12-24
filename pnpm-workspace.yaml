@@ -1,11 +1,11 @@
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
-  - "@usebrim/connector-injected@0.1.1"
-  - "@usebrim/connector-walletconnect@0.1.1"
-  - "@usebrim/contracts@0.1.1"
-  - "@usebrim/core@0.1.1"
-  - "@usebrim/react@0.1.1"
-  - "@usebrim/registry@0.1.1"
-  - "@usebrim/sdk@0.1.1"
-  - "@usebrim/stellar@0.1.1"
+  - "@usebrim/connector-injected@0.2.0"
+  - "@usebrim/connector-walletconnect@0.2.0"
+  - "@usebrim/contracts@0.2.0"
+  - "@usebrim/core@0.2.0"
+  - "@usebrim/react@0.2.0"
+  - "@usebrim/registry@0.2.0"
+  - "@usebrim/sdk@0.2.0"
+  - "@usebrim/stellar@0.2.0"
