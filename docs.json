@@ -38,10 +38,11 @@
             ]
           },
           {
-            "group": "Wallets",
+            "group": "Wallets and sites",
             "pages": [
               "wallets",
-              "phone-wallets"
+              "phone-wallets",
+              "sites"
             ]
           },
           {
