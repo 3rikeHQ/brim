@@ -2,9 +2,8 @@ import type { NextConfig } from "next";
 
 const api = process.env.API_URL ?? "http://127.0.0.1:8787";
 
-// The docs are a Mintlify site (the brim-docs repository). Until its subdomain is set,
-// /docs serves the page in this app.
-const mintlify = process.env.MINTLIFY_SUBDOMAIN;
+// The docs are a Mintlify site (the brim-docs repository), served here under /docs.
+const mintlify = "3rike";
 const docsRewrites = mintlify
   ? ["/_mintlify/:path*", "/api/request", "/docs", "/docs/:path*", "/mintlify-assets/:path+"].map(
       (source) => ({
