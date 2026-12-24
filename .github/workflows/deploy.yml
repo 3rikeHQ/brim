@@ -1,0 +1,32 @@
+# Vercel's Hobby plan can't connect a private organization repo, so deploy from here.
+# Pushes to main deploy to production only when the DEPLOY_ON_PUSH variable is "true".
+# Run it by hand to make a preview, or tick "production".
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      production:
+        description: Deploy to production
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: deploy-${{ inputs.production == false && 'preview' || 'production' }}
+jobs:
+  vercel:
+    if: github.event_name == 'workflow_dispatch' || vars.DEPLOY_ON_PUSH == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: team_7tizH6GSifQJjAULE6dTWflP
+      VERCEL_PROJECT_ID: prj_csWthT8CZ6dCAiY2SrNgNLvdlalZ
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      TARGET: ${{ (github.event_name == 'push' || inputs.production) && '--prod' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx --yes vercel@64.5.0 deploy $TARGET --yes --token="$VERCEL_TOKEN"
