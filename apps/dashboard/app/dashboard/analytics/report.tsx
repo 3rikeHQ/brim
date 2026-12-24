@@ -1,4 +1,8 @@
+"use client";
+
 import type { ConnectionAnalytics, ConnectionReport } from "@brim/contracts";
+import { usePathname, useRouter } from "next/navigation";
+import { useTransition } from "react";
 
 const LABEL = {
   connected: "Connected",
@@ -7,13 +11,13 @@ const LABEL = {
 } satisfies Record<ConnectionReport["outcome"], string>;
 const OUTCOMES = Object.keys(LABEL) as ConnectionReport["outcome"][];
 
-const dateLabel = new Intl.DateTimeFormat(undefined, {
+const dateLabel = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
   timeZone: "UTC",
 });
-const number = new Intl.NumberFormat();
-const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
+const number = new Intl.NumberFormat("en-US");
+const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 export const formatCount = (count: number) => number.format(count);
 const emptyCounts = () => ({ connected: 0, abandoned: 0, failed: 0 });
 export type Counts = ReturnType<typeof emptyCounts>;
@@ -23,20 +27,22 @@ export const connectionRate = (counts: Counts) => {
   return attempts ? percent.format(counts.connected / attempts) : "—";
 };
 
-export function AnalyticsRange({
-  days,
-  onChange,
-}: {
-  days: ConnectionAnalytics["days"];
-  onChange: (days: ConnectionAnalytics["days"]) => void;
-}) {
+/** The range lives in the address, so the server knows which one to read. */
+export function AnalyticsRange({ days }: { days: ConnectionAnalytics["days"] }) {
+  const router = useRouter();
+  const path = usePathname();
+  const [waiting, start] = useTransition();
   return (
     <label className="field">
       <span className="label">Date range</span>
       <select
         className="input"
         value={days}
-        onChange={(event) => onChange(event.target.value === "30" ? 30 : 7)}
+        aria-busy={waiting}
+        onChange={(event) => {
+          const next = event.target.value === "30" ? `${path}?days=30` : path;
+          start(() => router.replace(next, { scroll: false }));
+        }}
       >
         <option value="7">Last 7 days</option>
         <option value="30">Last 30 days</option>

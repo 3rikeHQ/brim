@@ -1,15 +1,21 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { api } from "../api";
+import { useEffect, useState, type FormEvent } from "react";
+import { auth } from "../api";
 import { Arrow, Problem } from "../ui";
 import { MIN_PASSWORD, Password } from "./password";
 
-/** Only shown once we know nobody is signed in, so it can read the address bar straight away. */
-export function SignIn({ onDone }: { onDone: () => Promise<void> }) {
-  const [creating, setCreating] = useState(() => location.hash === "#new");
-  const [busy, setBusy] = useState(false);
+export function SignIn({ onDone }: { onDone: () => void }) {
+  const [creating, setCreating] = useState(false);
+  // Stays off until the page is running: before that a click would submit the plain form.
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+
+  // Only the browser can see the address after "#".
+  useEffect(() => {
+    setCreating(location.hash === "#new");
+    setBusy(false);
+  }, []);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -17,16 +23,16 @@ export function SignIn({ onDone }: { onDone: () => Promise<void> }) {
     setBusy(true);
     setError("");
     try {
-      await api(`/api/auth/${creating ? "sign-up" : "sign-in"}/email`, "POST", {
+      await auth(`${creating ? "sign-up" : "sign-in"}/email`, "POST", {
         email,
         password,
         ...(creating ? { name: email } : {}),
       });
-      await onDone();
+      onDone();
     } catch (e) {
       setError((e as Error).message);
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   return (
@@ -42,7 +48,7 @@ export function SignIn({ onDone }: { onDone: () => Promise<void> }) {
           </>
         )}
       </h1>
-      <form className="grid gap-5" onSubmit={(event) => void submit(event)}>
+      <form method="post" className="grid gap-5" onSubmit={(event) => void submit(event)}>
         <label className="field">
           <span className="label">Email</span>
           <input className="input" name="email" type="email" autoComplete="email" required />

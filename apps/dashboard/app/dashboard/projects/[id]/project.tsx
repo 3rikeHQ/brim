@@ -13,13 +13,7 @@ export type Project = {
   role: Role;
 };
 
-type Opened = {
-  project: Project;
-  /** Where this project lives in the API. */
-  base: string;
-  manages: boolean;
-  reload: () => Promise<void>;
-};
+type Opened = { project: Project; manages: boolean };
 export const ProjectContext = createContext<Opened | null>(null);
 
 export function useProject() {

@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// The API answers the dashboard's routes only when this secret comes with them. It is added
-// here, on our server, so no browser ever holds it. Next's rewrites then forward the request.
+// The browser calls sign-in itself, through Next's rewrite to the API. The API answers only
+// with this secret, added here on our server, so no browser ever holds it. Pages and server
+// actions call the API with server-api.ts, which adds it too.
 export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   // Never pass on what a visitor sent under these names.
@@ -16,4 +17,4 @@ export function proxy(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
-export const config = { matcher: ["/internal/:path*", "/api/auth/:path*"] };
+export const config = { matcher: ["/api/auth/:path*"] };

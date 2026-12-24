@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { api } from "../../../../api";
+import { call } from "../../../../api";
 import { Problem, useToast } from "../../../../ui";
+import { disableProject, updateProject } from "../../../actions";
 import { Networks } from "../../../networks";
 import { Confirm, useWork } from "../../../shell";
 import { useProject } from "../project";
 
 export default function Settings() {
-  const { project, base, manages, reload } = useProject();
+  const { project, manages } = useProject();
   const work = useWork();
   const say = useToast();
   const [name, setName] = useState(project.name);
@@ -26,9 +27,8 @@ export default function Settings() {
         onSubmit={(event) => {
           event.preventDefault();
           void work.run("save", async () => {
-            await api(base, "PATCH", { name: name.trim(), networks });
+            await call(updateProject(project.id, { name: name.trim(), networks }));
             say("Settings saved");
-            await reload();
           });
         }}
       >
@@ -87,10 +87,9 @@ export default function Settings() {
           }}
           onConfirm={() =>
             void work.run("disable", async () => {
-              await api(`${base}/disable`, "POST");
+              await call(disableProject(project.id));
               setDisabling(false);
               say(`${project.name} is disabled`);
-              await reload();
             })
           }
         >

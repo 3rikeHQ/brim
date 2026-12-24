@@ -24,10 +24,7 @@ const config: NextConfig = {
     return {
       // Before the filesystem, so the proxy wins over app/docs.
       beforeFiles: docsRewrites,
-      afterFiles: [
-        { source: "/api/auth/:path*", destination: `${api}/api/auth/:path*` },
-        { source: "/internal/:path*", destination: `${api}/internal/:path*` },
-      ],
+      afterFiles: [{ source: "/api/auth/:path*", destination: `${api}/api/auth/:path*` }],
       fallback: [],
     };
   },
