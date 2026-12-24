@@ -1,0 +1,50 @@
+---
+title: "Analytics and logs"
+description: "See how connections go, and help users who cannot connect."
+---
+
+Both need version 0.2.0 or later of `@usebrim/sdk` or `@usebrim/react`.
+
+## Connection analytics
+
+Analytics are off until you turn them on.
+
+```js
+const { client } = await createBrim({
+  projectId: "your project ID",
+  apiUrl: "https://api-brim.3rike.com",
+  chains: ["stellar:testnet"],
+  analytics: true,
+});
+```
+
+In React, put `analytics: true` in the provider's `options`.
+
+The dashboard then shows connections over 7 or 30 days, by wallet, outcome, device and country. Countries are approximate, and appear only when the API has a location database.
+
+### IP addresses
+
+To see recent IP addresses, also set `analyticsIpAddresses: true`. The API has to allow it too. Only team owners and admins can see them, and they are deleted after 7 days.
+
+<Warning>An IP address is personal data. Say in your privacy policy that you collect it.</Warning>
+
+## Connection logs
+
+A log is a short list of connection codes, with a time and a wallet type. It holds no wallet addresses, pairing links or transactions.
+
+Show a **Connection logs** section on the connect screen, so users can read their log and send it to you:
+
+```tsx
+<ConnectProvider options={options} appearance={{ enableDiagnosticLogs: true }}>
+```
+
+With your own interface, read and send the log yourself. Ask the user first.
+
+```js
+const { getDiagnosticLogs, submitDiagnosticLogs } = await createBrim(options);
+
+const entries = getDiagnosticLogs(); // the last 50, from this visit
+const { id } = await submitDiagnosticLogs(entries);
+```
+
+Reports appear under **SDK logs** in your project, and are deleted after 30 days.

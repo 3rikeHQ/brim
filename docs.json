@@ -32,6 +32,7 @@
       {
         "group": "Run it",
         "pages": [
+          "analytics",
           "errors",
           "secret-keys",
           "privacy",

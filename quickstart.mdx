@@ -38,7 +38,7 @@ export function App() {
     <ConnectProvider
       options={{
         projectId: "your project ID",
-        apiUrl: "<your Brim API URL>",
+        apiUrl: "https://api-brim.3rike.com",
         chains: ["stellar:testnet"],
       }}
     >
@@ -53,7 +53,7 @@ import { createBrim } from "@usebrim/sdk";
 
 const { client } = await createBrim({
   projectId: "your project ID",
-  apiUrl: "<your Brim API URL>",
+  apiUrl: "https://api-brim.3rike.com",
   chains: ["stellar:testnet"],
 });
 await client.initialize(); // in the browser only
