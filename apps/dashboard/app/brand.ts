@@ -1,8 +1,8 @@
 export const BRAND = "Brim";
 
 /* What the code samples show. They must match what the SDK repository exports. */
-export const REACT_PACKAGE = "@brim/react";
-export const SDK_PACKAGE = "@brim/sdk";
+export const REACT_PACKAGE = "@usebrim/react";
+export const SDK_PACKAGE = "@usebrim/sdk";
 export const CREATE_CLIENT = "createBrim";
 export const HOOK = "useBrim";
 export const THEME_PREFIX = "--brim-";

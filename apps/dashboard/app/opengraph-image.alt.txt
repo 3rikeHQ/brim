@@ -1,0 +1,1 @@
+Brim. Every Stellar wallet. One way in. Wallet connection and signing for Stellar apps.

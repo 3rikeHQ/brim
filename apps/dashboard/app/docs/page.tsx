@@ -10,7 +10,7 @@ import {
   SDK_PACKAGE,
   THEME_PREFIX,
 } from "../brand";
-import { WALLETS } from "../landing/wallets";
+import { WALLETS } from "./wallets";
 import { Arrow, Code, TopBar } from "../ui";
 import { CopyPage } from "./copy-page";
 import { DocsNav } from "./nav";
@@ -221,7 +221,7 @@ async function pay(xdr: string) {
           <Section id="theme">
             <p>
               The popup comes with the React package. Pass <code>appearance</code> to the provider
-              to change it. You can try the main options on the <Link href="/">front page</Link>.
+              to change it.
             </p>
             <Code>{`<ConnectProvider
   options={options}
@@ -437,6 +437,7 @@ await runDiagnostics();`}
                 ["DELETE /domains/:id", "Remove a site"],
                 ["GET /transport-config", "Phone wallet settings. PUT changes them"],
                 ["GET /transport-config/diagnostics", "Recent connection tests"],
+                ["GET /analytics?days=7", "Daily wallet connection outcomes"],
               ]}
             />
             <p>
@@ -455,6 +456,19 @@ await runDiagnostics();`}
               When your page loads the SDK, our API receives your project ID, your site&rsquo;s
               address and, like any web server, the visitor&rsquo;s IP address. Connection tests
               send their result.
+            </p>
+            <p>
+              To collect connection analytics, set <code>analytics: true</code> in{" "}
+              <code>{CREATE_CLIENT}</code> or in your React provider options. The Analytics tab
+              shows counts by wallet type, outcome, browser device, and approximate country when a
+              location database is configured. Add <code>analyticsIpAddresses: true</code> to
+              request short-lived IP address retention when the Brim API allows it.
+            </p>
+            <p>
+              Set <code>appearance.enableDiagnosticLogs</code> on the React provider to let users
+              review and submit connection logs from the wallet popup. You can also call{" "}
+              <code>submitDiagnosticLogs()</code> or upload a JSON export from{" "}
+              <code>getDiagnosticLogs()</code> in the project’s <b>SDK logs</b> tab.
             </p>
             <p>
               Two other services are involved. Phone wallets connect through WalletConnect&rsquo;s

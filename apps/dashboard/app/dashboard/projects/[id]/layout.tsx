@@ -10,6 +10,8 @@ import { ProjectContext, type Project } from "./project";
 
 const TABS = [
   ["", "Set up"],
+  ["/analytics", "Analytics"],
+  ["/logs", "SDK logs"],
   ["/keys", "Secret keys"],
   ["/activity", "Activity"],
   ["/settings", "Settings"],

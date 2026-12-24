@@ -1,7 +1,9 @@
 import { Redis } from "ioredis";
+import maxmind, { type CountryResponse } from "maxmind";
 import { buildApp } from "./app.js";
 import { createAuth } from "./auth.js";
 import { createPool, migrate } from "./db.js";
+import { pruneConnectionDetails } from "./insights.js";
 
 function env(name: string) {
   const value = process.env[name];
@@ -15,11 +17,30 @@ if (secret.length < 32) throw new Error("AUTH_SECRET must be at least 32 charact
 const dashboardOrigin = env("DASHBOARD_ORIGIN");
 const pool = createPool(env("DATABASE_URL"));
 await migrate(pool);
+await pruneConnectionDetails(pool);
+const dbPath = process.env.BRIM_GEOIP_DATABASE;
+const geo = dbPath ? await maxmind.open<CountryResponse>(dbPath) : undefined;
 const app = await buildApp({
   pool,
   redis: new Redis(env("REDIS_URL")),
   auth: createAuth({ pool, secret, dashboardOrigin }),
   dashboardOrigin,
   logger: true,
+  trustProxy: process.env.BRIM_TRUSTED_PROXIES?.split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+  connectionInsights: {
+    countryForIp: (ip) => geo?.get(ip)?.country?.iso_code,
+    retainIpAddresses: process.env.BRIM_CAPTURE_IP_ADDRESSES === "true",
+  },
 });
+const pruning = setInterval(
+  () => {
+    void pruneConnectionDetails(pool).catch((error: Error) => {
+      app.log.error({ name: error.name }, "Connection data cleanup failed");
+    });
+  },
+  60 * 60 * 1_000,
+).unref();
+app.addHook("onClose", async () => clearInterval(pruning));
 await app.listen({ port: Number(process.env.PORT ?? 8787), host: "127.0.0.1" });

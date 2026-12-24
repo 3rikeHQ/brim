@@ -67,6 +67,12 @@ export function Shell({ children }: { children: ReactNode }) {
               Projects
             </Link>
             <Link
+              href="/dashboard/analytics"
+              aria-current={path === "/dashboard/analytics" ? "page" : undefined}
+            >
+              Analytics
+            </Link>
+            <Link
               href="/dashboard/account"
               className="me"
               aria-label="Account"

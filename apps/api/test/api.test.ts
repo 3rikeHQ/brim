@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { createAuth } from "../src/auth.js";
 import { createPool, migrate } from "../src/db.js";
+import { deviceFromHeaders, pruneConnectionDetails } from "../src/insights.js";
 
 const base = process.env.TEST_DATABASE_URL ?? "postgres://postgres:dev@127.0.0.1:55432";
 const redisUrl = process.env.TEST_REDIS_URL ?? "redis://127.0.0.1:56379";
@@ -38,6 +39,10 @@ beforeAll(async () => {
     resolveTxt: async (name) => dns.get(name) ?? [],
     publicRateLimit: 80,
     rateLimitNamespace: `${database}:`,
+    connectionInsights: {
+      retainIpAddresses: true,
+      countryForIp: (ip) => (ip === "198.51.100.12" ? "NG" : undefined),
+    },
   });
 });
 
@@ -50,10 +55,13 @@ afterAll(async () => {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+let testSignup = 0;
+
 async function user() {
   const response = await app.inject({
     method: "POST",
     url: "/api/auth/sign-up/email",
+    remoteAddress: `2001:db8::${(++testSignup).toString(16)}`,
     headers: { origin: DASHBOARD },
     payload: {
       name: "Test",
@@ -417,6 +425,195 @@ describe("domains and SDK config", () => {
       { name: "New", verifiedSites: 0, lastTest: null },
     ]);
     expect((await (await tenant()).owner.call("GET", list)).statusCode).toBe(404);
+  });
+
+  it("aggregates connection outcomes by UTC day and keeps analytics private to the project", async () => {
+    const { owner, project } = await tenant();
+    const origin = "http://localhost:5173";
+    const base = `/v1/projects/${project.id}`;
+    await owner.call("POST", `${base}/domains`, { origin });
+    const url = `/v1/sdk/projects/${project.publicId}/connection-events`;
+    const send = (payload: object, from = origin) =>
+      app.inject({ method: "POST", url, headers: { origin: from }, payload });
+    const report = { wallet: "varial", outcome: "connected" };
+    const preflight = await app.inject({ method: "OPTIONS", url, headers: { origin } });
+    expect(preflight.headers["access-control-allow-origin"]).toBe(origin);
+    expect((await send(report, "https://unverified.example.org")).statusCode).toBe(403);
+    expect((await send({ ...report, address: "unexpected" })).statusCode).toBe(400);
+    expect((await send({ ...report, wallet: "__proto__" })).statusCode).toBe(400);
+    expect(
+      (await Promise.all([send(report), send(report)])).map((result) => result.statusCode),
+    ).toEqual([204, 204]);
+    expect((await send({ wallet: "lobstr", outcome: "abandoned" })).statusCode).toBe(204);
+    await pool.query(
+      `insert into project_connection_counts (project_id, day, wallet, outcome)
+       values ($1, (now() at time zone 'UTC')::date - 8, 'varial', 'failed')`,
+      [project.id],
+    );
+
+    const analytics = `${base}/analytics`;
+    const week = (await owner.call("GET", analytics)).json();
+    expect(week.days).toBe(7);
+    expect(week.counts).toMatchObject([
+      { wallet: "lobstr", outcome: "abandoned", count: 1 },
+      { ...report, count: 2 },
+    ]);
+    const month = (await owner.call("GET", `${analytics}?days=30`)).json();
+    expect(month.counts).toHaveLength(3);
+    expect(month.counts[0]).toMatchObject({ wallet: "varial", outcome: "failed", count: 1 });
+    expect((await owner.call("GET", `${analytics}?days=99`)).statusCode).toBe(400);
+    const outsider = await user();
+    expect((await outsider.call("GET", analytics)).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: analytics })).statusCode).toBe(401);
+    await owner.call("POST", `${base}/disable`);
+    expect((await send(report)).statusCode).toBe(403);
+  });
+
+  it("rolls up wallet outcomes across a user's teams and excludes other teams", async () => {
+    const { owner, project } = await tenant();
+    const other = await tenant();
+    const team = (await owner.call("POST", "/v1/organizations", { name: "Second team" })).json();
+    const create = async (name: string) =>
+      (
+        await owner.call("POST", `/v1/organizations/${team.id}/projects`, {
+          name,
+          environment: "development",
+          networks: ["testnet"],
+        })
+      ).json();
+    const second = await create("Another app");
+    const empty = await create("No traffic");
+    await pool.query(
+      `insert into project_connection_counts (project_id, day, wallet, outcome, count)
+       values ($1, (now() at time zone 'UTC')::date, 'varial', 'connected', 2),
+        ($2, (now() at time zone 'UTC')::date, 'varial', 'connected', 3),
+        ($2, (now() at time zone 'UTC')::date - 8, 'varial', 'failed', 1),
+        ($3, (now() at time zone 'UTC')::date, 'varial', 'connected', 100)`,
+      [project.id, second.id, other.project.id],
+    );
+
+    const result = await owner.call("GET", "/v1/analytics");
+    expect(result.statusCode).toBe(200);
+    expect(result.headers["cache-control"]).toBe("no-store");
+    const week = result.json();
+    expect(week.counts).toMatchObject([{ wallet: "varial", outcome: "connected", count: 5 }]);
+    expect(week.projects).toHaveLength(3);
+    expect(week.projects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: project.id,
+          totals: { connected: 2, abandoned: 0, failed: 0 },
+        }),
+        expect.objectContaining({
+          id: second.id,
+          totals: { connected: 3, abandoned: 0, failed: 0 },
+        }),
+        expect.objectContaining({
+          id: empty.id,
+          totals: { connected: 0, abandoned: 0, failed: 0 },
+        }),
+      ]),
+    );
+    const month = (await owner.call("GET", "/v1/analytics?days=30")).json();
+    expect(month.counts).toHaveLength(2);
+    expect(
+      month.projects.find((entry: { id: string }) => entry.id === second.id).totals.failed,
+    ).toBe(1);
+    expect((await (await user()).call("GET", "/v1/analytics")).json()).toMatchObject({
+      projects: [],
+      counts: [],
+    });
+    expect((await app.inject({ method: "GET", url: "/v1/analytics" })).statusCode).toBe(401);
+  });
+
+  it.each([
+    ["Mozilla/5.0 (Windows NT 10.0)", undefined, "desktop"],
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile", undefined, "mobile"],
+    ["Mozilla/5.0 (iPad; CPU OS 17_0) Mobile", "?1", "tablet"],
+    ["Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) Mobile", "?1", "webview"],
+    ["", undefined, "unknown"],
+  ])("classifies the browser for %s", (agent, hint, device) => {
+    expect(deviceFromHeaders(agent, hint)).toBe(device);
+  });
+
+  it("keeps inferred sources aggregated and raw IPs available only to opted-in project admins", async () => {
+    const { owner, org, project } = await tenant();
+    const base = `/v1/projects/${project.id}`;
+    const origin = "http://localhost:5173";
+    await owner.call("POST", `${base}/domains`, { origin });
+    const send = (includeIpAddress?: boolean) =>
+      app.inject({
+        method: "POST",
+        url: `/v1/sdk/projects/${project.publicId}/connection-events`,
+        remoteAddress: "198.51.100.12",
+        headers: {
+          origin,
+          "user-agent": "Mozilla/5.0 (iPhone) Mobile",
+          "x-forwarded-for": "203.0.113.42",
+        },
+        payload: { wallet: "varial", outcome: "connected", includeIpAddress },
+      });
+    expect((await send()).statusCode).toBe(204);
+    expect((await send(true)).statusCode).toBe(204);
+    const overview = (await owner.call("GET", "/v1/analytics")).json();
+    expect(overview.sources).toEqual([{ device: "mobile", country: "NG", count: 2 }]);
+    expect(JSON.stringify(overview)).not.toContain("198.51.100.12");
+    const detailsPath = `${base}/analytics/ip-addresses`;
+    const details = await owner.call("GET", detailsPath);
+    expect(details.json().samples).toMatchObject([
+      { ip: "198.51.100.12", device: "mobile", country: "NG" },
+    ]);
+    expect(details.headers["cache-control"]).toBe("no-store");
+    const viewer = await user();
+    await pool.query(
+      "insert into memberships (organization_id, user_id, role) values ($1, $2, 'viewer')",
+      [org.id, viewer.id],
+    );
+    expect((await viewer.call("GET", detailsPath)).statusCode).toBe(403);
+    expect((await (await user()).call("GET", detailsPath)).statusCode).toBe(404);
+    await pool.query(
+      "update project_connection_ips set created_at = now() - interval '8 days' where project_id = $1",
+      [project.id],
+    );
+    expect((await owner.call("GET", detailsPath)).json().samples).toEqual([]);
+    await pruneConnectionDetails(pool);
+    expect(
+      (await pool.query("select 1 from project_connection_ips where project_id = $1", [project.id]))
+        .rowCount,
+    ).toBe(0);
+  });
+
+  it("accepts structured SDK and dashboard reports and keeps them within the project", async () => {
+    const { owner, project } = await tenant();
+    const origin = "http://localhost:5173";
+    const base = `/v1/projects/${project.id}`;
+    const dashboard = `${base}/logs`;
+    await owner.call("POST", `${base}/domains`, { origin });
+    const url = `/v1/sdk/projects/${project.publicId}/logs`;
+    const entry = {
+      at: new Date().toISOString(),
+      wallet: "varial",
+      level: "warn",
+      code: "USER_CANCELED",
+    };
+    const send = (from: string, entries = [entry]) =>
+      app.inject({
+        method: "POST",
+        url,
+        headers: { origin: from },
+        payload: { entries },
+      });
+    expect((await send("https://unverified.example")).statusCode).toBe(403);
+    const entryWithMessage = { ...entry, message: "raw wallet output" };
+    expect((await send(origin, [entryWithMessage])).statusCode).toBe(400);
+    expect((await send(origin)).statusCode).toBe(201);
+    expect((await owner.call("POST", dashboard, { entries: [entry] })).statusCode).toBe(201);
+    expect((await owner.call("GET", dashboard)).json().reports).toMatchObject([
+      { source: "dashboard", origin: null, entries: [entry] },
+      { source: "sdk", origin, entries: [entry] },
+    ]);
+    expect((await (await user()).call("GET", dashboard)).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url })).statusCode).toBe(404);
   });
 
   it("limits sign-in attempts, without counting reads of the session", async () => {

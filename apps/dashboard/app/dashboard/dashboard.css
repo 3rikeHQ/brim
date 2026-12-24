@@ -85,6 +85,25 @@
   color: var(--accent-ink);
 }
 
+@media (max-width: 440px) {
+  .top:has(.me) {
+    gap: 8px;
+  }
+  .top-links:has(.me) a:not(.me) {
+    padding-inline: 6px;
+  }
+  .top-links .me {
+    margin-left: 2px;
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 360px) {
+  .top:has(.me) .wordmark span {
+    display: none;
+  }
+}
+
 .account {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
@@ -132,6 +151,155 @@
   padding: 13px 18px;
   border-radius: var(--r-card);
   background: var(--raised);
+}
+
+.analytics-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+.analytics-metrics > div {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--panel);
+}
+.analytics-metrics dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.analytics-metrics dd {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.analytics-breakdown {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 850px) {
+  .analytics-breakdown {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+}
+.analytics-panel {
+  min-width: 0;
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+.analytics-panel details {
+  min-width: 0;
+}
+.analytics-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 10px;
+}
+.analytics-scale {
+  display: grid;
+  grid-template-rows: repeat(4, 1fr) 0;
+  align-items: start;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.analytics-scale span {
+  transform: translateY(-50%);
+}
+.analytics-dates {
+  grid-column: 2;
+}
+.analytics-chart {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(2px, 0.9vw, 10px);
+  height: 176px;
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 calc(25% - 1px),
+    var(--line) calc(25% - 1px) 25%
+  );
+}
+.analytics-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.analytics-chart [data-outcome="connected"],
+.analytics-swatch[data-outcome="connected"] {
+  background: var(--accent);
+}
+.analytics-chart [data-outcome="abandoned"],
+.analytics-swatch[data-outcome="abandoned"] {
+  background: var(--muted);
+}
+.analytics-chart [data-outcome="failed"],
+.analytics-swatch[data-outcome="failed"] {
+  background: var(--refuse);
+}
+.analytics-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.analytics-wallet-track {
+  height: 5px;
+  border-radius: 6px;
+  background: var(--line);
+}
+.analytics-wallet-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.analytics-world {
+  position: relative;
+  padding: 0;
+  border-radius: var(--r-card);
+  background: var(--bg);
+}
+.analytics-world img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.analytics-pin {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  cursor: pointer;
+}
+.analytics-pin[aria-pressed="true"],
+.analytics-pin:hover,
+.analytics-pin:focus-visible {
+  z-index: 1;
+  background: var(--accent);
+}
+.analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.analytics-table :is(th, td) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.analytics-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.analytics-table thead {
+  color: var(--muted);
 }
 
 /* Set up: the cup stays beside you while you work down the steps. */
