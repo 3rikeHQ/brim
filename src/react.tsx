@@ -2,19 +2,19 @@ import {
   ConnectButton,
   ConnectPanel,
   ConnectProvider,
-  use3rikeConnect,
+  useBrim,
   useConnectFlow,
   useConnections,
   useTransportStatus,
   type Appearance,
-} from "@3rike-connect/react";
-import type { ConnectOptions } from "@3rike-connect/sdk";
-import { STELLAR_PUBNET, STELLAR_TESTNET } from "@3rike-connect/stellar";
+} from "@brim/react";
+import type { ConnectOptions } from "@brim/sdk";
+import { STELLAR_PUBNET, STELLAR_TESTNET } from "@brim/stellar";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { apiUrl, metadata } from "./api.js";
 
-const projectId: string = import.meta.env.VITE_3RIKE_PROJECT_ID ?? "";
+const projectId: string = import.meta.env.VITE_BRIM_PROJECT_ID ?? "";
 const options: ConnectOptions = {
   projectId,
   apiUrl,
@@ -56,7 +56,7 @@ function OwnInterface() {
 }
 
 function Connected() {
-  const { client } = use3rikeConnect();
+  const { client } = useBrim();
   const connections = useConnections();
   if (!connections.length) return <p>Nothing connected yet.</p>;
   return (
@@ -72,7 +72,7 @@ function Connected() {
 }
 
 function Status() {
-  const { status, error } = use3rikeConnect();
+  const { status, error } = useBrim();
   const transport = useTransportStatus();
   return (
     <p>
@@ -92,8 +92,8 @@ function Demo() {
     themeMode: theme,
     themeVariables: {
       // Unset until picked, so light and dark each keep their own default.
-      "--rike-accent": accent,
-      "--rike-border-radius-master": `${radius}px`,
+      "--brim-accent": accent,
+      "--brim-border-radius-master": `${radius}px`,
     },
     title: title || undefined,
     // Each wallet's own site icon, loaded from that site. The SDK bundles none.
@@ -114,7 +114,7 @@ function Demo() {
   return (
     <ConnectProvider options={options} appearance={appearance}>
       <main>
-        <h1>3rike Connect UI</h1>
+        <h1>Brim UI</h1>
         <Status />
         <p>
           Network:{" "}
@@ -144,7 +144,7 @@ function Demo() {
             Colour{" "}
             <input
               type="color"
-              value={accent ?? "#01c259"}
+              value={accent ?? "#ffc83a"}
               onChange={(e) => setAccent(e.target.value)}
             />
           </label>
@@ -191,6 +191,6 @@ function Demo() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {projectId ? <Demo /> : <p>Set VITE_3RIKE_PROJECT_ID to run this demo.</p>}
+    {projectId ? <Demo /> : <p>Set VITE_BRIM_PROJECT_ID to run this demo.</p>}
   </StrictMode>,
 );

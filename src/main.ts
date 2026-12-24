@@ -1,16 +1,16 @@
-import { createVarialConnector } from "@3rike-connect/connector-injected";
-import { createWalletConnectConnector } from "@3rike-connect/connector-walletconnect";
-import { createClient, parseAccountId, ConnectError, type ChainId } from "@3rike-connect/core";
-import { buildPairingLink, detectMobilePlatform, wallets } from "@3rike-connect/registry";
-import { create3rikeConnect, ProjectConfigError } from "@3rike-connect/sdk";
-import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@3rike-connect/stellar";
+import { createVarialConnector } from "@brim/connector-injected";
+import { createWalletConnectConnector } from "@brim/connector-walletconnect";
+import { createClient, parseAccountId, ConnectError, type ChainId } from "@brim/core";
+import { buildPairingLink, detectMobilePlatform, wallets } from "@brim/registry";
+import { createBrim, ProjectConfigError } from "@brim/sdk";
+import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@brim/stellar";
 import { Asset, Networks, Operation, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
 import QRCode from "qrcode";
 import { apiUrl, metadata } from "./api.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const walletConnectProjectId: string = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? "";
-const platformProjectId: string = import.meta.env.VITE_3RIKE_PROJECT_ID ?? "";
+const platformProjectId: string = import.meta.env.VITE_BRIM_PROJECT_ID ?? "";
 const rpcUrl: string = import.meta.env.VITE_RPC_URL || "https://soroban-testnet.stellar.org";
 const platform = detectMobilePlatform(navigator.userAgent, navigator.maxTouchPoints);
 const chains: ChainId[] = [STELLAR_TESTNET, STELLAR_PUBNET];
@@ -31,7 +31,7 @@ const local = () => {
               projectId: walletConnectProjectId,
               adapters,
               metadata: {
-                name: "3rike Connect playground",
+                name: "Brim playground",
                 description: "Connectivity test",
                 url: location.origin,
                 icons: [],
@@ -60,7 +60,7 @@ let transportStatus: (() => unknown) | null = null;
 const managed = async () => {
   try {
     const { client, config, getTransportStatus, subscribeTransportStatus, runDiagnostics } =
-      await create3rikeConnect({
+      await createBrim({
         projectId: platformProjectId,
         chains: [STELLAR_TESTNET],
         apiUrl,

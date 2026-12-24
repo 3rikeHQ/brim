@@ -185,25 +185,25 @@ importers:
 
   .:
     dependencies:
-      '@3rike-connect/connector-injected':
+      '@brim/connector-injected':
         specifier: link:../3rike-connect-sdk/packages/connector-injected
         version: link:../3rike-connect-sdk/packages/connector-injected
-      '@3rike-connect/connector-walletconnect':
+      '@brim/connector-walletconnect':
         specifier: link:../3rike-connect-sdk/packages/connector-walletconnect
         version: link:../3rike-connect-sdk/packages/connector-walletconnect
-      '@3rike-connect/core':
+      '@brim/core':
         specifier: link:../3rike-connect-sdk/packages/core
         version: link:../3rike-connect-sdk/packages/core
-      '@3rike-connect/react':
+      '@brim/react':
         specifier: link:../3rike-connect-sdk/packages/react
         version: link:../3rike-connect-sdk/packages/react
-      '@3rike-connect/registry':
+      '@brim/registry':
         specifier: link:../3rike-connect-sdk/packages/registry
         version: link:../3rike-connect-sdk/packages/registry
-      '@3rike-connect/sdk':
+      '@brim/sdk':
         specifier: link:../3rike-connect-sdk/packages/sdk
         version: link:../3rike-connect-sdk/packages/sdk
-      '@3rike-connect/stellar':
+      '@brim/stellar':
         specifier: link:../3rike-connect-sdk/packages/stellar
         version: link:../3rike-connect-sdk/packages/stellar
       '@stellar/stellar-sdk':
