@@ -1,4 +1,4 @@
-import type { ProjectNetwork } from "@3rike-connect/contracts";
+import type { ProjectNetwork } from "@brim/contracts";
 
 export function Networks({
   value,

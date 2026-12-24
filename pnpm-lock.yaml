@@ -206,7 +206,7 @@ importers:
 
   apps/api:
     dependencies:
-      '@3rike-connect/contracts':
+      '@brim/contracts':
         specifier: link:../../../3rike-connect-sdk/packages/contracts
         version: link:../../../3rike-connect-sdk/packages/contracts
       '@fastify/rate-limit':
@@ -228,7 +228,7 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@3rike-connect/sdk':
+      '@brim/sdk':
         specifier: link:../../../3rike-connect-sdk/packages/sdk
         version: link:../../../3rike-connect-sdk/packages/sdk
       '@types/node':
@@ -243,7 +243,7 @@ importers:
 
   apps/dashboard:
     dependencies:
-      '@3rike-connect/contracts':
+      '@brim/contracts':
         specifier: link:../../../3rike-connect-sdk/packages/contracts
         version: link:../../../3rike-connect-sdk/packages/contracts
       lenis:

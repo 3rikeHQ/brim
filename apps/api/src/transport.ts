@@ -1,4 +1,4 @@
-import type { TransportConfig } from "@3rike-connect/contracts";
+import type { TransportConfig } from "@brim/contracts";
 import type pg from "pg";
 
 export async function readTransportConfig(

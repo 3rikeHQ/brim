@@ -1,6 +1,6 @@
 "use client";
 
-import type { DiagnosticRecord, TransportConfig } from "@3rike-connect/contracts";
+import type { DiagnosticRecord, TransportConfig } from "@brim/contracts";
 import { useCallback, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../../api";
 import {

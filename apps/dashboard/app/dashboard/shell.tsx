@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProjectEnvironment, Role } from "@3rike-connect/contracts";
+import type { ProjectEnvironment, Role } from "@brim/contracts";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {

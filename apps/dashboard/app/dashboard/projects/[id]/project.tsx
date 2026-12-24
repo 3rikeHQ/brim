@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProjectEnvironment, ProjectNetwork, Role } from "@3rike-connect/contracts";
+import type { ProjectEnvironment, ProjectNetwork, Role } from "@brim/contracts";
 import { createContext, useContext } from "react";
 
 export type Domain = { id: string; origin: string; status: "pending" | "verified" };

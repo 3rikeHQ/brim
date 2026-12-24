@@ -1,7 +1,6 @@
 export const BRAND = "Brim";
 
-/* What the code samples show. The SDK repository still uses its old names, so these are the
-   planned ones: change them here if the SDK settles on something else. */
+/* What the code samples show. They must match what the SDK repository exports. */
 export const REACT_PACKAGE = "@brim/react";
 export const SDK_PACKAGE = "@brim/sdk";
 export const CREATE_CLIENT = "createBrim";

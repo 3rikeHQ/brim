@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@fastify/rate-limit": "11.3.1",
-    "@3rike-connect/contracts": "link:../../../3rike-connect-sdk/packages/contracts",
+    "@brim/contracts": "link:../../../3rike-connect-sdk/packages/contracts",
     "better-auth": "1.7.31",
     "fastify": "5.12.10",
     "ioredis": "6.2.0",
@@ -20,6 +20,6 @@
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "tsx": "4.23.16",
-    "@3rike-connect/sdk": "link:../../../3rike-connect-sdk/packages/sdk"
+    "@brim/sdk": "link:../../../3rike-connect-sdk/packages/sdk"
   }
 }

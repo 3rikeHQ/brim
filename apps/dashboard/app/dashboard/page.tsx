@@ -1,11 +1,6 @@
 "use client";
 
-import type {
-  DiagnosticRecord,
-  ProjectEnvironment,
-  ProjectNetwork,
-  Role,
-} from "@3rike-connect/contracts";
+import type { DiagnosticRecord, ProjectEnvironment, ProjectNetwork, Role } from "@brim/contracts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";

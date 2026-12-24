@@ -1,6 +1,6 @@
 import { resolveTxt as dnsResolveTxt } from "node:dns/promises";
 import rateLimit from "@fastify/rate-limit";
-import type { ApiErrorBody, ApiErrorCode } from "@3rike-connect/contracts";
+import type { ApiErrorBody, ApiErrorCode } from "@brim/contracts";
 import Fastify, { type FastifyError } from "fastify";
 import type { Redis } from "ioredis";
 import type pg from "pg";
@@ -27,7 +27,7 @@ export async function buildApp(options: AppOptions) {
   await app.register(rateLimit, {
     global: false,
     redis: options.redis,
-    nameSpace: options.rateLimitNamespace ?? "3rike-rate:",
+    nameSpace: options.rateLimitNamespace ?? "brim-rate:",
   });
 
   app.setErrorHandler((error: FastifyError | ApiError, request, reply) => {

@@ -1,4 +1,4 @@
-import type { DiagnosticRecord } from "@3rike-connect/contracts";
+import type { DiagnosticRecord } from "@brim/contracts";
 
 /** What it takes to be ready. The project list and the Set up page count the same way. */
 export const stepsOf = (hasSite: boolean, lastTest?: DiagnosticRecord["outcome"] | null) => [

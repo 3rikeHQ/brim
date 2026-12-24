@@ -4,9 +4,8 @@ Wallet connection and signing for Stellar apps. This is the main repository: the
 with the landing page, docs and developer dashboard. The [SDK](../3rike-connect-sdk) lives in its
 own repository beside this one.
 
-Brim was called 3rike Connect. The repositories, the `@3rike-connect/*` packages and the SDK's
-exported names still use the old name. The site's code samples show the planned names, which are
-set in `apps/dashboard/app/brand.ts`.
+Brim was called 3rike Connect. The repositories and the local database still use the old name. The
+names in the site's code samples are set in `apps/dashboard/app/brand.ts`.
 
 ## Run
 
@@ -23,7 +22,7 @@ pnpm check                             # lint, typecheck, tests, build (needs se
 ```
 
 In the dashboard, create a development project and add the origin `http://localhost:5173`. Put
-the project ID in the demo repository's `.env.local` as `VITE_3RIKE_PROJECT_ID`.
+the project ID in the demo repository's `.env.local` as `VITE_BRIM_PROJECT_ID`.
 
 ## Layout
 
