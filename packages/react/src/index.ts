@@ -12,7 +12,7 @@ export {
 export { ConnectPanel, type ConnectPanelProps } from "./panel.js";
 export {
   ConnectProvider,
-  use3rikeConnect,
+  useBrim,
   useActiveAccount,
   useConnectModal,
   useConnections,

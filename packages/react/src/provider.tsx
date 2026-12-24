@@ -1,9 +1,5 @@
-import { parseAccountId, type ChainId } from "@3rike-connect/core";
-import {
-  create3rikeConnect,
-  type ConnectOptions,
-  type WalletConnectStatus,
-} from "@3rike-connect/sdk";
+import { parseAccountId, type ChainId } from "@brim/core";
+import { createBrim, type ConnectOptions, type WalletConnectStatus } from "@brim/sdk";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Appearance } from "./appearance.js";
 import {
@@ -46,7 +42,7 @@ export function ConnectProvider({
   useEffect(() => {
     let live = true;
     if (created.current?.key !== key) {
-      created.current = { key, sdk: create3rikeConnect(options) };
+      created.current = { key, sdk: createBrim(options) };
     }
     setLoaded({ sdk: null, error: null });
     created.current.sdk.then(
@@ -85,7 +81,7 @@ export function ConnectProvider({
   );
 }
 
-export function use3rikeConnect() {
+export function useBrim() {
   const { sdk, error } = useContextValue();
   const state = useClientState(sdk);
   return {

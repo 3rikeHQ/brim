@@ -1,6 +1,6 @@
 import type { AlbedoIntent } from "@albedo-link/intent";
-import type { ChainId } from "@3rike-connect/core";
-import { STELLAR_PUBNET, STELLAR_TESTNET } from "@3rike-connect/stellar";
+import type { ChainId } from "@brim/core";
+import { STELLAR_PUBNET, STELLAR_TESTNET } from "@brim/stellar";
 import { createDirectConnector, type DirectWallet } from "./direct.js";
 
 const BOTH: ChainId[] = [STELLAR_PUBNET, STELLAR_TESTNET];

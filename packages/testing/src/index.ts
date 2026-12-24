@@ -1,6 +1,6 @@
-import type { SignClientLike } from "@3rike-connect/connector-walletconnect";
-import { namespaceOf, ConnectError, type ChainAdapter, type ChainId } from "@3rike-connect/core";
-import { passphraseFor, STELLAR_TESTNET } from "@3rike-connect/stellar";
+import type { SignClientLike } from "@brim/connector-walletconnect";
+import { namespaceOf, ConnectError, type ChainAdapter, type ChainId } from "@brim/core";
+import { passphraseFor, STELLAR_TESTNET } from "@brim/stellar";
 import { Account, Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 
 export function testPayment(source: string, chainId: ChainId = STELLAR_TESTNET, amount = "1") {

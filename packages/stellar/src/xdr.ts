@@ -1,4 +1,4 @@
-import { ConnectError } from "@3rike-connect/core";
+import { ConnectError } from "@brim/core";
 import { FeeBumpTransaction, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 
 export function parseTransaction(xdr: string, passphrase: string) {

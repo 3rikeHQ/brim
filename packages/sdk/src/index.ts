@@ -1,24 +1,24 @@
-import { createDirectConnectors, createVarialConnector } from "@3rike-connect/connector-injected";
+import { createDirectConnectors, createVarialConnector } from "@brim/connector-injected";
 import {
   createWalletConnectConnector,
   type WalletConnectOptions,
-} from "@3rike-connect/connector-walletconnect";
+} from "@brim/connector-walletconnect";
 import type {
   ApiErrorBody,
   ApiErrorCode,
   DiagnosticReport,
   ProjectNetwork,
   SdkConfig,
-} from "@3rike-connect/contracts";
+} from "@brim/contracts";
 import {
   createClient,
   ConnectError,
   type ChainId,
   type ClientOptions,
   type Connector,
-} from "@3rike-connect/core";
-import { wallets } from "@3rike-connect/registry";
-import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@3rike-connect/stellar";
+} from "@brim/core";
+import { wallets } from "@brim/registry";
+import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@brim/stellar";
 import { resolveWalletConnect, type WalletConnectStatus } from "./transport.js";
 
 export {
@@ -72,7 +72,7 @@ export async function fetchProjectConfig(options: ConnectOptions): Promise<SdkCo
   try {
     response = await (options.fetch ?? fetch)(url, { credentials: "omit", cache: "no-store" });
   } catch (cause) {
-    throw new ProjectConfigError("UNREACHABLE", "Could not reach 3rike Connect", { cause });
+    throw new ProjectConfigError("UNREACHABLE", "Could not reach Brim", { cause });
   }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
@@ -83,7 +83,7 @@ export async function fetchProjectConfig(options: ConnectOptions): Promise<SdkCo
 }
 
 /** Loads the project's policy and returns a client limited to what it allows. */
-export async function create3rikeConnect(options: ConnectOptions) {
+export async function createBrim(options: ConnectOptions) {
   const config = await fetchProjectConfig(options);
   const allowed = config.networks.map((network) => CHAIN_OF[network]);
   const unsupported = options.chains.find((chain) => !allowed.includes(chain));

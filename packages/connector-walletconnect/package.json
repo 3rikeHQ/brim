@@ -1,5 +1,5 @@
 {
-  "name": "@3rike-connect/connector-walletconnect",
+  "name": "@brim/connector-walletconnect",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -18,7 +18,7 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@3rike-connect/core": "workspace:*",
+    "@brim/core": "workspace:*",
     "@walletconnect/sign-client": "2.26.2",
     "@walletconnect/types": "2.26.2"
   }

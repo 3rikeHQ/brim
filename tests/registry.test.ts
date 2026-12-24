@@ -1,10 +1,5 @@
-import { parseAccountId } from "@3rike-connect/core";
-import {
-  buildPairingLink,
-  detectMobilePlatform,
-  validateWallets,
-  wallets,
-} from "@3rike-connect/registry";
+import { parseAccountId } from "@brim/core";
+import { buildPairingLink, detectMobilePlatform, validateWallets, wallets } from "@brim/registry";
 import { Keypair } from "@stellar/stellar-sdk";
 import { expect, it } from "vitest";
 

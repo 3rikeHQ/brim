@@ -8,7 +8,7 @@ import {
   type Connector,
   type ConnectorEvent,
   type ConnectorSession,
-} from "@3rike-connect/core";
+} from "@brim/core";
 import type { SessionTypes, SignClientTypes } from "@walletconnect/types";
 import { classifyRelayError, mapRequestError } from "./errors.js";
 import { buildProposal, readScopes } from "./namespaces.js";
@@ -55,7 +55,7 @@ export type WalletConnectOptions = {
 };
 
 export function createWalletConnectConnector(options: WalletConnectOptions): Connector {
-  const storageKey = `3rike-connect:walletconnect:${options.projectId}`;
+  const storageKey = `brim:walletconnect:${options.projectId}`;
   const listeners = new Set<(event: ConnectorEvent) => void>();
   const emit = (event: ConnectorEvent) => listeners.forEach((listener) => listener(event));
   let clientPromise: Promise<SignClientLike> | null = null;

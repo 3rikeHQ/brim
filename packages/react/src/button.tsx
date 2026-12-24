@@ -1,4 +1,4 @@
-import type { ChainId } from "@3rike-connect/core";
+import type { ChainId } from "@brim/core";
 import { classFor, themeStyle } from "./appearance.js";
 import { useContextValue } from "./context.js";
 import { useActiveAccount } from "./provider.js";
@@ -20,11 +20,11 @@ export function ConnectButton({
   useStyles(appearance.unstyled);
 
   return (
-    <div className="rike-account" style={themeStyle(appearance)}>
+    <div className="brim-account" style={themeStyle(appearance)}>
       <button
         type="button"
         className={[
-          classFor(appearance, "button", account ? "rike-button rike-connected" : "rike-button"),
+          classFor(appearance, "button", account ? "brim-button brim-connected" : "brim-button"),
           className,
         ]
           .filter(Boolean)

@@ -1,4 +1,4 @@
-import { ConnectError, type ErrorCode } from "@3rike-connect/core";
+import { ConnectError, type ErrorCode } from "@brim/core";
 
 /**
  * The relay refuses by closing its socket. Only these signals are recognised; anything

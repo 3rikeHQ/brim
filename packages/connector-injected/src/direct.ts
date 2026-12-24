@@ -5,8 +5,8 @@ import {
   type Connector,
   type ConnectorEvent,
   type ConnectorSession,
-} from "@3rike-connect/core";
-import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET } from "@3rike-connect/stellar";
+} from "@brim/core";
+import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET } from "@brim/stellar";
 
 /** A wallet reached without the relay: a browser extension or its own web popup. */
 export type DirectWallet = {
@@ -35,7 +35,7 @@ export function createDirectConnector(
   const storage = () => options.storage ?? globalThis.localStorage;
   const connectionId = `${wallet.walletId}-direct`;
   // Only the public address is kept. Every signature is checked against it.
-  const key = `3rike-connect:${wallet.walletId}`;
+  const key = `brim:${wallet.walletId}`;
 
   const session = (address: string, chainId: ChainId): ConnectorSession => ({
     connectionId,

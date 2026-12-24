@@ -1,5 +1,5 @@
-import { ConnectError, type ChainId, type ConnectClient } from "@3rike-connect/core";
-import { buildPairingLink, detectMobilePlatform, wallets } from "@3rike-connect/registry";
+import { ConnectError, type ChainId, type ConnectClient } from "@brim/core";
+import { buildPairingLink, detectMobilePlatform, wallets } from "@brim/registry";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isListed } from "./appearance.js";
 import { useContextValue } from "./context.js";
@@ -81,7 +81,7 @@ function explain({ code }: ConnectError): string {
   return "Could not connect to the wallet.";
 }
 
-const RECENT = "rike:last-wallet";
+const RECENT = "brim:last-wallet";
 
 /** Storage can be blocked or missing. Forgetting the last wallet is harmless. */
 function recentWallet(value?: string): string | null {
@@ -176,7 +176,7 @@ export function useConnectFlow(
   }, []);
 
   const { onConnected } = options;
-  const qrColor = appearance.themeVariables?.["--rike-qr-color"];
+  const qrColor = appearance.themeVariables?.["--brim-qr-color"];
   const select = useCallback(
     (walletId: string) => {
       if (!client) return;

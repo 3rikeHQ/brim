@@ -5,8 +5,8 @@ import {
   type Connector,
   type ConnectorEvent,
   type ConnectorSession,
-} from "@3rike-connect/core";
-import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET } from "@3rike-connect/stellar";
+} from "@brim/core";
+import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET } from "@brim/stellar";
 
 type ApiError = { code: number; message: string };
 
@@ -33,7 +33,7 @@ type Storage = {
 export type VarialOptions = { loadApi?: () => Promise<VarialApi>; storage?: Storage };
 
 const CONNECTION_ID = "varial-extension";
-const STORAGE_KEY = "3rike-connect:varial";
+const STORAGE_KEY = "brim:varial";
 const DETECT_TIMEOUT_MS = 700;
 
 export function createVarialConnector(options: VarialOptions = {}): Connector {

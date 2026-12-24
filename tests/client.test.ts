@@ -3,29 +3,18 @@ import {
   createVarialConnector,
   type DirectWallet,
   type VarialApi,
-} from "@3rike-connect/connector-injected";
-import { createWalletConnectConnector } from "@3rike-connect/connector-walletconnect";
+} from "@brim/connector-injected";
+import { createWalletConnectConnector } from "@brim/connector-walletconnect";
 import {
   createClient,
   type ChainId,
   type ClientOptions,
   type SigningTarget,
   type WalletDescriptor,
-} from "@3rike-connect/core";
-import { wallets } from "@3rike-connect/registry";
-import {
-  passphraseFor,
-  STELLAR_PUBNET,
-  STELLAR_TESTNET,
-  stellarAdapter,
-} from "@3rike-connect/stellar";
-import {
-  fakeSignClient,
-  memoryStorage,
-  mockAdapter,
-  signXdr,
-  testPayment,
-} from "@3rike-connect/testing";
+} from "@brim/core";
+import { wallets } from "@brim/registry";
+import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@brim/stellar";
+import { fakeSignClient, memoryStorage, mockAdapter, signXdr, testPayment } from "@brim/testing";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 

@@ -12,7 +12,7 @@ const ICONS = {
 
 export function Icon({ name }: { name: keyof typeof ICONS }) {
   return (
-    <svg className="rike-svg" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="brim-svg" viewBox="0 0 24 24" aria-hidden="true">
       <path d={ICONS[name]} />
     </svg>
   );
@@ -21,9 +21,9 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
 /** Your image when given; otherwise a scan mark for WalletConnect, or the initial. */
 export function WalletImage({ id, name, url }: { id: string; name: string; url?: string | null }) {
   return url ? (
-    <img className="rike-image" src={url} alt="" />
+    <img className="brim-image" src={url} alt="" />
   ) : (
-    <span className="rike-image rike-monogram" aria-hidden="true">
+    <span className="brim-image brim-monogram" aria-hidden="true">
       {id === "walletconnect" ? <Icon name="scan" /> : name.charAt(0)}
     </span>
   );
@@ -36,7 +36,7 @@ export function Avatar({ address }: { address: string }) {
   const hue = seed / 10;
   return (
     <span
-      className="rike-avatar"
+      className="brim-avatar"
       aria-hidden="true"
       style={{
         background: `conic-gradient(from ${hue}deg, hsl(${hue} 80% 62%), hsl(${hue + 70} 75% 52%), hsl(${hue + 160} 70% 60%), hsl(${hue} 80% 62%))`,

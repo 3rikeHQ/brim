@@ -1,5 +1,5 @@
 {
-  "name": "@3rike-connect/stellar",
+  "name": "@brim/stellar",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     }
   },
   "dependencies": {
-    "@3rike-connect/core": "workspace:*",
+    "@brim/core": "workspace:*",
     "@stellar/stellar-sdk": "17.5.0"
   }
 }

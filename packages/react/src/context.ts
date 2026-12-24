@@ -1,9 +1,9 @@
-import type { ChainId, ClientState } from "@3rike-connect/core";
-import type { create3rikeConnect } from "@3rike-connect/sdk";
+import type { ChainId, ClientState } from "@brim/core";
+import type { createBrim } from "@brim/sdk";
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import type { Appearance } from "./appearance.js";
 
-export type Sdk = Awaited<ReturnType<typeof create3rikeConnect>>;
+export type Sdk = Awaited<ReturnType<typeof createBrim>>;
 
 export type Context = {
   sdk: Sdk | null;

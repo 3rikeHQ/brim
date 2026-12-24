@@ -1,4 +1,4 @@
-import type { ChainId } from "@3rike-connect/core";
+import type { ChainId } from "@brim/core";
 import { useEffect, useState } from "react";
 
 const HORIZON: Record<string, string> = {

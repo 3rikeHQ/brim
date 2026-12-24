@@ -16,24 +16,24 @@ export type Part =
 
 export type ThemeVariables = {
   /** The header block and highlights. */
-  "--rike-accent"?: string;
+  "--brim-accent"?: string;
   /** Text on top of the accent colour. Black or white is chosen when unset. */
-  "--rike-accent-text"?: string;
+  "--brim-accent-text"?: string;
   /** The network chip. */
-  "--rike-highlight"?: string;
-  "--rike-background"?: string;
-  "--rike-text"?: string;
+  "--brim-highlight"?: string;
+  "--brim-background"?: string;
+  "--brim-text"?: string;
   /** A colour blended into the background and surfaces. */
-  "--rike-color-mix"?: string;
+  "--brim-color-mix"?: string;
   /** How much of it, 0 to 40 (percent). */
-  "--rike-color-mix-strength"?: number;
-  "--rike-font-family"?: string;
+  "--brim-color-mix-strength"?: number;
+  "--brim-font-family"?: string;
   /** Every text size scales from this. 16px by default. */
-  "--rike-font-size-master"?: string;
+  "--brim-font-size-master"?: string;
   /** Every corner scales from this. 4px by default; "0px" squares everything. */
-  "--rike-border-radius-master"?: string;
+  "--brim-border-radius-master"?: string;
   /** A hex colour. It must stay dark: the code is always drawn on white. */
-  "--rike-qr-color"?: string;
+  "--brim-qr-color"?: string;
 };
 
 export type Appearance = {
@@ -61,7 +61,7 @@ export type Appearance = {
   termsConditionsUrl?: string;
   privacyPolicyUrl?: string;
   classNames?: Partial<Record<Part, string>>;
-  /** Leaves out the built-in CSS. The `rike-*` class names remain. */
+  /** Leaves out the built-in CSS. The `brim-*` class names remain. */
   unstyled?: boolean;
 };
 
@@ -78,7 +78,7 @@ export function themeStyle(appearance: Appearance): CSSProperties {
   if (themeMode !== "auto") style.colorScheme = themeMode;
   for (const [name, value] of Object.entries(themeVariables)) {
     if (value === undefined) continue;
-    style[name] = name === "--rike-color-mix-strength" ? `${value}%` : String(value);
+    style[name] = name === "--brim-color-mix-strength" ? `${value}%` : String(value);
   }
   return style as CSSProperties;
 }

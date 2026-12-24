@@ -1,5 +1,5 @@
 {
-  "name": "@3rike-connect/sdk",
+  "name": "@brim/sdk",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,11 +11,11 @@
     }
   },
   "dependencies": {
-    "@3rike-connect/connector-injected": "workspace:*",
-    "@3rike-connect/contracts": "workspace:*",
-    "@3rike-connect/core": "workspace:*",
-    "@3rike-connect/registry": "workspace:*",
-    "@3rike-connect/stellar": "workspace:*",
-    "@3rike-connect/connector-walletconnect": "workspace:*"
+    "@brim/connector-injected": "workspace:*",
+    "@brim/contracts": "workspace:*",
+    "@brim/core": "workspace:*",
+    "@brim/registry": "workspace:*",
+    "@brim/stellar": "workspace:*",
+    "@brim/connector-walletconnect": "workspace:*"
   }
 }

@@ -1,5 +1,5 @@
-import type { ChainId } from "@3rike-connect/core";
-import { wallets as registry } from "@3rike-connect/registry";
+import type { ChainId } from "@brim/core";
+import { wallets as registry } from "@brim/registry";
 import { useId, useState, type ReactNode } from "react";
 import { classFor, isListed, themeStyle, type Appearance, type Part } from "./appearance.js";
 import { useContextValue } from "./context.js";
@@ -60,17 +60,17 @@ export function ConnectPanel(props: ConnectPanelProps) {
   const link = (w: { id: string; name: string; homePage: string; iconUrl: string | null }) => (
     <li key={w.id}>
       <a
-        className={css("wallet", "rike-wallet")}
+        className={css("wallet", "brim-wallet")}
         href={w.homePage}
         target="_blank"
         rel="noreferrer"
       >
         <WalletImage id={w.id} name={w.name} url={w.iconUrl} />
-        <span className="rike-label">
-          <span className="rike-name">{w.name}</span>
+        <span className="brim-label">
+          <span className="brim-name">{w.name}</span>
           <small>Get it from its website</small>
         </span>
-        <span className="rike-end">
+        <span className="brim-end">
           <Icon name="out" />
         </span>
       </a>
@@ -90,11 +90,11 @@ export function ConnectPanel(props: ConnectPanelProps) {
           : (appearance.title ?? appName);
 
   return (
-    <div className={css("panel", "rike-panel")} style={themeStyle(appearance)}>
+    <div className={css("panel", "brim-panel")} style={themeStyle(appearance)}>
       <Head
         titleId={props.titleId ?? ownId}
-        titleClass={css("title", "rike-title")}
-        headerClass={css("header", "rike-header")}
+        titleClass={css("title", "brim-title")}
+        headerClass={css("header", "brim-header")}
         title={title}
         eyebrow={listing && !appearance.title ? "You’re connecting to" : undefined}
         network={flow.network}
@@ -111,13 +111,13 @@ export function ConnectPanel(props: ConnectPanelProps) {
             {image}
           </Journey>
         ) : (
-          appearance.logoUrl && <img className="rike-brand" src={appearance.logoUrl} alt="" />
+          appearance.logoUrl && <img className="brim-brand" src={appearance.logoUrl} alt="" />
         )}
       </Head>
 
-      <div className="rike-content">
+      <div className="brim-content">
         {browsing && (
-          <ul className={css("walletList", "rike-list")}>
+          <ul className={css("walletList", "brim-list")}>
             {registry
               .filter((w) => w.id !== "walletconnect" && isListed(appearance, w.id))
               .map((w) => link({ ...w, iconUrl: appearance.walletImages?.[w.id] ?? null }))}
@@ -125,23 +125,23 @@ export function ConnectPanel(props: ConnectPanelProps) {
         )}
 
         {listing && (
-          <ul className={css("walletList", "rike-list rike-route")}>
+          <ul className={css("walletList", "brim-list brim-route")}>
             {flow.wallets === null && <li role="status">Looking for wallets…</li>}
             {ready?.map((w) => (
               <li key={w.id}>
                 <button
                   type="button"
-                  className={css("wallet", w.tag ? "rike-wallet rike-near" : "rike-wallet")}
+                  className={css("wallet", w.tag ? "brim-wallet brim-near" : "brim-wallet")}
                   disabled={!w.available}
                   onClick={() => flow.select(w.id)}
                 >
                   <WalletImage id={w.id} name={w.name} url={w.iconUrl} />
-                  <span className="rike-label">
-                    <span className="rike-name">{w.name}</span>
+                  <span className="brim-label">
+                    <span className="brim-name">{w.name}</span>
                     <small>{w.note ?? VIA[w.via]}</small>
                   </span>
-                  <span className="rike-end">
-                    {w.tag && <span className="rike-tag">{TAG[w.tag]}</span>}
+                  <span className="brim-end">
+                    {w.tag && <span className="brim-tag">{TAG[w.tag]}</span>}
                   </span>
                 </button>
               </li>
@@ -150,18 +150,18 @@ export function ConnectPanel(props: ConnectPanelProps) {
           </ul>
         )}
         {listing && !showMore && missing.length > 0 && (
-          <button type="button" className="rike-link rike-more" onClick={() => setShowMore(true)}>
+          <button type="button" className="brim-link brim-more" onClick={() => setShowMore(true)}>
             + {missing.length} more {missing.length === 1 ? "wallet" : "wallets"}
           </button>
         )}
 
         {flow.error && (
-          <div className={css("error", "rike-body")}>
+          <div className={css("error", "brim-body")}>
             <p role="alert">{flow.error.message}</p>
             <small>{flow.error.code}</small>
             <button
               type="button"
-              className={css("primaryButton", "rike-primary")}
+              className={css("primaryButton", "brim-primary")}
               onClick={flow.retry}
             >
               Try again
@@ -170,21 +170,21 @@ export function ConnectPanel(props: ConnectPanelProps) {
         )}
 
         {step === "connecting" && (
-          <div className="rike-body">
+          <div className="brim-body">
             <p role="status">Approve the request in {wallet?.name}.</p>
           </div>
         )}
 
         {step === "pairing" && pairing && (
-          <div className="rike-body">
+          <div className="brim-body">
             {!flow.isMobile && (
-              <Code src={pairing.qr} className={css("qr", "rike-qr")} icon={image} />
+              <Code src={pairing.qr} className={css("qr", "brim-qr")} icon={image} />
             )}
-            {flow.guide && <p className="rike-hint">{flow.guide}</p>}
-            <div className="rike-tear" aria-hidden="true" />
+            {flow.guide && <p className="brim-hint">{flow.guide}</p>}
+            <div className="brim-tear" aria-hidden="true" />
             {pairing.deepLink && (
               // A separate tap keeps the browser's permission to open another app.
-              <a className={css("primaryButton", "rike-primary")} href={pairing.deepLink}>
+              <a className={css("primaryButton", "brim-primary")} href={pairing.deepLink}>
                 Open {wallet?.name}
               </a>
             )}
@@ -192,8 +192,8 @@ export function ConnectPanel(props: ConnectPanelProps) {
               <a
                 className={
                   pairing.deepLink
-                    ? css("secondaryButton", "rike-secondary")
-                    : css("primaryButton", "rike-primary")
+                    ? css("secondaryButton", "brim-secondary")
+                    : css("primaryButton", "brim-primary")
                 }
                 href={pairing.systemLink}
               >
@@ -204,8 +204,8 @@ export function ConnectPanel(props: ConnectPanelProps) {
               type="button"
               className={
                 flow.isMobile
-                  ? css("secondaryButton", "rike-secondary")
-                  : css("primaryButton", "rike-primary")
+                  ? css("secondaryButton", "brim-secondary")
+                  : css("primaryButton", "brim-primary")
               }
               onClick={() => void flow.copyLink()}
             >
@@ -214,18 +214,18 @@ export function ConnectPanel(props: ConnectPanelProps) {
             {flow.isMobile && (
               <details>
                 <summary>Show QR code</summary>
-                <Code src={pairing.qr} className={css("qr", "rike-qr")} icon={image} />
+                <Code src={pairing.qr} className={css("qr", "brim-qr")} icon={image} />
               </details>
             )}
             {flow.isMobile && !pairing.deepLink && !pairing.systemLink && (
-              <p className="rike-hint">
+              <p className="brim-hint">
                 {wallet?.name} cannot be opened from here. Scan the code from another screen, or
                 paste the link if your wallet accepts one.
               </p>
             )}
-            <p className="rike-hint">Nothing happening? Check your wallet is on {flow.network}.</p>
+            <p className="brim-hint">Nothing happening? Check your wallet is on {flow.network}.</p>
             {wallet && wallet.id !== "walletconnect" && (
-              <a className="rike-link" href={wallet.homePage} target="_blank" rel="noreferrer">
+              <a className="brim-link" href={wallet.homePage} target="_blank" rel="noreferrer">
                 Don’t have {wallet.name}? Get it
               </a>
             )}
@@ -233,11 +233,11 @@ export function ConnectPanel(props: ConnectPanelProps) {
         )}
 
         {listing && (
-          <footer className="rike-footer">
+          <footer className="brim-footer">
             {(appearance.enableWalletGuide ?? true) && (
               <p>
                 New to wallets?{" "}
-                <button type="button" className="rike-link" onClick={() => setGuide(true)}>
+                <button type="button" className="brim-link" onClick={() => setGuide(true)}>
                   Get a wallet
                 </button>
               </p>
@@ -265,9 +265,9 @@ export function ConnectPanel(props: ConnectPanelProps) {
 
 function Code({ src, className, icon }: { src: string; className: string; icon: ReactNode }) {
   return (
-    <div className="rike-qr-frame">
+    <div className="brim-qr-frame">
       <img className={className} src={src} alt="QR code to scan with your wallet" />
-      <span className="rike-qr-centre">{icon}</span>
+      <span className="brim-qr-centre">{icon}</span>
     </div>
   );
 }

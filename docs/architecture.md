@@ -1,6 +1,6 @@
 # Architecture
 
-1. **Two IDs.** `projectId` identifies your app to the 3rike Connect platform.
+1. **Two IDs.** `projectId` identifies your app to the Brim platform.
    `walletConnectProjectId` is your own Reown ID. The upstream ID resolves as the inline option,
    then the one saved in the dashboard, then a managed binding (none is offered today), then
    unavailable. A malformed or refused ID never falls back.

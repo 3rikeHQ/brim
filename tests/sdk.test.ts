@@ -1,7 +1,7 @@
-import type { SdkConfig, WalletConnectDescriptor } from "@3rike-connect/contracts";
-import { create3rikeConnect, resolveWalletConnect, type ConnectOptions } from "@3rike-connect/sdk";
-import { STELLAR_TESTNET } from "@3rike-connect/stellar";
-import { fakeSignClient, memoryStorage, testPayment } from "@3rike-connect/testing";
+import type { SdkConfig, WalletConnectDescriptor } from "@brim/contracts";
+import { createBrim, resolveWalletConnect, type ConnectOptions } from "@brim/sdk";
+import { STELLAR_TESTNET } from "@brim/stellar";
+import { fakeSignClient, memoryStorage, testPayment } from "@brim/testing";
 import { expect, it, vi } from "vitest";
 
 const INLINE = "a".repeat(32);
@@ -23,8 +23,8 @@ async function setup(
 ) {
   const server = { walletConnect, status: 200, onReport: (() => {}) as (body: string) => void };
   const fake = fakeSignClient();
-  const sdk = await create3rikeConnect({
-    projectId: "3rc_proj_x",
+  const sdk = await createBrim({
+    projectId: "brim_proj_x",
     chains: [STELLAR_TESTNET],
     apiUrl: "http://api.test",
     storage: memoryStorage(),
@@ -42,7 +42,7 @@ async function setup(
       }
       const config: SdkConfig = {
         schemaVersion: 1,
-        publicId: "3rc_proj_x",
+        publicId: "brim_proj_x",
         configVersion: 1,
         ttlSeconds,
         environment: "development",
@@ -77,7 +77,7 @@ it.each([
   ).toMatchObject({ source, projectId });
 });
 
-it.each(["", " ", `${INLINE} `, "https://relay.example.com", "3rc_proj_x"])(
+it.each(["", " ", `${INLINE} `, "https://relay.example.com", "brim_proj_x"])(
   "refuses the malformed override %j without falling back",
   async (walletConnectProjectId) => {
     const sdk = await setup(policy({ customerProjectId: SAVED }), { walletConnectProjectId });

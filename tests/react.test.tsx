@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { SdkConfig } from "@3rike-connect/contracts";
+import type { SdkConfig } from "@brim/contracts";
 import {
   ConnectButton,
   ConnectPanel,
@@ -7,12 +7,12 @@ import {
   useActiveAccount,
   useConnectFlow,
   useConnectModal,
-  use3rikeConnect,
+  useBrim,
   useTransportStatus,
   type Appearance,
-} from "@3rike-connect/react";
-import type { ConnectOptions } from "@3rike-connect/sdk";
-import { fakeSignClient, memoryStorage } from "@3rike-connect/testing";
+} from "@brim/react";
+import type { ConnectOptions } from "@brim/sdk";
+import { fakeSignClient, memoryStorage } from "@brim/testing";
 import { cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -29,7 +29,7 @@ afterEach(() => {
 
 const config: SdkConfig = {
   schemaVersion: 1,
-  publicId: "3rc_proj_x",
+  publicId: "brim_proj_x",
   configVersion: 1,
   ttlSeconds: 60,
   environment: "development",
@@ -40,7 +40,7 @@ const config: SdkConfig = {
 };
 
 function App() {
-  const { status } = use3rikeConnect();
+  const { status } = useBrim();
   const account = useActiveAccount();
   const transport = useTransportStatus();
   const modal = useConnectModal();
@@ -65,7 +65,7 @@ function setup(
       <ConnectProvider
         appearance={appearance}
         options={{
-          projectId: "3rc_proj_x",
+          projectId: "brim_proj_x",
           apiUrl: "http://api.test",
           chains: ["stellar:testnet"],
           storage: memoryStorage(),
@@ -139,7 +139,7 @@ it("lists LOBSTR on Testnet as Mainnet only", async () => {
 it("applies order, hidden wallets, title, colours and class names", async () => {
   setup(id, {
     themeMode: "dark",
-    themeVariables: { "--rike-accent": "#00ff00" },
+    themeVariables: { "--brim-accent": "#00ff00" },
     title: "Pick your wallet",
     featuredWalletIds: ["walletconnect", "lobstr"],
     includeWalletIds: ["lobstr", "walletconnect", "varial"],
@@ -149,11 +149,11 @@ it("applies order, hidden wallets, title, colours and class names", async () => 
   await screen.findByText("status: ready");
   fireEvent.click(screen.getByText("Connect wallet"));
   await screen.findByRole("button", { name: /WalletConnect/ });
-  const names = [...document.querySelectorAll(".my-wallet .rike-name")].map((e) => e.textContent);
+  const names = [...document.querySelectorAll(".my-wallet .brim-name")].map((e) => e.textContent);
   expect(names).toEqual(["WalletConnect", "LOBSTR"]);
   expect(screen.getByText("Pick your wallet")).toBeTruthy();
   const dialog = document.querySelector("dialog")!;
-  expect(dialog.style.getPropertyValue("--rike-accent")).toBe("#00ff00");
+  expect(dialog.style.getPropertyValue("--brim-accent")).toBe("#00ff00");
   expect(dialog.style.colorScheme).toBe("dark");
 });
 
@@ -167,13 +167,13 @@ it("offers Android's own wallet chooser, and remembers the wallet used", async (
 });
 
 it("tags the last wallet used and lists where to get one", async () => {
-  localStorage.setItem("rike:last-wallet", "walletconnect");
+  localStorage.setItem("brim:last-wallet", "walletconnect");
   setup(id);
   await screen.findByText("status: ready");
   fireEvent.click(screen.getByText("Connect wallet"));
   const last = await screen.findByRole("button", { name: /WalletConnect/ });
   expect(last.textContent).toContain("Recent");
-  expect(document.querySelector("dialog .rike-wallet")).toBe(last);
+  expect(document.querySelector("dialog .brim-wallet")).toBe(last);
   fireEvent.click(screen.getByRole("button", { name: "Get a wallet" }));
   const lobstr = screen.getByRole("link", { name: /LOBSTR/ });
   expect(lobstr.getAttribute("href")).toBe("https://lobstr.co/");

@@ -1,4 +1,4 @@
-import type { ChainId } from "@3rike-connect/core";
+import type { ChainId } from "@brim/core";
 import { useEffect, useId, useRef } from "react";
 import { AccountPanel } from "./account.js";
 import { classFor, themeStyle } from "./appearance.js";
@@ -28,7 +28,7 @@ export function ConnectModal({
   return (
     <dialog
       ref={dialog}
-      className={classFor(appearance, "modal", "rike-modal")}
+      className={classFor(appearance, "modal", "brim-modal")}
       style={themeStyle(appearance)}
       aria-labelledby={titleId}
       onClose={onClose}

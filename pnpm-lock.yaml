@@ -233,15 +233,15 @@ importers:
 
   packages/connector-injected:
     dependencies:
-      '@3rike-connect/core':
-        specifier: workspace:*
-        version: link:../core
-      '@3rike-connect/stellar':
-        specifier: workspace:*
-        version: link:../stellar
       '@albedo-link/intent':
         specifier: 0.12.0
         version: 0.12.0
+      '@brim/core':
+        specifier: workspace:*
+        version: link:../core
+      '@brim/stellar':
+        specifier: workspace:*
+        version: link:../stellar
       '@creit.tech/xbull-wallet-connect':
         specifier: 0.4.0
         version: 0.4.0
@@ -254,7 +254,7 @@ importers:
 
   packages/connector-walletconnect:
     dependencies:
-      '@3rike-connect/core':
+      '@brim/core':
         specifier: workspace:*
         version: link:../core
       '@walletconnect/sign-client':
@@ -270,13 +270,13 @@ importers:
 
   packages/react:
     dependencies:
-      '@3rike-connect/core':
+      '@brim/core':
         specifier: workspace:*
         version: link:../core
-      '@3rike-connect/registry':
+      '@brim/registry':
         specifier: workspace:*
         version: link:../registry
-      '@3rike-connect/sdk':
+      '@brim/sdk':
         specifier: workspace:*
         version: link:../sdk
       qrcode:
@@ -288,34 +288,34 @@ importers:
 
   packages/registry:
     dependencies:
-      '@3rike-connect/core':
+      '@brim/core':
         specifier: workspace:*
         version: link:../core
 
   packages/sdk:
     dependencies:
-      '@3rike-connect/connector-injected':
+      '@brim/connector-injected':
         specifier: workspace:*
         version: link:../connector-injected
-      '@3rike-connect/connector-walletconnect':
+      '@brim/connector-walletconnect':
         specifier: workspace:*
         version: link:../connector-walletconnect
-      '@3rike-connect/contracts':
+      '@brim/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@3rike-connect/core':
+      '@brim/core':
         specifier: workspace:*
         version: link:../core
-      '@3rike-connect/registry':
+      '@brim/registry':
         specifier: workspace:*
         version: link:../registry
-      '@3rike-connect/stellar':
+      '@brim/stellar':
         specifier: workspace:*
         version: link:../stellar
 
   packages/stellar:
     dependencies:
-      '@3rike-connect/core':
+      '@brim/core':
         specifier: workspace:*
         version: link:../core
       '@stellar/stellar-sdk':
@@ -324,13 +324,13 @@ importers:
 
   packages/testing:
     dependencies:
-      '@3rike-connect/connector-walletconnect':
+      '@brim/connector-walletconnect':
         specifier: workspace:*
         version: link:../connector-walletconnect
-      '@3rike-connect/core':
+      '@brim/core':
         specifier: workspace:*
         version: link:../core
-      '@3rike-connect/stellar':
+      '@brim/stellar':
         specifier: workspace:*
         version: link:../stellar
       '@stellar/stellar-sdk':

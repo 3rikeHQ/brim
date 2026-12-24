@@ -6,7 +6,7 @@ import {
   type ChainId,
   type Operation,
   type Scope,
-} from "@3rike-connect/core";
+} from "@brim/core";
 import type { SessionTypes } from "@walletconnect/types";
 
 type Namespaces = Record<string, { chains: string[]; methods: string[]; events: string[] }>;

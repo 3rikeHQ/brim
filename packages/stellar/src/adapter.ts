@@ -1,4 +1,4 @@
-import { ConnectError, type ChainAdapter, type ChainId } from "@3rike-connect/core";
+import { ConnectError, type ChainAdapter, type ChainId } from "@brim/core";
 import { Networks, StrKey } from "@stellar/stellar-sdk";
 import { parseTransaction, verifySignedTransaction } from "./xdr.js";
 

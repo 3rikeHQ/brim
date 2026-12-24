@@ -1,5 +1,5 @@
-import type { ChainId, Connection } from "@3rike-connect/core";
-import { wallets } from "@3rike-connect/registry";
+import type { ChainId, Connection } from "@brim/core";
+import { wallets } from "@brim/registry";
 import { useEffect, useId, useState } from "react";
 import { classFor, themeStyle, type Part } from "./appearance.js";
 import { useXlmBalance } from "./balance.js";
@@ -51,17 +51,17 @@ export function AccountPanel(props: AccountPanelProps) {
   const current = connections.find((c) => c.connectionId === account.connectionId);
 
   return (
-    <div className={css("panel", "rike-panel")} style={themeStyle(appearance)}>
+    <div className={css("panel", "brim-panel")} style={themeStyle(appearance)}>
       <Head
         titleId={props.titleId ?? ownId}
-        titleClass={css("title", "rike-title")}
-        headerClass={css("header", "rike-header")}
+        titleClass={css("title", "brim-title")}
+        headerClass={css("header", "brim-header")}
         network={NETWORK[chainId] ?? chainId}
         onClose={props.onClose}
         title={
           <button
             type="button"
-            className="rike-address"
+            className="brim-address"
             title={account.address}
             onClick={() =>
               void navigator.clipboard.writeText(account.address).then(() => setCopied(true))
@@ -76,10 +76,10 @@ export function AccountPanel(props: AccountPanelProps) {
         <Avatar address={account.address} />
       </Head>
 
-      <div className="rike-content">
-        {balance && <p className="rike-balance">{balance}</p>}
+      <div className="brim-content">
+        {balance && <p className="brim-balance">{balance}</p>}
         {current && (
-          <p className="rike-via">
+          <p className="brim-via">
             <WalletImage
               id={current.walletId}
               name={nameOf(current)}
@@ -90,12 +90,12 @@ export function AccountPanel(props: AccountPanelProps) {
         )}
 
         {others.length > 0 && (
-          <ul className={css("walletList", "rike-list")} aria-label="Switch account">
+          <ul className={css("walletList", "brim-list")} aria-label="Switch account">
             {others.map((other) => (
               <li key={`${other.connection.connectionId}:${other.accountId}`}>
                 <button
                   type="button"
-                  className={css("wallet", "rike-wallet")}
+                  className={css("wallet", "brim-wallet")}
                   onClick={() =>
                     sdk?.client.setActiveAccount(chainId, {
                       connectionId: other.connection.connectionId,
@@ -104,8 +104,8 @@ export function AccountPanel(props: AccountPanelProps) {
                   }
                 >
                   <Avatar address={other.address} />
-                  <span className="rike-label">
-                    <span className="rike-name">{shortAddress(other.address)}</span>
+                  <span className="brim-label">
+                    <span className="brim-name">{shortAddress(other.address)}</span>
                     <small>Switch to {nameOf(other.connection)}</small>
                   </span>
                 </button>
@@ -114,9 +114,9 @@ export function AccountPanel(props: AccountPanelProps) {
           </ul>
         )}
 
-        <div className="rike-actions">
+        <div className="brim-actions">
           <a
-            className="rike-action"
+            className="brim-action"
             href={`${EXPLORER[chainId]}${account.address}`}
             target="_blank"
             rel="noreferrer"
@@ -125,14 +125,14 @@ export function AccountPanel(props: AccountPanelProps) {
           </a>
           <button
             type="button"
-            className="rike-action"
+            className="brim-action"
             onClick={() => (props.onAddWallet ? props.onAddWallet() : open(chainId))}
           >
             <Icon name="plus" /> Add another wallet
           </button>
           <button
             type="button"
-            className="rike-action rike-danger"
+            className="brim-action brim-danger"
             onClick={() => {
               props.onClose?.();
               void sdk?.client.disconnectWallet(account.connectionId);

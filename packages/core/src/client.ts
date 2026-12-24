@@ -60,7 +60,7 @@ export type ConnectClient = ReturnType<typeof createClient>;
 export function createClient(options: ClientOptions) {
   const connectTimeoutMs = options.connectTimeoutMs ?? 5 * 60_000;
   const requestTimeoutMs = options.requestTimeoutMs ?? 5 * 60_000;
-  const storageKey = `3rike-connect:active:${options.storageKey ?? "default"}`;
+  const storageKey = `brim:active:${options.storageKey ?? "default"}`;
   const storage = () => options.storage ?? globalThis.localStorage;
 
   let state: ClientState = {

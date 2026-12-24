@@ -16,11 +16,11 @@ export function Head(props: {
 }) {
   return (
     <header className={props.headerClass}>
-      <div className="rike-bar">
+      <div className="brim-bar">
         {props.onBack ? (
           <button
             type="button"
-            className="rike-back"
+            className="brim-back"
             onClick={props.onBack}
             aria-label="Back to wallets"
           >
@@ -31,17 +31,17 @@ export function Head(props: {
           <span />
         )}
         {props.onClose && (
-          <button type="button" className="rike-close" onClick={props.onClose} aria-label="Close">
+          <button type="button" className="brim-close" onClick={props.onClose} aria-label="Close">
             <Icon name="close" />
           </button>
         )}
       </div>
-      {props.eyebrow && <p className="rike-eyebrow">{props.eyebrow}</p>}
+      {props.eyebrow && <p className="brim-eyebrow">{props.eyebrow}</p>}
       {props.children}
       <h2 id={props.titleId} className={props.titleClass}>
         {props.title}
       </h2>
-      <span className="rike-network">Stellar {props.network}</span>
+      <span className="brim-network">Stellar {props.network}</span>
     </header>
   );
 }
@@ -54,15 +54,15 @@ export function Journey(props: {
   children: ReactNode;
 }) {
   return (
-    <div className={`rike-journey rike-${props.state}`}>
+    <div className={`brim-journey brim-${props.state}`}>
       {props.logo ? (
-        <img className="rike-image" src={props.logo} alt="" />
+        <img className="brim-image" src={props.logo} alt="" />
       ) : (
-        <span className="rike-image rike-app" aria-hidden="true">
+        <span className="brim-image brim-app" aria-hidden="true">
           {props.appName.charAt(0)}
         </span>
       )}
-      <span className="rike-road" aria-hidden="true">
+      <span className="brim-road" aria-hidden="true">
         {props.state === "broken" && <Icon name="close" />}
       </span>
       {props.children}

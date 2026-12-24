@@ -1,4 +1,4 @@
-# 3rike Connect SDK
+# Brim SDK
 
 Mobile-first, non-custodial wallet connectivity for Stellar web apps.
 
@@ -15,7 +15,7 @@ Mobile-first, non-custodial wallet connectivity for Stellar web apps.
 
 function App() {
   const { open } = useConnectModal();
-  const { client } = use3rikeConnect();
+  const { client } = useBrim();
   const account = useActiveAccount(); // account + chain, or null
   const mobile = useTransportStatus(); // why phone wallets are or are not offered
   // open() shows the wallet list, QR code and app links
@@ -35,9 +35,9 @@ Use as much of the built-in UI as you like.
   appearance={{
     themeMode: "dark", // "light", "dark" or "auto"
     themeVariables: {
-      "--rike-accent": "#0a7d55",
-      "--rike-border-radius-master": "4px",
-      "--rike-font-family": "Inter, sans-serif",
+      "--brim-accent": "#0a7d55",
+      "--brim-border-radius-master": "4px",
+      "--brim-font-family": "Inter, sans-serif",
     },
     title: "Sign in with your wallet",
     logoUrl: "/logo.svg",
@@ -54,13 +54,13 @@ Use as much of the built-in UI as you like.
 
 | Theme variable                                  | What it changes                                      |
 | ----------------------------------------------- | ---------------------------------------------------- |
-| `--rike-accent`, `--rike-accent-text`           | The header block and the text on it                  |
-| `--rike-highlight`                              | The network chip                                     |
-| `--rike-background`, `--rike-text`              | The popup and its text                               |
-| `--rike-color-mix`, `--rike-color-mix-strength` | A tint blended into the background (0 to 40)         |
-| `--rike-font-family`, `--rike-font-size-master` | Typeface, and the size all text scales from (16px)   |
-| `--rike-border-radius-master`                   | The size all corners scale from (4px; 0px is square) |
-| `--rike-qr-color`                               | The QR code (hex, keep it dark)                      |
+| `--brim-accent`, `--brim-accent-text`           | The header block and the text on it                  |
+| `--brim-highlight`                              | The network chip                                     |
+| `--brim-background`, `--brim-text`              | The popup and its text                               |
+| `--brim-color-mix`, `--brim-color-mix-strength` | A tint blended into the background (0 to 40)         |
+| `--brim-font-family`, `--brim-font-size-master` | Typeface, and the size all text scales from (16px)   |
+| `--brim-border-radius-master`                   | The size all corners scale from (4px; 0px is square) |
+| `--brim-qr-color`                               | The QR code (hex, keep it dark)                      |
 
 No wallet logos are bundled: pass your own with `walletImages`. `unstyled` leaves out the built-in
 CSS, and your own single-class rules override it.
@@ -95,7 +95,7 @@ connections noted in `docs/`, these have not been tried against the real wallets
 ## Without React
 
 ```ts
-const { client, runDiagnostics } = await create3rikeConnect({
+const { client, runDiagnostics } = await createBrim({
   projectId,
   apiUrl,
   chains: ["stellar:testnet"],
@@ -127,7 +127,7 @@ Manual test pages live in a separate demo repository.
 | Path                               | Contents                                                   |
 | ---------------------------------- | ---------------------------------------------------------- |
 | `packages/react`                   | Provider, hooks and connect modal                          |
-| `packages/sdk`                     | `create3rikeConnect` with a project ID                     |
+| `packages/sdk`                     | `createBrim` with a project ID                             |
 | `packages/core`                    | Connections, scopes, per-chain selection, requests, errors |
 | `packages/stellar`                 | Stellar chain adapter and signed-XDR verification          |
 | `packages/connector-walletconnect` | Sign Client connector, chain-agnostic                      |

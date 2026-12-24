@@ -1,4 +1,4 @@
-import type { WalletDescriptor } from "@3rike-connect/core";
+import type { WalletDescriptor } from "@brim/core";
 
 export type Verification = "pending_device_tests" | "device_verified";
 

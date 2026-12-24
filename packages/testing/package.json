@@ -1,5 +1,5 @@
 {
-  "name": "@3rike-connect/testing",
+  "name": "@brim/testing",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -18,9 +18,9 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@3rike-connect/core": "workspace:*",
-    "@3rike-connect/connector-walletconnect": "workspace:*",
+    "@brim/core": "workspace:*",
+    "@brim/connector-walletconnect": "workspace:*",
     "@stellar/stellar-sdk": "17.5.0",
-    "@3rike-connect/stellar": "workspace:*"
+    "@brim/stellar": "workspace:*"
   }
 }
