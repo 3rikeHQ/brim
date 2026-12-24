@@ -1,60 +1,189 @@
 import {
+  ConnectButton,
+  ConnectPanel,
   ConnectProvider,
-  useConnectModal,
-  useConnections,
   use3rikeConnect,
+  useConnectFlow,
+  useConnections,
   useTransportStatus,
+  type Appearance,
 } from "@3rike-connect/react";
-import { STELLAR_TESTNET } from "@3rike-connect/stellar";
-import { StrictMode } from "react";
+import type { ConnectOptions } from "@3rike-connect/sdk";
+import { STELLAR_PUBNET, STELLAR_TESTNET } from "@3rike-connect/stellar";
+import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { apiUrl, metadata } from "./api.js";
 
 const projectId: string = import.meta.env.VITE_3RIKE_PROJECT_ID ?? "";
+const options: ConnectOptions = {
+  projectId,
+  apiUrl,
+  metadata,
+  // The first chain is the one the UI connects to.
+  chains:
+    new URLSearchParams(location.search).get("network") === "mainnet"
+      ? [STELLAR_PUBNET]
+      : [STELLAR_TESTNET],
+  walletConnectProjectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || undefined,
+};
+
+/** Level 3: your own markup, with the hook doing the connecting. */
+function OwnInterface() {
+  const flow = useConnectFlow();
+  return (
+    <div className="own">
+      {flow.step === "select" &&
+        (flow.wallets ?? []).map((w) => (
+          <button key={w.id} disabled={!w.available} onClick={() => flow.select(w.id)}>
+            {w.name}
+          </button>
+        ))}
+      {flow.step !== "select" && <button onClick={flow.back}>Back</button>}
+      {flow.step === "connecting" && <p>Check {flow.wallet?.name}…</p>}
+      {flow.pairing && (
+        <>
+          <img src={flow.pairing.qr} alt="Scan with your wallet" width={180} />
+          <button onClick={() => void flow.copyLink()}>{flow.copied ? "Copied" : "Copy"}</button>
+        </>
+      )}
+      {flow.error && (
+        <p>
+          {flow.error.message} <button onClick={flow.retry}>Retry</button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Connected() {
+  const { client } = use3rikeConnect();
+  const connections = useConnections();
+  if (!connections.length) return <p>Nothing connected yet.</p>;
+  return (
+    <ul>
+      {connections.map((c) => (
+        <li key={c.connectionId}>
+          {c.walletId} via {c.transport}{" "}
+          <button onClick={() => void client?.disconnectWallet(c.connectionId)}>Disconnect</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Status() {
+  const { status, error } = use3rikeConnect();
+  const transport = useTransportStatus();
+  return (
+    <p>
+      {error ? error.message : status}
+      {transport && `, mobile wallets: ${transport.status}`}
+    </p>
+  );
+}
 
 function Demo() {
-  const { status, error, client } = use3rikeConnect();
-  const connections = useConnections();
-  const transport = useTransportStatus();
-  const modal = useConnectModal();
+  const [theme, setTheme] = useState<NonNullable<Appearance["themeMode"]>>("auto");
+  const [accent, setAccent] = useState<string>();
+  const [radius, setRadius] = useState(4);
+  const [title, setTitle] = useState("Connect a wallet");
+  const [lobstrFirst, setLobstrFirst] = useState(false);
+  const appearance: Appearance = {
+    themeMode: theme,
+    themeVariables: {
+      // Unset until picked, so light and dark each keep their own default.
+      "--rike-accent": accent,
+      "--rike-border-radius-master": `${radius}px`,
+    },
+    title,
+    // Each wallet's own site icon, loaded from that site. The SDK bundles none.
+    walletImages: {
+      varial: "https://varialwallet.com/images/apple-touch-icon.png",
+      lobstr: "https://lobstr.co/site/apple-touch-icon.png",
+    },
+    featuredWalletIds: lobstrFirst ? ["lobstr"] : [],
+  };
+
   return (
-    <main>
-      <h1>React demo</h1>
-      <p>
-        {error ? error.message : status}
-        {transport && `, mobile wallets: ${transport.status}`}
-      </p>
-      <button disabled={!modal.isAvailable} onClick={() => modal.open()}>
-        Connect wallet
-      </button>
-      <ul>
-        {connections.map((c) => (
-          <li key={c.connectionId}>
-            {c.walletId} via {c.transport}{" "}
-            <button onClick={() => void client?.disconnectWallet(c.connectionId)}>
-              Disconnect
-            </button>
-          </li>
-        ))}
-      </ul>
-    </main>
+    <ConnectProvider options={options} appearance={appearance}>
+      <main>
+        <h1>3rike Connect UI</h1>
+        <Status />
+        <p>
+          Network:{" "}
+          {options.chains[0] === STELLAR_PUBNET ? (
+            <>
+              <strong>Mainnet</strong> (connect only, nothing is signed) ·{" "}
+              <a href="?">switch to Testnet</a>
+            </>
+          ) : (
+            <>
+              <strong>Testnet</strong> · <a href="?network=mainnet">switch to Mainnet</a>
+            </>
+          )}
+        </p>
+
+        <h2>Theme</h2>
+        <div className="row">
+          <label>
+            Mode{" "}
+            <select value={theme} onChange={(e) => setTheme(e.target.value as typeof theme)}>
+              <option>auto</option>
+              <option>light</option>
+              <option>dark</option>
+            </select>
+          </label>
+          <label>
+            Colour{" "}
+            <input
+              type="color"
+              value={accent ?? "#4b45e5"}
+              onChange={(e) => setAccent(e.target.value)}
+            />
+          </label>
+          <label>
+            Corners{" "}
+            <input
+              type="range"
+              min={0}
+              max={8}
+              value={radius}
+              onChange={(e) => setRadius(Number(e.target.value))}
+            />
+          </label>
+          <label>
+            Title <input value={title} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={lobstrFirst}
+              onChange={(e) => setLobstrFirst(e.target.checked)}
+            />{" "}
+            LOBSTR first
+          </label>
+        </div>
+
+        <h2>1. Ready-made button and popup</h2>
+        <ConnectButton />
+
+        <h2>2. Panel inside your page</h2>
+        <div className="frame">
+          <ConnectPanel />
+        </div>
+
+        <h2>3. Your own interface</h2>
+        <OwnInterface />
+
+        <h2>Connected</h2>
+        <Connected />
+      </main>
+    </ConnectProvider>
   );
 }
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {projectId ? (
-      <ConnectProvider
-        options={{
-          projectId,
-          apiUrl: import.meta.env.VITE_3RIKE_API_URL || "http://localhost:8787",
-          chains: [STELLAR_TESTNET],
-          walletConnectProjectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || undefined,
-        }}
-      >
-        <Demo />
-      </ConnectProvider>
-    ) : (
-      <p>Set VITE_3RIKE_PROJECT_ID to run this demo.</p>
-    )}
+    {projectId ? <Demo /> : <p>Set VITE_3RIKE_PROJECT_ID to run this demo.</p>}
   </StrictMode>,
 );

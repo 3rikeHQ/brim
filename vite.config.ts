@@ -10,6 +10,11 @@ export default defineConfig({
   server: {
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), page("../3rike-connect-sdk")] },
     // Lets a phone reach the dev server through an HTTPS tunnel.
-    allowedHosts: [".trycloudflare.com"],
+    allowedHosts: [".trycloudflare.com", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app"],
+    // Only the SDK's public routes, never sign-in or the dashboard API. The demo project
+    // allows localhost, so forwarded requests are presented as coming from there.
+    proxy: {
+      "/v1/sdk": { target: "http://localhost:8787", headers: { origin: "http://localhost:5173" } },
+    },
   },
 });

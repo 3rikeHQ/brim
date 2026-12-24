@@ -6,6 +6,7 @@ import { create3rikeConnect, ProjectConfigError } from "@3rike-connect/sdk";
 import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@3rike-connect/stellar";
 import { Asset, Networks, Operation, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
 import QRCode from "qrcode";
+import { apiUrl, metadata } from "./api.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const walletConnectProjectId: string = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? "";
@@ -62,7 +63,8 @@ const managed = async () => {
       await create3rikeConnect({
         projectId: platformProjectId,
         chains: [STELLAR_TESTNET],
-        apiUrl: import.meta.env.VITE_3RIKE_API_URL || "http://localhost:8787",
+        apiUrl,
+        metadata,
         walletConnectProjectId: walletConnectProjectId || undefined,
         serializeRemoteRequests: platform !== null,
       });
