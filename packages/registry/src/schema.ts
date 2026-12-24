@@ -14,6 +14,8 @@ export type LinkTemplate = {
 export type WalletDefinition = WalletDescriptor & {
   aliases: string[];
   homePage: string;
+  /** Opens in a web popup: nothing to install. */
+  web?: boolean;
   /** Wallet-specific steps shown beside the QR code and copy button. */
   guide?: string;
   mobile: { android: LinkTemplate | null; ios: LinkTemplate | null };

@@ -1,4 +1,9 @@
-import { createVarialConnector, type VarialApi } from "@3rike-connect/connector-injected";
+import {
+  createDirectConnector,
+  createVarialConnector,
+  type DirectWallet,
+  type VarialApi,
+} from "@3rike-connect/connector-injected";
 import { createWalletConnectConnector } from "@3rike-connect/connector-walletconnect";
 import {
   createClient,
@@ -22,7 +27,7 @@ import {
   testPayment,
 } from "@3rike-connect/testing";
 import { Keypair } from "@stellar/stellar-sdk";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const ETH = "eip155:1";
 const BASE = "eip155:8453";
@@ -238,6 +243,36 @@ describe("requests", () => {
     const b = await stellar("varial");
     fake.emit("session_expire", fake.topics()[0]!);
     expect(client.getConnections().map((c) => c.connectionId)).toEqual([b.connection.connectionId]);
+  });
+});
+
+describe("direct wallets", () => {
+  // `window` is absent here; the connector only needs it to exist.
+  beforeAll(() => void vi.stubGlobal("window", globalThis));
+  afterAll(() => void vi.unstubAllGlobals());
+
+  it("connects, restores from the saved address and refuses another signer", async () => {
+    const storage = memoryStorage();
+    const fake = fakeSignClient();
+    const address = fake.stellarAccount();
+    const wallet: DirectWallet = {
+      walletId: "rabet",
+      chains: [STELLAR_TESTNET],
+      detect: async () => true,
+      getAddress: async () => address,
+      // Signs with a different key than the one it shared.
+      sign: async (xdr) => signXdr(xdr, Keypair.random()),
+    };
+    const direct = () => [createDirectConnector(wallet, { storage })];
+    const first = setup({ connectors: direct(), storage }, fake, storage);
+    await first.client.connectWallet({ walletId: "rabet", chains: [STELLAR_TESTNET] });
+    const second = setup({ connectors: direct(), storage }, fake, storage);
+    await second.client.initialize();
+    const target = second.client.getActiveAccount(STELLAR_TESTNET)!;
+    expect(target.accountId).toBe(`${STELLAR_TESTNET}:${address}`);
+    await expect(second.client.signTransaction(target, testPayment(address))).rejects.toMatchObject(
+      { code: "SIGNATURE_VALIDATION_FAILED" },
+    );
   });
 });
 

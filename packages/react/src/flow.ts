@@ -19,7 +19,7 @@ export type FlowWallet = {
   /** Where to get it. */
   homePage: string;
   /** How choosing it would connect. */
-  via: "extension" | "app" | "qr" | "none";
+  via: "extension" | "web" | "app" | "qr" | "none";
 };
 
 export type FlowPairing = {
@@ -140,19 +140,29 @@ export function useConnectFlow(
     return [...found.map((w) => ({ ...w, note: null })), ...otherNetwork]
       .filter((w) => isListed(appearance, w.id))
       .map((w): FlowWallet => {
-        const extension = w.routes.some((r) => r.transport === "injected");
-        const detected = w.routes.some(
-          (r) => r.transport === "injected" && r.availability === "available",
-        );
+        const known = wallets.find((entry) => entry.id === w.id);
+        const direct = w.routes.some((r) => r.transport === "injected");
+        const extension = direct && !known?.web;
+        const detected =
+          extension &&
+          w.routes.some((r) => r.transport === "injected" && r.availability === "available");
         return {
           id: w.id,
           name: w.name,
           iconUrl: walletImages[w.id] ?? null,
           available: w.routes.length > 0,
           note: w.note,
-          homePage: wallets.find((known) => known.id === w.id)?.homePage ?? "",
+          homePage: known?.homePage ?? "",
           tag: !w.routes.length ? null : detected ? "detected" : w.id === recent ? "recent" : null,
-          via: !w.routes.length ? "none" : extension ? "extension" : platform ? "app" : "qr",
+          via: !w.routes.length
+            ? "none"
+            : extension
+              ? "extension"
+              : direct
+                ? "web"
+                : platform
+                  ? "app"
+                  : "qr",
         };
       })
       .sort((a, b) => rank(a.id) - rank(b.id) || weight(a) - weight(b));

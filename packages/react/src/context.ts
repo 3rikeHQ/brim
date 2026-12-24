@@ -8,10 +8,11 @@ export type Sdk = Awaited<ReturnType<typeof create3rikeConnect>>;
 export type Context = {
   sdk: Sdk | null;
   error: Error | null;
-  modal: { chainId: ChainId } | null;
+  modal: { chainId: ChainId; view: "connect" | "account" } | null;
   chains: ChainId[];
   appearance: Appearance;
   open: (chainId?: ChainId) => void;
+  openAccount: (chainId?: ChainId) => void;
   close: () => void;
 };
 

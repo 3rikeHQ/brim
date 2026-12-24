@@ -13,13 +13,17 @@ import {
 } from "@3rike-connect/react";
 import type { ConnectOptions } from "@3rike-connect/sdk";
 import { fakeSignClient, memoryStorage } from "@3rike-connect/testing";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+
+// Looking for extensions takes up to 700 ms, too close to the default wait of one second.
+configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -138,6 +142,7 @@ it("applies order, hidden wallets, title, colours and class names", async () => 
     themeVariables: { "--rike-accent": "#00ff00" },
     title: "Pick your wallet",
     featuredWalletIds: ["walletconnect", "lobstr"],
+    includeWalletIds: ["lobstr", "walletconnect", "varial"],
     excludeWalletIds: ["varial"],
     classNames: { wallet: "my-wallet" },
   });
@@ -188,6 +193,16 @@ it("lists only the included wallets, with legal links and no guide", async () =>
   expect(screen.getByRole("link", { name: "privacy policy" })).toBeTruthy();
 });
 
+it("keeps extensions you lack behind a button", async () => {
+  setup(id);
+  await screen.findByText("status: ready");
+  fireEvent.click(screen.getByText("Connect wallet"));
+  fireEvent.click(await screen.findByRole("button", { name: /more wallets/ }));
+  expect(screen.getByRole("link", { name: /Rabet/ }).getAttribute("href")).toBe(
+    "https://rabet.io/",
+  );
+});
+
 function CustomScreen() {
   const flow = useConnectFlow();
   const account = useActiveAccount();
@@ -214,7 +229,11 @@ it("lets a developer draw the whole screen themselves", async () => {
   expect(document.querySelector("dialog")).toBeNull();
 });
 
-it("connects through an embedded panel, then disconnects from the button", async () => {
+it("connects through an embedded panel, then disconnects from the account popup", async () => {
+  // The balance comes from Horizon; the test never leaves the machine.
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ balances: [{ asset_type: "native", balance: "9494.3300000" }] }),
+  );
   const { fake } = setup(
     id,
     undefined,
@@ -228,6 +247,9 @@ it("connects through an embedded panel, then disconnects from the button", async
   fireEvent.click(await screen.findByRole("button", { name: /WalletConnect/ }));
   const account = await screen.findByText(`${address.slice(0, 4)}…${address.slice(-4)}`);
   fireEvent.click(account);
-  fireEvent.click(screen.getByText("Disconnect"));
+  expect(await screen.findByText("9,494.33 XLM")).toBeTruthy();
+  expect(screen.getByText("Connected with WalletConnect")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(await screen.findByRole("button", { name: "Connect wallet" })).toBeTruthy();
 });

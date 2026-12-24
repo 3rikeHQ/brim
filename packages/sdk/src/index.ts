@@ -1,4 +1,4 @@
-import { createVarialConnector } from "@3rike-connect/connector-injected";
+import { createDirectConnectors, createVarialConnector } from "@3rike-connect/connector-injected";
 import {
   createWalletConnectConnector,
   type WalletConnectOptions,
@@ -231,7 +231,7 @@ export async function create3rikeConnect(options: ConnectOptions) {
   }
 
   const adapters = [stellarAdapter()];
-  const connectors: Connector[] = [createVarialConnector()];
+  const connectors: Connector[] = [createVarialConnector(), ...createDirectConnectors()];
   let relayConnector: Connector | null = null;
   if (resolved.projectId) {
     const relay = createWalletConnectConnector({

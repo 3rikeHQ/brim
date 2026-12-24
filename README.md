@@ -54,7 +54,8 @@ Use as much of the built-in UI as you like.
 
 | Theme variable                                  | What it changes                                      |
 | ----------------------------------------------- | ---------------------------------------------------- |
-| `--rike-accent`, `--rike-accent-text`           | Buttons, highlights and the text on them             |
+| `--rike-accent`, `--rike-accent-text`           | The header block and the text on it                  |
+| `--rike-highlight`                              | The network chip                                     |
 | `--rike-background`, `--rike-text`              | The popup and its text                               |
 | `--rike-color-mix`, `--rike-color-mix-strength` | A tint blended into the background (0 to 40)         |
 | `--rike-font-family`, `--rike-font-size-master` | Typeface, and the size all text scales from (16px)   |
@@ -64,7 +65,13 @@ Use as much of the built-in UI as you like.
 No wallet logos are bundled: pass your own with `walletImages`. `unstyled` leaves out the built-in
 CSS, and your own single-class rules override it.
 
-**Place the parts.** `<ConnectButton />` shows the connected account with copy and disconnect.
+The built-in screens use a "route" layout: a coloured header that names your app, wallets as stops
+down a dashed line, and your app and the wallet joined while a connection is pending. On wide
+windows the header sits to the side.
+
+**Place the parts.** `<ConnectButton />` shows the connected account and opens a popup with the XLM
+balance, copy, explorer link, account switching and disconnect (also `<AccountPanel />`). The
+balance is read from Stellar's public Horizon server; `enableBalance: false` turns that off.
 `<ConnectPanel />` is the wallet list, QR code and status without a popup.
 
 **Draw everything.** `useConnectFlow()` renders nothing and handles the connection:
@@ -79,6 +86,11 @@ const { wallets, select, step, pairing, error, back, retry } = useConnectFlow();
 tags a wallet as "Detected" when it has injected itself into the page, and "Recent" when it was
 used here last. On Android it also offers "Choose a wallet on this phone", which opens the
 `wc:` link so the phone shows its own apps that accept it.
+
+**Wallets.** Varial (formerly Freighter) and LOBSTR work through their browser extensions or by
+QR code; xBull and Albedo open in a window; Rabet, Hana and Klever are browser extensions, offered
+as a download when absent. Any other WalletConnect wallet can scan the code. Apart from the
+connections noted in `docs/`, these have not been tried against the real wallets.
 
 ## Without React
 

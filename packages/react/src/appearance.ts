@@ -12,13 +12,15 @@ export type Part =
   | "secondaryButton"
   | "qr"
   | "error"
-  | "button"
-  | "menu";
+  | "button";
 
 export type ThemeVariables = {
+  /** The header block and highlights. */
   "--rike-accent"?: string;
-  /** Text on top of the accent colour. */
+  /** Text on top of the accent colour. Black or white is chosen when unset. */
   "--rike-accent-text"?: string;
+  /** The network chip. */
+  "--rike-highlight"?: string;
   "--rike-background"?: string;
   "--rike-text"?: string;
   /** A colour blended into the background and surfaces. */
@@ -49,6 +51,11 @@ export type Appearance = {
   excludeWalletIds?: string[];
   /** Image URL by wallet ID. No wallet logos are bundled. */
   walletImages?: Record<string, string>;
+  /**
+   * Show the XLM balance in the account popup. On by default; it asks Stellar's
+   * public Horizon server about the connected address.
+   */
+  enableBalance?: boolean;
   /** The "Get a wallet" screen. On by default. */
   enableWalletGuide?: boolean;
   termsConditionsUrl?: string;

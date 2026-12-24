@@ -62,19 +62,25 @@ export function ConnectProvider({
   }, [key]);
 
   const open = useCallback(
-    (chainId?: ChainId) => setModal({ chainId: chainId ?? options.chains[0]! }),
+    (chainId?: ChainId) => setModal({ chainId: chainId ?? options.chains[0]!, view: "connect" }),
+    [options.chains],
+  );
+  const openAccount = useCallback(
+    (chainId?: ChainId) => setModal({ chainId: chainId ?? options.chains[0]!, view: "account" }),
     [options.chains],
   );
   const close = useCallback(() => setModal(null), []);
   const value = useMemo(
-    () => ({ ...loaded, modal, appearance, chains: options.chains, open, close }),
-    [loaded, modal, appearance, options.chains, open, close],
+    () => ({ ...loaded, modal, appearance, chains: options.chains, open, openAccount, close }),
+    [loaded, modal, appearance, options.chains, open, openAccount, close],
   );
 
   return (
     <ClientContext.Provider value={value}>
       {children}
-      {modal && loaded.sdk && <ConnectModal chainId={modal.chainId} onClose={close} />}
+      {modal && loaded.sdk && (
+        <ConnectModal chainId={modal.chainId} view={modal.view} onClose={close} />
+      )}
     </ClientContext.Provider>
   );
 }
@@ -123,6 +129,6 @@ export function useTransportStatus(): WalletConnectStatus | null {
 }
 
 export function useConnectModal() {
-  const { sdk, modal, open, close } = useContextValue();
-  return { open, close, isOpen: modal !== null, isAvailable: sdk !== null };
+  const { sdk, modal, open, openAccount, close } = useContextValue();
+  return { open, openAccount, close, isOpen: modal !== null, isAvailable: sdk !== null };
 }

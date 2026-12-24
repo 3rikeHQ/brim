@@ -19,7 +19,10 @@
   },
   "dependencies": {
     "@3rike-connect/core": "workspace:*",
-    "@stellar/varial-sdk": "7.0.0",
-    "@3rike-connect/stellar": "workspace:*"
+    "@3rike-connect/stellar": "workspace:*",
+    "@albedo-link/intent": "0.12.0",
+    "@creit.tech/xbull-wallet-connect": "0.4.0",
+    "@lobstrco/signer-extension-api": "2.0.0",
+    "@stellar/varial-sdk": "7.0.0"
   }
 }

@@ -1,4 +1,6 @@
 export type { Appearance, Part, ThemeVariables } from "./appearance.js";
+export { AccountPanel, type AccountPanelProps } from "./account.js";
+export { useXlmBalance } from "./balance.js";
 export { ConnectButton } from "./button.js";
 export {
   useConnectFlow,

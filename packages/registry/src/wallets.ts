@@ -15,7 +15,8 @@ const varialLink: LinkTemplate = {
 export const wallets: WalletDefinition[] = [
   {
     id: "varial",
-    name: "Varial",
+    // Freighter was renamed Varial. Many people still have it under the old name.
+    name: "Varial (Freighter)",
     aliases: ["Freighter"],
     transports: ["injected", "walletconnect"],
     chains: STELLAR,
@@ -28,7 +29,8 @@ export const wallets: WalletDefinition[] = [
     id: "lobstr",
     name: "LOBSTR",
     aliases: [],
-    transports: ["walletconnect"],
+    // "injected" is the LOBSTR Signer browser extension.
+    transports: ["injected", "walletconnect"],
     // On a phone it refused a Testnet proposal and accepted a Mainnet one.
     chains: ["stellar:pubnet"],
     guide:
@@ -36,6 +38,58 @@ export const wallets: WalletDefinition[] = [
       "Keep that screen open to receive signature requests.",
     homePage: "https://lobstr.co/",
     // No LOBSTR-published link format found: QR / copy fallback only.
+    mobile: { android: null, ios: null },
+    verification: "pending_device_tests",
+  },
+  {
+    id: "xbull",
+    name: "xBull",
+    aliases: [],
+    transports: ["injected"],
+    chains: STELLAR,
+    web: true,
+    homePage: "https://xbull.app/",
+    mobile: { android: null, ios: null },
+    verification: "pending_device_tests",
+  },
+  {
+    id: "albedo",
+    name: "Albedo",
+    aliases: [],
+    transports: ["injected"],
+    chains: STELLAR,
+    web: true,
+    homePage: "https://albedo.link/",
+    mobile: { android: null, ios: null },
+    verification: "pending_device_tests",
+  },
+  {
+    id: "rabet",
+    name: "Rabet",
+    aliases: [],
+    transports: ["injected"],
+    chains: STELLAR,
+    homePage: "https://rabet.io/",
+    mobile: { android: null, ios: null },
+    verification: "pending_device_tests",
+  },
+  {
+    id: "hana",
+    name: "Hana",
+    aliases: [],
+    transports: ["injected"],
+    chains: STELLAR,
+    homePage: "https://hanawallet.io/",
+    mobile: { android: null, ios: null },
+    verification: "pending_device_tests",
+  },
+  {
+    id: "klever",
+    name: "Klever",
+    aliases: [],
+    transports: ["injected"],
+    chains: STELLAR,
+    homePage: "https://klever.io/",
     mobile: { android: null, ios: null },
     verification: "pending_device_tests",
   },
