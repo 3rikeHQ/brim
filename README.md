@@ -39,10 +39,10 @@ pnpm check      # lint, typecheck, tests, build
 
 ## Layout
 
-| Path             | Contents                                        |
-| ---------------- | ----------------------------------------------- |
-| `apps/dashboard` | Landing page `/`, dashboard `/dashboard`        |
-| `docs`           | Internal decisions and the unsent Reown request |
+| Path             | Contents                                      |
+| ---------------- | --------------------------------------------- |
+| `apps/dashboard` | Landing page `/`, dashboard `/dashboard`      |
+| `docs`           | Design decisions and a draft request to Reown |
 
 ## Deploy
 
@@ -58,3 +58,7 @@ come from [brim-docs](https://github.com/3rikeHQ/brim-docs).
 The API's own variables are listed in the brim-api repository.
 
 See [docs/decisions.md](docs/decisions.md).
+
+## License
+
+[MIT](LICENSE). The fonts in `apps/dashboard/public/fonts` are under the SIL Open Font License. See [CONTRIBUTING.md](CONTRIBUTING.md) to help.

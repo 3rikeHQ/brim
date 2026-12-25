@@ -4,8 +4,8 @@ Source: consolidated plan v2, revision 2.1, 24 December 2026. It supersedes the 
 
 SDK decisions and its gaps are in the SDK repository, `docs/architecture.md`.
 
-1. The SDK is a separate, publishable repository. This one (API, dashboard, internal notes) is
-   not meant to be public. `packages/contracts` over there is the API's shared shape.
+1. The SDK is a separate, publishable repository. The API and dashboard have since moved
+   to their own open-source repositories. `packages/contracts` over there is the API's shared shape.
 2. The backend is a modular monolith and never receives keys, pairing URIs, XDR, signatures or
    wallet addresses.
 3. Login and sessions are Better Auth's, pinned past pnpm's one-day minimum release age. Tenant
