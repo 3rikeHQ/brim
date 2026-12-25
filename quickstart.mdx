@@ -67,3 +67,8 @@ button.onclick = () =>
 </CodeGroup>
 
 The React button says "Connect wallet". Once someone connects, it shows their account and opens a popup with the balance, a copy button and a way to disconnect. For Mainnet, use `stellar:pubnet` and allow Mainnet in the project.
+
+<Warning>
+  A connected address is not proof that the visitor owns it, so never sign someone in with it
+  alone. To prove ownership, have them sign a transaction and verify it on your server.
+</Warning>
