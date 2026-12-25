@@ -17,7 +17,13 @@ export function createAuth(options: {
     // The dashboard proxies /api/auth to us, so cookies are first-party there.
     baseURL: options.dashboardOrigin,
     trustedOrigins: [options.dashboardOrigin],
-    emailAndPassword: { enabled: true, minPasswordLength: 12, requireEmailVerification: true },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 12,
+      requireEmailVerification: true,
+      // Whoever had the old password is signed out.
+      revokeSessionsOnPasswordReset: true,
+    },
     emailVerification: {
       sendOnSignUp: true,
       sendOnSignIn: true,
@@ -32,12 +38,14 @@ export function createAuth(options: {
         storeOTP: "hashed",
         disableSignUp: true,
         overrideDefaultEmailVerification: true,
-        // Codes only prove an address. Nothing else is signed in or reset by email.
+        // Codes prove an address or set a new password. They never sign anyone in alone.
         sendVerificationOTP: async ({ email, otp, type }) => {
-          if (type === "email-verification") await options.sendCode(email, otp);
+          if (type === "email-verification") await options.sendCode(email, otp, "verify");
+          if (type === "forget-password") await options.sendCode(email, otp, "reset");
         },
       }),
     ],
+    disabledPaths: ["/sign-in/email-otp"],
     hooks: {
       // Anyone can sign up with somebody else's address. So until it is proven, the latest
       // sign-up sets the password, and proving it takes that password as well as the code.

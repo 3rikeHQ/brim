@@ -166,12 +166,46 @@ describe("projects", () => {
     );
     expect((await send("sign-in/email", { email, password: mine })).statusCode).toBe(200);
     expect((await send("sign-in/email", { email, password: theirs })).statusCode).toBe(401);
-    // A code signs nobody in and resets nothing, so none is sent for those.
+    // A code never signs anyone in by itself, so none is sent for that.
     codes.delete(email);
-    for (const type of ["sign-in", "forget-password"]) {
-      await send("email-otp/send-verification-otp", { email, type });
-    }
+    await send("email-otp/send-verification-otp", { email, type: "sign-in" });
     expect(codes.has(email)).toBe(false);
+  });
+
+  it("sets a new password with an emailed code and signs out old sessions", async () => {
+    const email = `${randomUUID()}@example.com`;
+    const { cookie } = await signUp(email, "2001:db8:1::1");
+    const send = (url: string, payload: object) =>
+      app.inject({
+        method: "POST",
+        url: `/api/auth/${url}`,
+        remoteAddress: "2001:db8:1::2",
+        headers: { ...PROXY, origin: DASHBOARD },
+        payload,
+      });
+    const password = "a-brand-new-password";
+
+    const unknown = `${randomUUID()}@example.com`;
+    const asked = await send("email-otp/request-password-reset", { email: unknown });
+    expect(asked.statusCode).toBe(200);
+    expect(codes.has(unknown)).toBe(false);
+
+    await send("email-otp/request-password-reset", { email });
+    const reset = await send("email-otp/reset-password", {
+      email,
+      otp: codes.get(email),
+      password,
+    });
+    expect(reset.statusCode).toBe(200);
+
+    const session = await app.inject({
+      method: "GET",
+      url: "/api/auth/get-session",
+      headers: { ...PROXY, cookie },
+    });
+    expect(session.json()).toBeNull();
+    expect((await send("sign-in/email", { email, password })).statusCode).toBe(200);
+    expect((await send("sign-in/email-otp", { email, otp: "000000" })).statusCode).toBe(404);
   });
 
   it("requires sign-in and a trusted origin for writes", async () => {

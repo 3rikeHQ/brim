@@ -27,7 +27,7 @@ if (!resendKey && process.env.NODE_ENV === "production") {
 // Without a key, on a developer's machine, the code is printed instead of sent.
 const sendCode: SendCode = resendKey
   ? resendCodes({ apiKey: resendKey, from: process.env.EMAIL_FROM || "Brim <no-reply@3rike.com>" })
-  : async (email, code) => console.log(`Verification code for ${email}: ${code}`);
+  : async (email, code, purpose) => console.log(`Code to ${purpose} ${email}: ${code}`);
 const pool = createPool(env("DATABASE_URL"));
 await migrate(pool);
 await pruneConnectionDetails(pool);

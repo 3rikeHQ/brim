@@ -1,4 +1,4 @@
-import { resolveTxt as dnsResolveTxt } from "node:dns/promises";
+import { Resolver } from "node:dns/promises";
 import rateLimit from "@fastify/rate-limit";
 import type { ApiErrorBody, ApiErrorCode } from "@brim/contracts";
 import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from "fastify";
@@ -112,12 +112,15 @@ export async function buildApp(options: AppOptions) {
     auth,
   );
 
+  // A name server that never answers must not hold a request open.
+  const dns = new Resolver({ timeout: 3_000, tries: 2 });
+
   managementRoutes(app, {
     pool: options.pool,
     auth: options.auth,
     dashboardOrigin: options.dashboardOrigin,
     limit,
-    resolveTxt: options.resolveTxt ?? dnsResolveTxt,
+    resolveTxt: options.resolveTxt ?? ((name) => dns.resolveTxt(name)),
     keyRateLimit: options.keyRateLimit ?? 120,
     userRateLimit: options.userRateLimit ?? 300,
   });
@@ -129,11 +132,15 @@ export async function buildApp(options: AppOptions) {
     options.connectionInsights,
   );
 
-  app.get("/v1/status", async () => {
-    await options.pool.query("select 1");
-    await options.redis.ping();
-    return { status: "ok" };
-  });
+  app.get(
+    "/v1/status",
+    { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } },
+    async () => {
+      await options.pool.query("select 1");
+      await options.redis.ping();
+      return { status: "ok" };
+    },
+  );
 
   return app;
 }

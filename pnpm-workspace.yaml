@@ -3,6 +3,12 @@ allowBuilds:
   sharp: false
 
 minimumReleaseAgeExclude:
+  - "@usebrim/sdk@0.2.1"
+  - "@usebrim/connector-injected@0.2.0"
+  - "@usebrim/connector-walletconnect@0.2.0"
+  - "@usebrim/core@0.2.0"
+  - "@usebrim/registry@0.2.0"
+  - "@usebrim/stellar@0.2.0"
   - "@usebrim/connector-injected@0.1.1"
   - "@usebrim/connector-walletconnect@0.1.1"
   - "@usebrim/contracts@0.1.1 || 0.2.0"

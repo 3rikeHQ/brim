@@ -7,7 +7,7 @@ The dashboard lives in [brim](https://github.com/3rikeHQ/brim); the SDK in
 ## Run with Docker
 
 ```bash
-AUTH_SECRET=$(openssl rand -base64 32) docker compose up --build   # http://localhost:8787
+AUTH_SECRET=$(openssl rand -hex 32) INTERNAL_API_SECRET=$(openssl rand -hex 32) RESEND_API_KEY=re_... docker compose up --build   # http://localhost:8787
 ```
 
 Migrations run when the server starts.
@@ -34,3 +34,7 @@ value as here. Without it the dashboard and sign-in get `403`.
 
 New accounts prove their email with a 6-digit code, sent with [Resend](https://resend.com). Set
 `RESEND_API_KEY` in production, and `EMAIL_FROM` to an address on a domain verified there.
+
+Behind a proxy, set `BRIM_TRUSTED_PROXIES` to the addresses of every proxy in front of the API,
+or all visitors count as one for rate limits and analytics. For Cloudflare, use
+<https://www.cloudflare.com/ips/> plus whatever sits between Cloudflare and this server.

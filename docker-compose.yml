@@ -1,5 +1,5 @@
 # The whole API stack on one machine. Needs AUTH_SECRET and INTERNAL_API_SECRET, each from
-# openssl rand -hex 32
+# openssl rand -hex 32. Also needs RESEND_API_KEY.
 services:
   api:
     build: .
@@ -10,6 +10,9 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
       INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET}
       DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost:3000}
+      RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY}
+      EMAIL_FROM: ${EMAIL_FROM:-Brim <no-reply@3rike.com>}
+      BRIM_TRUSTED_PROXIES: ${BRIM_TRUSTED_PROXIES:-}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
