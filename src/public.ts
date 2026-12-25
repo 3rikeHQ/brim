@@ -43,7 +43,10 @@ export function publicRoutes(
 ) {
   const config = { rateLimit: { max: rateLimit, timeWindow: "1 minute" } };
 
-  /** The one gate for SDK requests: a known, active project on a verified origin. */
+  /**
+   * The one gate for SDK requests: a known, active project. Verifying sites is optional.
+   * Once a project has a verified one, only its verified sites get through.
+   */
   async function authorize(request: FastifyRequest, reply: FastifyReply) {
     const origin = request.headers.origin;
     reply.header("vary", "Origin");
@@ -57,11 +60,12 @@ export function publicRoutes(
     const project = rows[0];
     if (!project) throw new ApiError(404, "INVALID_PROJECT", "Unknown project ID");
 
-    const verified = await pool.query(
-      "select 1 from project_domains where project_id = $1 and origin = $2 and status = 'verified'",
+    const { rows: sites } = await pool.query<{ listed: boolean; allowed: boolean }>(
+      `select count(*) > 0 as listed, coalesce(bool_or(origin = $2), false) as allowed
+       from project_domains where project_id = $1 and status = 'verified'`,
       [project.id, origin ?? ""],
     );
-    if (!origin || !verified.rowCount) {
+    if (!origin || (sites[0]!.listed && !sites[0]!.allowed)) {
       throw new ApiError(403, "ORIGIN_UNVERIFIED", "This origin is not verified for the project");
     }
     if (project.status !== "active") {

@@ -385,7 +385,7 @@ describe("secret keys and activity", () => {
 });
 
 describe("domains, SDK config, dashboard and analytics", () => {
-  it("serves config only after DNS ownership is proven", async () => {
+  it("answers any site until one is verified, and then only verified ones", async () => {
     const { owner, project } = await tenant("production");
     const origin = "https://app.example.com";
     const added = (
@@ -394,8 +394,9 @@ describe("domains, SDK config, dashboard and analytics", () => {
     const verify = () =>
       owner.call("POST", `/internal/projects/${project.id}/domains/${added.id}/verify`);
 
-    const blocked = await config(project.publicId, origin);
-    expect(blocked.json().error.code).toBe("ORIGIN_UNVERIFIED");
+    // Nothing is verified yet, so adding a site locks nobody out.
+    expect((await config(project.publicId, "https://anywhere.example.org")).statusCode).toBe(200);
+    expect((await config(project.publicId)).statusCode).toBe(403);
 
     dns.set(added.challenge.name, [["brim-verification=wrong"]]);
     expect((await verify()).json().error.code).toBe("VERIFICATION_FAILED");
@@ -416,9 +417,11 @@ describe("domains, SDK config, dashboard and analytics", () => {
     );
     expect((await config(project.publicId)).statusCode).toBe(403);
 
-    // Revoking removes access.
+    // Removing the last verified site opens the project to any site again.
     await owner.call("DELETE", `/internal/projects/${project.id}/domains/${added.id}`);
-    expect((await config(project.publicId, origin)).statusCode).toBe(403);
+    expect((await config(project.publicId, "https://app.example.com.evil.test")).statusCode).toBe(
+      200,
+    );
   });
 
   it("refuses an expired challenge", async () => {
