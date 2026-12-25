@@ -1,0 +1,38 @@
+---
+title: "Sign a message"
+description: "Prove someone holds an account, without a transaction."
+---
+
+<Note>Message signing comes with the next release of the SDK. It is not in 0.2.2.</Note>
+
+A connected address can be typed by anyone. A signed message proves the visitor holds its key, which is what you need to sign someone in.
+
+## Which wallets can
+
+The Varial extension, and phone wallets that approve `stellar_signMessage`. Others connect and sign transactions as before, so check before you offer it.
+
+```js
+const account = client.getActiveAccount("stellar:testnet");
+if (account && client.getCapabilities(account).includes("signMessage")) {
+  const { signedMessage } = await client.signMessage(account, message);
+  // Send address, message and signedMessage to your server.
+}
+```
+
+A message is up to 1024 bytes. The signature is base64 and follows [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md). The SDK checks it against the account before you get it.
+
+## Check it on your server
+
+Never trust the browser's word. Verify the signature again:
+
+```bash
+npm install @usebrim/stellar
+```
+
+```js
+import { verifySignedMessage } from "@usebrim/stellar";
+
+const ok = verifySignedMessage({ message, signature: signedMessage, address });
+```
+
+Put a random value from your server in the message, and accept it once. Otherwise anyone who sees a signature can send it again.

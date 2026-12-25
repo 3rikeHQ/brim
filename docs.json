@@ -33,6 +33,7 @@
               "quickstart",
               "account",
               "sign",
+              "sign-message",
               "theming",
               "custom-ui"
             ]
