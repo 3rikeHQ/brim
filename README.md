@@ -34,6 +34,9 @@ pnpm dev                    # http://localhost:5173
 | `/`           | The SDK without a UI layer  | No                              |
 | `/react.html` | Themes and custom wallet UI | Yes: set `VITE_BRIM_PROJECT_ID` |
 
+Both pages can sign a message with a connected account, and `/` can sign a transaction too. Messages work with the
+Varial extension and with phone wallets that allow it.
+
 ## Settings
 
 | Variable                        | What it is                                                        |

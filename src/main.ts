@@ -7,6 +7,7 @@ import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@usebrim/stella
 import { Asset, Networks, Operation, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
 import QRCode from "qrcode";
 import { apiUrl, metadata } from "./api.js";
+import { signAndVerify } from "./message.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const walletConnectProjectId: string = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? "";
@@ -149,6 +150,9 @@ function render() {
     2,
   );
   renderConnections();
+  const signer = messageAccount();
+  $<HTMLButtonElement>("message").disabled =
+    !signer || !client.getCapabilities(signer).includes("signMessage");
   $<HTMLButtonElement>("sign").disabled = !client.getActiveAccount(STELLAR_TESTNET);
 
   const signing = latest?.status === "awaiting_wallet" ? latest : null;
@@ -201,6 +205,22 @@ $("cancel").onclick = () => {
 };
 $("open").onclick = () => log("launching wallet link");
 $("copy").onclick = () => void navigator.clipboard.writeText(pairingUri);
+
+const messageAccount = () =>
+  client.getActiveAccount($<HTMLSelectElement>("chain").value as ChainId);
+$("chain").onchange = () => render();
+
+$("message").onclick = async () => {
+  const target = messageAccount();
+  if (!target) return;
+  try {
+    log("message signature requested");
+    const ok = await signAndVerify(client, target);
+    log(ok ? "message signed and verified" : "the signature does not match the account");
+  } catch (error) {
+    fail(error);
+  }
+};
 
 async function buildPayment(address: string) {
   const account = await new rpc.Server(rpcUrl).getAccount(address);

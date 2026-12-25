@@ -2,6 +2,7 @@ import {
   ConnectButton,
   ConnectPanel,
   ConnectProvider,
+  useActiveAccount,
   useBrim,
   useConnectFlow,
   useConnections,
@@ -13,6 +14,7 @@ import { STELLAR_PUBNET, STELLAR_TESTNET } from "@usebrim/stellar";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { apiUrl, metadata } from "./api.js";
+import { signAndVerify } from "./message.js";
 
 const projectId: string = import.meta.env.VITE_BRIM_PROJECT_ID ?? "";
 const options: ConnectOptions = {
@@ -68,6 +70,38 @@ function Connected() {
         </li>
       ))}
     </ul>
+  );
+}
+
+function SignMessage() {
+  const { client } = useBrim();
+  const account = useActiveAccount();
+  const [result, setResult] = useState("");
+  const [busy, setBusy] = useState(false);
+  const able = !!account && !!client?.getCapabilities(account).includes("signMessage");
+
+  const sign = async () => {
+    if (!client || !account) return;
+    setBusy(true);
+    setResult("Check your wallet…");
+    try {
+      const ok = await signAndVerify(client, account);
+      setResult(ok ? "Signed and verified." : "The signature does not match the account.");
+    } catch (error) {
+      setResult((error as Error).message);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="row">
+      <button disabled={!able || busy} onClick={() => void sign()}>
+        Sign a message
+      </button>
+      <span role="status">
+        {result || (account && !able ? "This wallet cannot sign messages." : "")}
+      </span>
+    </div>
   );
 }
 
@@ -184,6 +218,7 @@ function Demo() {
 
         <h2>Connected</h2>
         <Connected />
+        <SignMessage />
       </main>
     </ConnectProvider>
   );
