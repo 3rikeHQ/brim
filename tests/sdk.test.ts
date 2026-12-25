@@ -115,6 +115,53 @@ it("uploads a sanitized connection trace only when requested", async () => {
   expect(JSON.parse(body)).toEqual({ entries: sdk.getDiagnosticLogs() });
 });
 
+it("reports a connection approved while the page was reloading, once", async () => {
+  const storage = memoryStorage();
+  const before = await setup(policy({ customerProjectId: SAVED }), { analytics: true, storage });
+  before.fake.client.connect = async () => ({
+    uri: "wc:asked@2?symKey=x",
+    approval: () => new Promise(() => {}),
+  });
+  await new Promise<void>((shown) => {
+    void before.client.connectWallet({
+      walletId: "walletconnect",
+      chains: [STELLAR_TESTNET],
+      onPairingUri: () => shown(),
+    });
+  });
+  const approved = {
+    topic: "mine",
+    pairingTopic: "asked",
+    expiry: Math.floor(Date.now() / 1000) + 600,
+    peer: { metadata: { name: "Wallet" } },
+    namespaces: {
+      stellar: {
+        accounts: [`${STELLAR_TESTNET}:${before.fake.stellarAccount()}`],
+        methods: ["stellar_signXDR"],
+        events: [],
+      },
+    },
+  };
+  before.fake.client.session.getAll = () => [approved] as never;
+
+  const report = vi.fn();
+  const reload = async () => {
+    const page = await setup(policy({ customerProjectId: SAVED }), {
+      analytics: true,
+      storage,
+      createSignClient: async () => before.fake.client,
+    });
+    page.server.onReport = report;
+    await page.client.initialize();
+    expect(page.client.getConnections()).toHaveLength(1);
+  };
+  await reload();
+  await reload();
+  expect(report).toHaveBeenCalledExactlyOnceWith(
+    JSON.stringify({ wallet: "walletconnect", outcome: "connected" }),
+  );
+});
+
 it("requests IP retention only with analytics and the explicit IP setting", async () => {
   const sdk = await setup(policy({ customerProjectId: SAVED }), {
     analytics: true,

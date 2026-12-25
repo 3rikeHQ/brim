@@ -181,6 +181,12 @@ export async function createBrim(options: ConnectOptions) {
       if (blocked) throw blocked;
       return connector.request(request);
     },
+    subscribe: (listener) =>
+      connector.subscribe((event) => {
+        // Approved after a reload, so no connectWallet call is left to report it.
+        if (event.type === "added") reportRestored(event.session.walletId);
+        listener(event);
+      }),
   });
 
   /** Asks the relay for a pairing and throws it away. Nothing is shown to any wallet. */
@@ -328,11 +334,18 @@ export async function createBrim(options: ConnectOptions) {
       }),
     });
   };
+  const reportable = (walletId: string) =>
+    Object.hasOwn(ANALYTICS_WALLETS, walletId)
+      ? (walletId as ConnectionReport["wallet"])
+      : undefined;
+  function reportRestored(walletId: string) {
+    const wallet = reportable(walletId);
+    remember(wallet, "info", "CONNECTED");
+    if (options.analytics && wallet) void sendConnectionReport(wallet, "connected").catch(() => {});
+  }
   const connectWallet = client.connectWallet;
   client.connectWallet = async (input) => {
-    const wallet = Object.hasOwn(ANALYTICS_WALLETS, input.walletId)
-      ? (input.walletId as ConnectionReport["wallet"])
-      : undefined;
+    const wallet = reportable(input.walletId);
     let outcome: ConnectionReport["outcome"] = "connected";
     remember(wallet, "info", "CONNECT_STARTED");
     try {
