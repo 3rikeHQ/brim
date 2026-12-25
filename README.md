@@ -1,7 +1,23 @@
-# Brim API
+<p align="center">
+  <a href="https://brim.3rike.com/docs">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/dark.svg">
+      <img src="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/light.svg" alt="Brim" width="174">
+    </picture>
+  </a>
+</p>
 
-Projects, allowed sites, secret keys, SDK config, connection tests and analytics for Brim.
-The dashboard lives in [brim](https://github.com/3rikeHQ/brim); the SDK in
+<h1 align="center">Brim API</h1>
+
+<p align="center">Projects, sites, secret keys, SDK config and analytics for Brim.</p>
+
+<p align="center">
+  <a href="https://brim.3rike.com/docs"><strong>Documentation</strong></a> ·
+  <a href="https://brim.3rike.com/dashboard">Dashboard</a> ·
+  <a href="https://www.npmjs.com/org/usebrim">npm</a>
+</p>
+
+The dashboard lives in [brim](https://github.com/3rikeHQ/brim) and the SDK in
 [brim-sdk](https://github.com/3rikeHQ/brim-sdk).
 
 ## Run with Docker
