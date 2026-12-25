@@ -198,14 +198,14 @@ importers:
         specifier: 0.2.0
         version: 0.2.0
       '@usebrim/react':
-        specifier: 0.2.0
-        version: 0.2.0(debug@4.4.3)(react@19.3.1)(typescript@6.0.3)
+        specifier: 0.2.1
+        version: 0.2.1(debug@4.4.3)(react@19.3.1)(typescript@6.0.3)
       '@usebrim/registry':
         specifier: 0.2.0
         version: 0.2.0
       '@usebrim/sdk':
-        specifier: 0.2.0
-        version: 0.2.0(debug@4.4.3)(typescript@6.0.3)
+        specifier: 0.2.1
+        version: 0.2.1(debug@4.4.3)(typescript@6.0.3)
       '@usebrim/stellar':
         specifier: 0.2.0
         version: 0.2.0(debug@4.4.3)
@@ -457,8 +457,8 @@ packages:
     resolution: {integrity: sha512-5orfGEN/m27l8NJwQVf7AFgzUJvxEZKi8EvJKQ/Bot7Hz8/+etavsEid1AMDS4y1VyPPw9YtWX0Tno4AFKDQ7Q==}
     engines: {node: '>=22.12.0'}
 
-  '@usebrim/react@0.2.0':
-    resolution: {integrity: sha512-Wz+1rVcZe41yyNxASs11PLIiSMFkQpAi10IcP2kbNY9qcnGIlXEe0ATqnEXG7T2aMsBWLgGVsTBDZ+t24LahoQ==}
+  '@usebrim/react@0.2.1':
+    resolution: {integrity: sha512-euOmmzdzmF6kq83SOCijtq+EceeKUiwDyk1WsktyjLgdAVVZ7gsX1CnK7SFIhSNh82HyTFJDxnW6tDgitacDVQ==}
     peerDependencies:
       react: '>=18'
 
@@ -466,8 +466,8 @@ packages:
     resolution: {integrity: sha512-YjSsf8eu3GHD5wTi5FE8g6xBst5iHI4Az/DhyRJFGws4p4cMJ5m7viXskR1hxGTHY9cAQq7xsCQFmMS4fYfYIg==}
     engines: {node: '>=22.12.0'}
 
-  '@usebrim/sdk@0.2.0':
-    resolution: {integrity: sha512-P3FF382RniElgty3CtnLXBVS9Wl2w+CSb5H1mZERW1vlW5imHOWGpp9ZzOj/5YHWiBjsA8Icl7PUl3dBT5s3uA==}
+  '@usebrim/sdk@0.2.1':
+    resolution: {integrity: sha512-XPiP9+MZZvv3ku3Wx1rH/3xw8SeXD8vBRMbr8FrlK1Ld+nHb5GrM7UZlC8iu6zJ2sDimJ35Zhruhagk4HU4l4g==}
 
   '@usebrim/stellar@0.2.0':
     resolution: {integrity: sha512-e0jaJrmQVlaH9t0FY3PkwDGkCZteCqdbrMSUaeJvzAMEDhdjajXpQTuziWIxNCGvw+smsRcM19m+jeB1q0yHHg==}
@@ -1439,11 +1439,11 @@ snapshots:
 
   '@usebrim/core@0.2.0': {}
 
-  '@usebrim/react@0.2.0(debug@4.4.3)(react@19.3.1)(typescript@6.0.3)':
+  '@usebrim/react@0.2.1(debug@4.4.3)(react@19.3.1)(typescript@6.0.3)':
     dependencies:
       '@usebrim/core': 0.2.0
       '@usebrim/registry': 0.2.0
-      '@usebrim/sdk': 0.2.0(debug@4.4.3)(typescript@6.0.3)
+      '@usebrim/sdk': 0.2.1(debug@4.4.3)(typescript@6.0.3)
       qrcode: 1.5.4
       react: 19.3.1
     transitivePeerDependencies:
@@ -1477,7 +1477,7 @@ snapshots:
     dependencies:
       '@usebrim/core': 0.2.0
 
-  '@usebrim/sdk@0.2.0(debug@4.4.3)(typescript@6.0.3)':
+  '@usebrim/sdk@0.2.1(debug@4.4.3)(typescript@6.0.3)':
     dependencies:
       '@usebrim/connector-injected': 0.2.0(debug@4.4.3)
       '@usebrim/connector-walletconnect': 0.2.0(typescript@6.0.3)
