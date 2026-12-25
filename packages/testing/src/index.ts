@@ -1,7 +1,7 @@
 import type { SignClientLike } from "@usebrim/connector-walletconnect";
 import { namespaceOf, ConnectError, type ChainAdapter, type ChainId } from "@usebrim/core";
 import { passphraseFor, STELLAR_TESTNET } from "@usebrim/stellar";
-import { Account, Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Account, Asset, hash, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 
 export function testPayment(source: string, chainId: ChainId = STELLAR_TESTNET, amount = "1") {
   return new TransactionBuilder(new Account(source, "1"), {
@@ -18,6 +18,12 @@ export function signXdr(xdr: string, keypair: Keypair, chainId: ChainId = STELLA
   const tx = TransactionBuilder.fromXdr(xdr, passphraseFor(chainId));
   tx.sign(keypair);
   return tx.toXdr();
+}
+
+/** What a wallet returns for SEP-53: the base64 signature. */
+export function signMessage(message: string, keypair: Keypair) {
+  const signature = keypair.sign(hash(Buffer.from(`Stellar Signed Message:\n${message}`)));
+  return Buffer.from(signature).toString("base64");
 }
 
 export function memoryStorage() {
@@ -81,7 +87,14 @@ export function fakeSignClient() {
   let onRelayerError: (error: unknown) => void = () => {};
 
   /** Signs like a wallet: Stellar with the source account's key, mocks by echoing it. */
-  async function sign({ chainId, request }: RequestParams): Promise<unknown> {
+  async function sign({ topic, chainId, request }: RequestParams): Promise<unknown> {
+    if (request.method === "stellar_signMessage") {
+      const { message } = request.params as { message: string };
+      const account = sessions
+        .find((s) => s.topic === topic)!
+        .namespaces.stellar!.accounts.find((a) => a.startsWith(`${chainId}:`))!;
+      return { signature: signMessage(message, keys.get(account.split(":").at(-1)!)!) };
+    }
     if (request.method !== "stellar_signXDR") {
       return { signedBy: (request.params as MockPayload).from };
     }

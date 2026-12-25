@@ -21,6 +21,14 @@ export type VarialApi = {
     xdr: string,
     opts: { networkPassphrase: string; address: string },
   ): Promise<{ signedTxXdr: string; signerAddress: string; error?: ApiError }>;
+  signMessage(
+    message: string,
+    opts: { networkPassphrase: string; address: string },
+  ): Promise<{
+    signedMessage: string | Uint8Array | null;
+    signerAddress: string;
+    error?: ApiError;
+  }>;
   disconnect(): Promise<{ error?: ApiError }>;
 };
 
@@ -51,7 +59,11 @@ export function createVarialConnector(options: VarialOptions = {}): Connector {
     connectionId: CONNECTION_ID,
     walletId: "varial",
     scopes: [
-      { chainId, accounts: [toAccountId(chainId, address)], operations: ["signTransaction"] },
+      {
+        chainId,
+        accounts: [toAccountId(chainId, address)],
+        operations: ["signTransaction", "signMessage"],
+      },
     ],
   });
 
@@ -116,7 +128,8 @@ export function createVarialConnector(options: VarialOptions = {}): Connector {
     },
 
     async request({ chainId, address, operation, payload }) {
-      if (operation !== "signTransaction" || typeof payload !== "string") {
+      const supported = operation === "signTransaction" || operation === "signMessage";
+      if (!supported || typeof payload !== "string") {
         throw new ConnectError("UNSUPPORTED_METHOD", `${operation} is not supported`);
       }
       const wallet = await api();
@@ -124,6 +137,17 @@ export function createVarialConnector(options: VarialOptions = {}): Connector {
       check(current.error);
       if (current.address !== address) {
         throw new ConnectError("ACCOUNT_MISMATCH", "Active Varial account changed");
+      }
+      if (operation === "signMessage") {
+        const answer = await wallet.signMessage(payload, {
+          networkPassphrase: passphraseFor(chainId),
+          address,
+        });
+        check(answer.error);
+        return {
+          signedMessage: base64(answer.signedMessage),
+          signerAddress: answer.signerAddress,
+        };
       }
       const result = await wallet.signTransaction(payload, {
         networkPassphrase: passphraseFor(chainId),
@@ -138,6 +162,12 @@ export function createVarialConnector(options: VarialOptions = {}): Connector {
       return () => void listeners.delete(listener);
     },
   };
+}
+
+/** Older extensions answer with bytes, newer ones with base64. */
+function base64(signature: string | Uint8Array | null): string {
+  if (typeof signature === "string") return signature;
+  return signature ? btoa(String.fromCharCode(...signature)) : "";
 }
 
 function check(error: ApiError | undefined): void {

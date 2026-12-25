@@ -482,6 +482,15 @@ export function createClient(options: ClientOptions) {
     ): Promise<T> {
       return execute(target, "signTransaction", transaction, request.signal) as Promise<T>;
     },
+
+    /** Proves control of the account without a transaction. Check `getCapabilities` first. */
+    async signMessage<T = unknown>(
+      target: SigningTarget,
+      message: unknown,
+      request: { signal?: AbortSignal } = {},
+    ): Promise<T> {
+      return execute(target, "signMessage", message, request.signal) as Promise<T>;
+    },
   };
 }
 

@@ -1,5 +1,6 @@
 import { ConnectError, type ChainAdapter, type ChainId } from "@usebrim/core";
 import { Networks, StrKey } from "@stellar/stellar-sdk";
+import { messageOf, verifySignedMessage } from "./message.js";
 import { parseTransaction, verifySignedTransaction } from "./xdr.js";
 
 export const STELLAR_PUBNET = "stellar:pubnet" satisfies ChainId;
@@ -17,6 +18,8 @@ export function passphraseFor(chainId: ChainId): string {
 }
 
 export type SignedStellarTransaction = { signedTxXdr: string; signerAddress?: string };
+/** `signedMessage` is the base64 signature. The message itself is what you passed in. */
+export type SignedStellarMessage = { signedMessage: string; signerAddress?: string };
 
 function xdrOf(payload: unknown): string {
   if (typeof payload !== "string" || !payload) {
@@ -44,16 +47,48 @@ export function stellarAdapter(): ChainAdapter {
           return { signedTxXdr: signed } satisfies SignedStellarTransaction;
         },
       },
+      signMessage: {
+        method: "stellar_signMessage",
+        encode: (payload) => ({ message: messageOf(payload) }),
+        decode(response) {
+          const { signature } = (response ?? {}) as { signature?: unknown };
+          if (typeof signature !== "string" || !signature) {
+            throw new ConnectError("INVALID_RESPONSE", "Wallet response has no signature");
+          }
+          return { signedMessage: signature } satisfies SignedStellarMessage;
+        },
+      },
     },
 
     validatePayload(operation, payload, chainId) {
+      if (operation === "signMessage") {
+        messageOf(payload);
+        return;
+      }
       if (operation !== "signTransaction") {
         throw new ConnectError("UNSUPPORTED_METHOD", `${operation} is not implemented`);
       }
       parseTransaction(xdrOf(payload), passphraseFor(chainId));
     },
 
-    validateResult({ payload, result, chainId, address }) {
+    validateResult({ operation, payload, result, chainId, address }) {
+      if (operation === "signMessage") {
+        const answer = result as SignedStellarMessage | null;
+        if (typeof answer?.signedMessage !== "string") {
+          throw new ConnectError("INVALID_RESPONSE", "No signature returned");
+        }
+        const signature = answer.signedMessage;
+        const signed =
+          (!answer.signerAddress || answer.signerAddress === address) &&
+          verifySignedMessage({ message: messageOf(payload), signature, address });
+        if (!signed) {
+          throw new ConnectError(
+            "SIGNATURE_VALIDATION_FAILED",
+            "The signature is not the requested account signing this message",
+          );
+        }
+        return;
+      }
       const signed = result as SignedStellarTransaction | null;
       if (typeof signed?.signedTxXdr !== "string") {
         throw new ConnectError("INVALID_RESPONSE", "No signed transaction returned");

@@ -14,7 +14,14 @@ import {
 } from "@usebrim/core";
 import { wallets } from "@usebrim/registry";
 import { passphraseFor, STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@usebrim/stellar";
-import { fakeSignClient, memoryStorage, mockAdapter, signXdr, testPayment } from "@usebrim/testing";
+import {
+  fakeSignClient,
+  memoryStorage,
+  mockAdapter,
+  signMessage,
+  signXdr,
+  testPayment,
+} from "@usebrim/testing";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -325,7 +332,7 @@ describe("connection lifecycle", () => {
     const { client, fake } = setup();
     fake.next({
       accounts: { [STELLAR_TESTNET]: [fake.stellarAccount()] },
-      methods: ["stellar_signMessage"],
+      methods: ["stellar_getNetwork"],
     });
     await expect(
       client.connectWallet({ walletId: "walletconnect", chains: [STELLAR_TESTNET] }),
@@ -389,6 +396,42 @@ describe("connection lifecycle", () => {
   });
 });
 
+describe("message signing over WalletConnect", () => {
+  it("returns a signature only when it is the account signing that message", async () => {
+    const { client, fake, stellar } = setup();
+    const { target } = await stellar();
+    expect(client.getCapabilities(target)).toContain("signMessage");
+    await expect(client.signMessage(target, "Sign in")).resolves.toHaveProperty("signedMessage");
+    expect(fake.requests.at(-1)!.request).toEqual({
+      method: "stellar_signMessage",
+      params: { message: "Sign in" },
+    });
+    fake.respond = async () => ({ signature: signMessage("Sign in", Keypair.random()) });
+    await expect(client.signMessage(target, "Sign in")).rejects.toMatchObject({
+      code: "SIGNATURE_VALIDATION_FAILED",
+    });
+  });
+
+  it("never sends a message to a wallet that did not approve it", async () => {
+    const { client, fake } = setup();
+    const address = fake.stellarAccount();
+    fake.next({ accounts: { [STELLAR_TESTNET]: [address] }, methods: ["stellar_signXDR"] });
+    const connection = await client.connectWallet({
+      walletId: "walletconnect",
+      chains: [STELLAR_TESTNET],
+    });
+    const target: SigningTarget = {
+      connectionId: connection.connectionId,
+      chainId: STELLAR_TESTNET,
+      accountId: `${STELLAR_TESTNET}:${address}`,
+    };
+    await expect(client.signMessage(target, "Sign in")).rejects.toMatchObject({
+      code: "UNSUPPORTED_METHOD",
+    });
+    expect(fake.requests).toEqual([]);
+  });
+});
+
 describe("varial extension", () => {
   const keypair = Keypair.random();
   const api = (overrides: Partial<VarialApi> = {}): VarialApi => ({
@@ -399,6 +442,11 @@ describe("varial extension", () => {
     getNetwork: async () => ({ networkPassphrase: passphraseFor(STELLAR_TESTNET) }),
     signTransaction: async (xdr) => ({
       signedTxXdr: signXdr(xdr, keypair),
+      signerAddress: keypair.publicKey(),
+    }),
+    signMessage: async (message) => ({
+      // Older extensions answer with bytes.
+      signedMessage: Uint8Array.from(Buffer.from(signMessage(message, keypair), "base64")),
       signerAddress: keypair.publicKey(),
     }),
     disconnect: async () => ({}),
@@ -420,6 +468,20 @@ describe("varial extension", () => {
     await direct.connect(context);
     await expect(direct.request(request())).resolves.toHaveProperty("signedTxXdr");
     await expect(direct.restore()).resolves.toHaveLength(1);
+  });
+
+  it("signs a message, whichever form the extension answers in", async () => {
+    const direct = connector();
+    await direct.connect(context);
+    const answer = await direct.request({
+      ...request(),
+      operation: "signMessage",
+      payload: "Sign in",
+    });
+    expect(answer).toEqual({
+      signedMessage: signMessage("Sign in", keypair),
+      signerAddress: keypair.publicKey(),
+    });
   });
 
   it("refuses an extension on the wrong network", async () => {

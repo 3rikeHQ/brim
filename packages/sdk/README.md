@@ -56,6 +56,31 @@ export async function sign(client: Client, xdr: string) {
 }
 ```
 
+## Sign a message
+
+Not every wallet can: today the Varial extension, and phone wallets that approve
+`stellar_signMessage`. Check before you offer it. Messages are up to 1024 bytes.
+
+```ts
+import type { SignedStellarMessage } from "@usebrim/stellar";
+
+export async function signIn(client: Client, message: string) {
+  const account = client.getActiveAccount("stellar:testnet")!;
+  if (!client.getCapabilities(account).includes("signMessage")) return null;
+  const { signedMessage } = await client.signMessage<SignedStellarMessage>(account, message);
+  return signedMessage; // base64, SEP-53
+}
+```
+
+On your server, check it against the address before you trust it. Put a random value in the
+message that works only once, or a copied signature logs the copier in.
+
+```ts
+import { verifySignedMessage } from "@usebrim/stellar";
+
+const ok = verifySignedMessage({ message, signature, address });
+```
+
 ## Wallets on a phone
 
 QR codes and wallet apps need a [Reown](https://dashboard.reown.com) project ID. Save it in your Brim project, or pass it as `walletConnectProjectId`.
@@ -148,4 +173,4 @@ export async function report(brim: Awaited<ReturnType<typeof createBrim>>) {
 ## A connected address is not a login
 
 The SDK checks that a signature matches the connected address, but connecting alone does not prove
-the visitor owns it. To sign someone in, have them sign a transaction and verify it on your server.
+the visitor owns it. To sign someone in, have them sign a message and verify it on your server.
