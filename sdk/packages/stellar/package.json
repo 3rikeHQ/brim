@@ -1,11 +1,13 @@
 {
   "name": "@usebrim/stellar",
+  "homepage": "https://brim.3rike.com/docs",
+  "bugs": "https://github.com/3rikeHQ/brim/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/3rikeHQ/brim.git",
     "directory": "sdk/packages/stellar"
   },
-  "version": "0.3.2",
+  "version": "0.3.3",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

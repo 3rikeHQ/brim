@@ -50,7 +50,7 @@ pnpm check      # lint, typecheck, tests, build
 | `INTERNAL_API_SECRET` | `dashboard` | The same value the API has; server only                    |
 | `NEXT_PUBLIC_API_URL` | `dashboard` | The public API address shown in code samples, set at build |
 
-Pushes do not deploy. Run the **Deploy** workflow with **production** ticked. The docs at `/docs`
+Vercel builds and deploys the dashboard on every push to `main`. The docs at `/docs`
 come from [docs](docs).
 
 The API's own variables are listed in [apps/api](apps/api).
