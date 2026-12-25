@@ -120,7 +120,7 @@ function Steps() {
       </li>
       <li>
         <b>Add your site</b>
-        <span>Localhost works straight away. A live domain needs one DNS record.</span>
+        <span>Recommended. It stops other sites using your project ID.</span>
       </li>
       <li>
         <b>Wrap your app</b>

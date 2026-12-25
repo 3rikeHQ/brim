@@ -104,6 +104,7 @@ function Sites() {
   const [records, setRecords] = useState<Record<string, Challenge>>({});
   const [removing, setRemoving] = useState<Domain | null>(null);
   const local = project.environment === "development";
+  const verified = project.domains.filter((domain) => domain.status === "verified").length;
 
   const add = (origin: string, form?: HTMLFormElement) =>
     work.run("add", async () => {
@@ -121,10 +122,15 @@ function Sites() {
   return (
     <Step id="site" title="Your site">
       <p>
-        The SDK only answers on sites you list here.{" "}
+        Recommended. Your project ID is public, and listing your sites stops other sites using it.{" "}
         {local
           ? "Localhost works straight away. A live domain needs one DNS record."
           : "Each one needs a DNS record, to show that it is yours."}
+      </p>
+      <p className="hint">
+        {verified
+          ? "Only the verified sites below can use it, so list every address you run your app on."
+          : "Right now any site can use it. Once one is verified, only verified sites can."}
       </p>
       {project.domains.length > 0 && (
         <ul className="rows">
@@ -239,8 +245,17 @@ function Sites() {
           }
         >
           <p>
-            Wallet connection will stop working on{" "}
-            <b className="font-medium text-ink">{removing.origin}</b>, at most a minute from now.
+            {removing.status !== "verified" ? (
+              <>This only takes it off your list.</>
+            ) : verified > 1 ? (
+              <>
+                Wallet connection will stop working on{" "}
+                <b className="font-medium text-ink">{removing.origin}</b>, at most a minute from
+                now.
+              </>
+            ) : (
+              <>This is your last verified site. Without it, any site can use your project ID.</>
+            )}
           </p>
         </Confirm>
       )}

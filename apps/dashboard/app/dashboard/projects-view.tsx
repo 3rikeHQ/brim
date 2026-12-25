@@ -106,9 +106,9 @@ function ProjectRow({ id, name, environment, networks, status, ...project }: Pro
 }
 
 const ENVIRONMENTS: Record<ProjectEnvironment, string> = {
-  development: "Localhost works straight away.",
-  staging: "For trying things on a live domain. Localhost is refused.",
-  production: "For your real users. Localhost is refused.",
+  development: "For building on your own machine.",
+  staging: "For trying things before your users do.",
+  production: "For your real users.",
 };
 
 function CreateProject({ teams, onClose }: { teams: Team[]; onClose: () => void }) {
