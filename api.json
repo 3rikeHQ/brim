@@ -814,7 +814,7 @@
             }
           }
         },
-        "description": "Send back the `revision` you read. Leave out the ID to keep the saved one.",
+        "description": "Send back the `revision` you read. Leave out the ID to keep the saved one. A secret key cannot set a different WalletConnect ID; sign in to the dashboard for that.",
         "requestBody": {
           "required": true,
           "content": {
@@ -839,73 +839,6 @@
                   "revision"
                 ],
                 "additionalProperties": false
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "secretKey": []
-          }
-        ]
-      }
-    },
-    "/v1/projects/{id}/transport-config/walletconnect-id": {
-      "delete": {
-        "tags": [
-          "Phone wallets"
-        ],
-        "summary": "Remove the saved WalletConnect ID",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "The ID in your project's dashboard address. Not the public project ID.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The settings",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransportConfig"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, unknown or revoked secret key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
               }
             }
           }
