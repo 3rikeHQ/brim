@@ -1,30 +1,30 @@
-# Brim
+<p align="center">
+  <a href="https://brim.3rike.com/docs">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/dark.svg">
+      <img src="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/light.svg" alt="Brim" width="174">
+    </picture>
+  </a>
+</p>
 
-Wallet connection and signing for Stellar apps. This repository contains the landing page, docs and
-developer dashboard. The API is in [brim-api](https://github.com/3rikeHQ/brim-api). The SDK lives in its own repository and is installed here from npm (`@usebrim/*`).
+<h1 align="center">Brim</h1>
 
-To track wallet connection outcomes, pass `analytics: true` to `createBrim` on your verified site.
-Open **Analytics** in the dashboard to compare projects, or select a project there to see its own
-daily totals and wallet breakdown.
+<p align="center">Wallet connection and signing for Stellar apps.</p>
 
-Device breakdowns describe the browser running the SDK. To show approximate locations by
-country, install a local GeoIP or GeoLite2 Country database and set `BRIM_GEOIP_DATABASE` to its
-`.mmdb` path. The API looks up countries locally. The dashboard map uses
-[Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/).
+<p align="center">
+  <a href="https://brim.3rike.com/docs"><strong>Documentation</strong></a> ·
+  <a href="https://brim.3rike.com/dashboard">Dashboard</a> ·
+  <a href="https://www.npmjs.com/org/usebrim">npm</a>
+</p>
 
-Set `analyticsIpAddresses: true` alongside `analytics: true` in the SDK and
-`BRIM_CAPTURE_IP_ADDRESSES=true` in the API to retain individual IP addresses for seven days.
-Only project team owners and admins can see the latest 50. Set `BRIM_TRUSTED_PROXIES` to the
-addresses or CIDRs of reverse proxies that sanitize forwarded client addresses. Without this
-configuration Brim uses the direct connection address.
+This repository holds the landing page and the developer dashboard.
 
-Enable `appearance.enableDiagnosticLogs` on the React wallet popup to let users review and send
-connection traces. Developers can also call `submitDiagnosticLogs()` directly or upload the
-JSON array returned by `getDiagnosticLogs()` under **Projects → SDK logs**. Brim keeps up to
-50 reports for 30 days, with up to 50 structured entries per report.
-
-Brim was called 3rike Connect. The local checkout folders use the old name. The
-names in the site's code samples are set in `apps/dashboard/app/brand.ts`.
+| Repository                                        | Contents                      |
+| ------------------------------------------------- | ----------------------------- |
+| [brim-api](https://github.com/3rikeHQ/brim-api)   | The API                       |
+| [brim-sdk](https://github.com/3rikeHQ/brim-sdk)   | The `@usebrim/*` npm packages |
+| [brim-demo](https://github.com/3rikeHQ/brim-demo) | Test pages for the SDK        |
+| [brim-docs](https://github.com/3rikeHQ/brim-docs) | The documentation             |
 
 ## Run
 
@@ -39,10 +39,10 @@ pnpm check      # lint, typecheck, build
 
 ## Layout
 
-| Path             | Contents                                               |
-| ---------------- | ------------------------------------------------------ |
-| `apps/dashboard` | Landing page `/`, docs `/docs`, dashboard `/dashboard` |
-| `docs`           | Internal decisions and the unsent Reown request        |
+| Path             | Contents                                        |
+| ---------------- | ----------------------------------------------- |
+| `apps/dashboard` | Landing page `/`, dashboard `/dashboard`        |
+| `docs`           | Internal decisions and the unsent Reown request |
 
 ## Deploy
 
@@ -51,6 +51,9 @@ pnpm check      # lint, typecheck, build
 | `API_URL`             | `dashboard` | The API, for the dashboard's server and `/api/auth`        |
 | `INTERNAL_API_SECRET` | `dashboard` | The same value the API has; server only                    |
 | `NEXT_PUBLIC_API_URL` | `dashboard` | The public API address shown in code samples, set at build |
+
+Pushes do not deploy. Run the **Deploy** workflow with **production** ticked. The docs at `/docs`
+come from [brim-docs](https://github.com/3rikeHQ/brim-docs).
 
 The API's own variables are listed in the brim-api repository.
 
