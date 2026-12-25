@@ -54,3 +54,7 @@ New accounts prove their email with a 6-digit code, sent with [Resend](https://r
 Behind a proxy, set `BRIM_TRUSTED_PROXIES` to the addresses of every proxy in front of the API,
 or all visitors count as one for rate limits and analytics. For Cloudflare, use
 <https://www.cloudflare.com/ips/> plus whatever sits between Cloudflare and this server.
+
+## License
+
+[MIT](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) to help.
