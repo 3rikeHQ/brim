@@ -490,6 +490,56 @@ describe("domains, SDK config, dashboard and analytics", () => {
     expect((await app.inject({ method: "GET", url: "/v1/status" })).statusCode).toBe(200);
   });
 
+  it("does not let a secret key change the WalletConnect ID", async () => {
+    const { owner, project } = await tenant();
+    const own = `/internal/projects/${project.id}/transport-config`;
+    const merchant = `/v1/projects/${project.id}/transport-config`;
+    const mine = "a".repeat(32);
+    await owner.call("PUT", own, { enabled: true, walletConnectProjectId: mine, revision: 0 });
+    const { secret } = (
+      await owner.call("POST", `/internal/projects/${project.id}/keys`, { name: "ci" })
+    ).json();
+    const call = (method: Method, url: string, payload?: object) =>
+      app.inject({
+        method,
+        url,
+        headers: { authorization: `Bearer ${secret}` },
+        ...(payload ? { payload } : {}),
+      });
+
+    const swapped = await call("PUT", merchant, {
+      enabled: true,
+      walletConnectProjectId: "b".repeat(32),
+      revision: 1,
+    });
+    expect(swapped.statusCode).toBe(403);
+    expect((await call("DELETE", `${merchant}/walletconnect-id`)).statusCode).toBe(403);
+    const toggled = await call("PUT", merchant, {
+      enabled: false,
+      walletConnectProjectId: mine,
+      revision: 1,
+    });
+    expect(toggled.json()).toMatchObject({ enabled: false, walletConnectProjectId: mine });
+  });
+
+  it("limits how many reports one address adds to a project", async () => {
+    const { project } = await tenant();
+    const send = () =>
+      app.inject({
+        method: "POST",
+        url: `/v1/sdk/projects/${project.publicId}/logs`,
+        remoteAddress: "2001:db8:2::1",
+        headers: { origin: "https://anywhere.example" },
+        payload: {
+          entries: [
+            { at: new Date().toISOString(), wallet: "lobstr", level: "info", code: "CONNECTED" },
+          ],
+        },
+      });
+    for (let i = 0; i < 10; i++) expect((await send()).statusCode).toBe(201);
+    expect((await send()).statusCode).toBe(429);
+  });
+
   it("limits each secret key and each signed-in person", async () => {
     const { owner, project } = await tenant();
     const base = `/internal/projects/${project.id}`;
@@ -583,7 +633,17 @@ describe("domains, SDK config, dashboard and analytics", () => {
     expect(preflight.headers["access-control-allow-origin"]).toBe(origin);
     expect((await send("https://evil.example.com")).statusCode).toBe(403);
     expect((await send(origin, { ...report, pairingUri: "wc:secret" })).statusCode).toBe(400);
-    for (let i = 0; i < 22; i++) expect((await send(origin)).statusCode).toBe(204);
+    // From many addresses, as one alone is stopped sooner.
+    for (let i = 0; i < 22; i++) {
+      const sent = await app.inject({
+        method: "POST",
+        url,
+        remoteAddress: `2001:db8:3::${i + 1}`,
+        headers: { origin },
+        payload: report,
+      });
+      expect(sent.statusCode).toBe(204);
+    }
 
     const list = `/internal/projects/${project.id}/transport-config/diagnostics`;
     const { diagnostics } = (await owner.call("GET", list)).json();

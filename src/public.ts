@@ -22,6 +22,15 @@ const CONFIG_TTL_SECONDS = 60;
  */
 const KEPT_DIAGNOSTICS = 20;
 
+/*
+ * Anyone can copy a project ID and send reports for it, and nothing sent by a browser can
+ * prove otherwise. So one address may only add so much to one project, which keeps a single
+ * sender from filling the charts or pushing every real report out.
+ */
+const EVENTS_A_MINUTE = 30;
+const LOGS_AN_HOUR = 10;
+const TESTS_AN_HOUR = 10;
+
 const report = z.strictObject({
   outcome: z.enum(DIAGNOSTIC_OUTCOMES),
   source: z.enum(["inline_customer", "dashboard_customer", "managed", "none"]),
@@ -38,6 +47,7 @@ export function publicRoutes(
   app: FastifyInstance,
   pool: pg.Pool,
   limit: Limit,
+  hourly: Limit,
   rateLimit: number,
   insights: ConnectionInsightsOptions = {},
 ) {
@@ -113,6 +123,7 @@ export function publicRoutes(
 
   app.post("/v1/sdk/projects/:publicId/connection-events", { config }, async (request, reply) => {
     const { project } = await authorize(request, reply);
+    await limit(`events:${project.id}:${request.ip}`, EVENTS_A_MINUTE);
     const body = connectionReport.safeParse(request.body);
     if (!body.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid connection event");
     const hint = request.headers["sec-ch-ua-mobile"];
@@ -145,6 +156,7 @@ export function publicRoutes(
   app.post("/v1/sdk/projects/:publicId/logs", { config }, async (request, reply) => {
     const { project, origin } = await authorize(request, reply);
     await limit(`logs:${request.ip}`, 12);
+    await hourly(`logs:${project.id}:${request.ip}`, LOGS_AN_HOUR);
     const body = sdkLogs.safeParse(request.body);
     if (!body.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid SDK log report");
     const saved = await saveSdkLogs(pool, project.id, "sdk", origin, body.data.entries);
@@ -153,6 +165,7 @@ export function publicRoutes(
 
   app.post("/v1/sdk/projects/:publicId/diagnostics", { config }, async (request, reply) => {
     const { project, origin } = await authorize(request, reply);
+    await hourly(`tests:${project.id}:${request.ip}`, TESTS_AN_HOUR);
     const body = report.safeParse(request.body);
     if (!body.success) throw new ApiError(400, "INVALID_REQUEST", "Not a diagnostic report");
     await transaction(pool, async (db) => {

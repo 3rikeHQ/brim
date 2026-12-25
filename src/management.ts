@@ -226,6 +226,10 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
     return { user, project };
   }
 
+  const byKey = (actor: string) => actor.startsWith("key:");
+  const idNeedsPerson = () =>
+    new ApiError(403, "FORBIDDEN", "Only a signed-in person can change the WalletConnect ID");
+
   const bumpConfig = (db: pg.PoolClient, projectId: string) =>
     db.query("update projects set config_version = config_version + 1 where id = $1", [projectId]);
 
@@ -544,6 +548,15 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
   shared.put("/projects/:id/transport-config", async (request) => {
     const { user, project } = await managed(request);
     const body = parse(updateTransport, request.body);
+    // Another ID would send the app's wallet traffic through someone else's relay project.
+    const id = body.walletConnectProjectId;
+    if (
+      byKey(user) &&
+      id &&
+      id !== (await readTransportConfig(pool, project.id)).walletConnectProjectId
+    ) {
+      throw idNeedsPerson();
+    }
     return transaction(pool, async (db) => {
       const values = [project.id, body.enabled, body.walletConnectProjectId ?? null, user];
       // An omitted ID keeps the saved one; removing it is a separate request.
@@ -572,6 +585,7 @@ export function managementRoutes(app: FastifyInstance, deps: Deps) {
 
   shared.delete("/projects/:id/transport-config/walletconnect-id", async (request) => {
     const { user, project } = await managed(request);
+    if (byKey(user)) throw idNeedsPerson();
     return transaction(pool, async (db) => {
       const removed = await db.query(
         `update project_transport_configs set walletconnect_project_id = null,

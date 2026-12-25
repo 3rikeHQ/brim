@@ -128,6 +128,7 @@ export async function buildApp(options: AppOptions) {
     app,
     options.pool,
     limit,
+    slidingWindow(options.redis, `${namespace}hourly:`, 3_600_000),
     options.publicRateLimit ?? 120,
     options.connectionInsights,
   );
