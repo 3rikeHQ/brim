@@ -329,6 +329,7 @@ export function Landing() {
             <nav aria-label="Footer">
               <Link href="/docs">Docs</Link>
               <Link href="/dashboard">Dashboard</Link>
+              <a href="https://github.com/3rikeHQ/brim-sdk">GitHub</a>
             </nav>
           </footer>
         </section>
