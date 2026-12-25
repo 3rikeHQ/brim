@@ -189,26 +189,26 @@ importers:
         specifier: 17.5.0
         version: 17.5.0(debug@4.4.3)
       '@usebrim/connector-injected':
-        specifier: 0.2.0
-        version: 0.2.0(debug@4.4.3)
+        specifier: 0.2.2
+        version: 0.2.2(debug@4.4.3)
       '@usebrim/connector-walletconnect':
-        specifier: 0.2.0
-        version: 0.2.0(typescript@6.0.3)
+        specifier: 0.2.2
+        version: 0.2.2(typescript@6.0.3)
       '@usebrim/core':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.2
+        version: 0.2.2
       '@usebrim/react':
-        specifier: 0.2.1
-        version: 0.2.1(debug@4.4.3)(react@19.3.1)(typescript@6.0.3)
+        specifier: 0.2.2
+        version: 0.2.2(debug@4.4.3)(react@19.3.1)(typescript@6.0.3)
       '@usebrim/registry':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.2
+        version: 0.2.2
       '@usebrim/sdk':
-        specifier: 0.2.1
-        version: 0.2.1(debug@4.4.3)(typescript@6.0.3)
+        specifier: 0.2.2
+        version: 0.2.2(debug@4.4.3)(typescript@6.0.3)
       '@usebrim/stellar':
-        specifier: 0.2.0
-        version: 0.2.0(debug@4.4.3)
+        specifier: 0.2.2
+        version: 0.2.2(debug@4.4.3)
       qrcode:
         specifier: 1.5.4
         version: 1.5.4
@@ -442,35 +442,35 @@ packages:
   '@types/react@19.3.4':
     resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
 
-  '@usebrim/connector-injected@0.2.0':
-    resolution: {integrity: sha512-g8j2jI9eCUQiJ0kbziCJU27NymWkBRCpWLU8R8cxaQcnpgakNqoxx2jeEWo/NCETVicCAmINc6yj7r+kstFg1g==}
+  '@usebrim/connector-injected@0.2.2':
+    resolution: {integrity: sha512-Nvjs4ULuu4kKXlWXKglktG4NvqDNoqu74ksrMtVs0/Dw3NP9c/vTRLTezMMaeoZPQCirxUchx+aT+64RriilvQ==}
     engines: {node: '>=22.12.0'}
 
-  '@usebrim/connector-walletconnect@0.2.0':
-    resolution: {integrity: sha512-iBj0nQrs6JXSF6RRUPiRPLIXhMFcUULwrh30PBL55pnXJCSzd8S8G5OgQ9Hu+QC0IgylKLief9I0UEjdQ+33Hw==}
+  '@usebrim/connector-walletconnect@0.2.2':
+    resolution: {integrity: sha512-fFwMU5x9sUirRA3YW4kfRikRjj3JUbGeOp4vJa+4ofQV/Rx/xS7WMeCSOh1PtTUppcFpLoTMmCqWNfdQ7yXumA==}
     engines: {node: '>=22.12.0'}
 
-  '@usebrim/contracts@0.2.0':
-    resolution: {integrity: sha512-8NvijY928ksvJWPZ2NlY4s9AmthlDrBlnZuJC1Z9yYuS7S7Qh/6nIWLYCC8s/ZFKOan6p9MG7XyOUDNUZq/yJA==}
+  '@usebrim/contracts@0.2.2':
+    resolution: {integrity: sha512-MbbLC9IGi4D02hsOj39mcmsQ2MC2pLswpTcHR7PNpO906+fd3Kc84mNpUNgP3UgH1kvUM+M9tb0Z26XAI9Ledg==}
 
-  '@usebrim/core@0.2.0':
-    resolution: {integrity: sha512-5orfGEN/m27l8NJwQVf7AFgzUJvxEZKi8EvJKQ/Bot7Hz8/+etavsEid1AMDS4y1VyPPw9YtWX0Tno4AFKDQ7Q==}
+  '@usebrim/core@0.2.2':
+    resolution: {integrity: sha512-3sviBxlMGIRZrI4SUSA2+7Ru/718nrCJLtd6PGYmWKBT1M310PPG+W3VzcFY22Mz8vAijF20Nf10ibAAQX+dEg==}
     engines: {node: '>=22.12.0'}
 
-  '@usebrim/react@0.2.1':
-    resolution: {integrity: sha512-euOmmzdzmF6kq83SOCijtq+EceeKUiwDyk1WsktyjLgdAVVZ7gsX1CnK7SFIhSNh82HyTFJDxnW6tDgitacDVQ==}
+  '@usebrim/react@0.2.2':
+    resolution: {integrity: sha512-6ja9n5Tsb7GXHml6bAp6njhE8lX1THo8ut4VYXEVpR+IYzzMb6xHuZZvq+ITCQbCAEn7AF4q2/XkYpEZs8p4+g==}
     peerDependencies:
       react: '>=18'
 
-  '@usebrim/registry@0.2.0':
-    resolution: {integrity: sha512-YjSsf8eu3GHD5wTi5FE8g6xBst5iHI4Az/DhyRJFGws4p4cMJ5m7viXskR1hxGTHY9cAQq7xsCQFmMS4fYfYIg==}
+  '@usebrim/registry@0.2.2':
+    resolution: {integrity: sha512-dNKmuwrckHfr+DpZXupi65KweTxsUmm0hV1J0Kg4QD8kfTwOteisViE2x+NQgirQE0TYVlH5WObctC7CxS5P7w==}
     engines: {node: '>=22.12.0'}
 
-  '@usebrim/sdk@0.2.1':
-    resolution: {integrity: sha512-XPiP9+MZZvv3ku3Wx1rH/3xw8SeXD8vBRMbr8FrlK1Ld+nHb5GrM7UZlC8iu6zJ2sDimJ35Zhruhagk4HU4l4g==}
+  '@usebrim/sdk@0.2.2':
+    resolution: {integrity: sha512-g40RPmlx8Gb5Pu8BDcR1j5TorGTyx8Rz1QEs73mpetls4KnELlJVC3KOhQ7BERRDi/BggpF2dtj6VBlhQVknWQ==}
 
-  '@usebrim/stellar@0.2.0':
-    resolution: {integrity: sha512-e0jaJrmQVlaH9t0FY3PkwDGkCZteCqdbrMSUaeJvzAMEDhdjajXpQTuziWIxNCGvw+smsRcM19m+jeB1q0yHHg==}
+  '@usebrim/stellar@0.2.2':
+    resolution: {integrity: sha512-2Ctbz7orGoo6DdGcsE8E9kYXQGs8/ibrwFTS2RrvWppAZmn19DXKYUm8CV+5CwKWK5sW0UDgDuem/3SHjS0TKQ==}
 
   '@walletconnect/core@2.26.2':
     resolution: {integrity: sha512-sGDUTVozf2C4cO+a2jUPu/mA1vUVcmy88PxF4rAQ/BOQWn54cPX9h60tRKeVuhCd70E0mRpOb7uaczA6ITnbTg==}
@@ -1393,21 +1393,21 @@ snapshots:
     dependencies:
       csstype: 3.2.4
 
-  '@usebrim/connector-injected@0.2.0(debug@4.4.3)':
+  '@usebrim/connector-injected@0.2.2(debug@4.4.3)':
     dependencies:
       '@albedo-link/intent': 0.12.0
       '@creit.tech/xbull-wallet-connect': 0.4.0
       '@lobstrco/signer-extension-api': 2.0.0
       '@stellar/varial-sdk': 7.0.0
-      '@usebrim/core': 0.2.0
-      '@usebrim/stellar': 0.2.0(debug@4.4.3)
+      '@usebrim/core': 0.2.2
+      '@usebrim/stellar': 0.2.2(debug@4.4.3)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@usebrim/connector-walletconnect@0.2.0(typescript@6.0.3)':
+  '@usebrim/connector-walletconnect@0.2.2(typescript@6.0.3)':
     dependencies:
-      '@usebrim/core': 0.2.0
+      '@usebrim/core': 0.2.2
       '@walletconnect/sign-client': 2.26.2(typescript@6.0.3)
       '@walletconnect/types': 2.26.2
     transitivePeerDependencies:
@@ -1435,15 +1435,15 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@usebrim/contracts@0.2.0': {}
+  '@usebrim/contracts@0.2.2': {}
 
-  '@usebrim/core@0.2.0': {}
+  '@usebrim/core@0.2.2': {}
 
-  '@usebrim/react@0.2.1(debug@4.4.3)(react@19.3.1)(typescript@6.0.3)':
+  '@usebrim/react@0.2.2(debug@4.4.3)(react@19.3.1)(typescript@6.0.3)':
     dependencies:
-      '@usebrim/core': 0.2.0
-      '@usebrim/registry': 0.2.0
-      '@usebrim/sdk': 0.2.1(debug@4.4.3)(typescript@6.0.3)
+      '@usebrim/core': 0.2.2
+      '@usebrim/registry': 0.2.2
+      '@usebrim/sdk': 0.2.2(debug@4.4.3)(typescript@6.0.3)
       qrcode: 1.5.4
       react: 19.3.1
     transitivePeerDependencies:
@@ -1473,18 +1473,18 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@usebrim/registry@0.2.0':
+  '@usebrim/registry@0.2.2':
     dependencies:
-      '@usebrim/core': 0.2.0
+      '@usebrim/core': 0.2.2
 
-  '@usebrim/sdk@0.2.1(debug@4.4.3)(typescript@6.0.3)':
+  '@usebrim/sdk@0.2.2(debug@4.4.3)(typescript@6.0.3)':
     dependencies:
-      '@usebrim/connector-injected': 0.2.0(debug@4.4.3)
-      '@usebrim/connector-walletconnect': 0.2.0(typescript@6.0.3)
-      '@usebrim/contracts': 0.2.0
-      '@usebrim/core': 0.2.0
-      '@usebrim/registry': 0.2.0
-      '@usebrim/stellar': 0.2.0(debug@4.4.3)
+      '@usebrim/connector-injected': 0.2.2(debug@4.4.3)
+      '@usebrim/connector-walletconnect': 0.2.2(typescript@6.0.3)
+      '@usebrim/contracts': 0.2.2
+      '@usebrim/core': 0.2.2
+      '@usebrim/registry': 0.2.2
+      '@usebrim/stellar': 0.2.2(debug@4.4.3)
     transitivePeerDependencies:
       - '@azure/app-configuration'
       - '@azure/cosmos'
@@ -1512,10 +1512,10 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@usebrim/stellar@0.2.0(debug@4.4.3)':
+  '@usebrim/stellar@0.2.2(debug@4.4.3)':
     dependencies:
       '@stellar/stellar-sdk': 17.5.0(debug@4.4.3)
-      '@usebrim/core': 0.2.0
+      '@usebrim/core': 0.2.2
     transitivePeerDependencies:
       - debug
       - supports-color
