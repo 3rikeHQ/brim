@@ -2,7 +2,11 @@ import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
 export function createPool(connectionString: string) {
-  return new pg.Pool({ connectionString });
+  const pool = new pg.Pool({ connectionString });
+  // An idle connection dies when Postgres restarts. Unheard, that error ends the process.
+  // The pool drops the connection and opens another for the next query.
+  pool.on("error", (error) => console.error(`Database connection lost: ${error.message}`));
+  return pool;
 }
 
 export async function transaction<T>(pool: pg.Pool, work: (db: pg.PoolClient) => Promise<T>) {
