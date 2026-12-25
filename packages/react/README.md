@@ -29,7 +29,7 @@ export function App() {
     <ConnectProvider
       options={{
         projectId: "your project ID",
-        apiUrl: "https://your-brim-api.example.com",
+        apiUrl: "https://api-brim.3rike.com",
         chains: ["stellar:testnet"],
       }}
     >
@@ -154,3 +154,8 @@ export function Picker() {
 ```
 
 To use the built-in screens without a dialog, place `ConnectPanel` or `AccountPanel` in your page.
+
+## A connected address is not a login
+
+The SDK checks that a signature matches the connected address, but connecting alone does not prove
+the visitor owns it. To sign someone in, have them sign a transaction and verify it on your server.

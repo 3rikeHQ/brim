@@ -24,7 +24,7 @@ import { createBrim } from "@usebrim/sdk";
 
 const { client } = await createBrim({
   projectId: "your project ID",
-  apiUrl: "https://your-brim-api.example.com",
+  apiUrl: "https://api-brim.3rike.com",
   chains: ["stellar:testnet"],
 });
 await client.initialize(); // in the browser only; restores earlier connections
@@ -103,7 +103,7 @@ import { createBrim, ProjectConfigError } from "@usebrim/sdk";
 try {
   await createBrim({
     projectId: "your project ID",
-    apiUrl: "https://your-brim-api.example.com",
+    apiUrl: "https://api-brim.3rike.com",
     chains: ["stellar:testnet"],
   });
 } catch (error) {
@@ -144,3 +144,8 @@ export async function report(brim: Awaited<ReturnType<typeof createBrim>>) {
   return id;
 }
 ```
+
+## A connected address is not a login
+
+The SDK checks that a signature matches the connected address, but connecting alone does not prove
+the visitor owns it. To sign someone in, have them sign a transaction and verify it on your server.
