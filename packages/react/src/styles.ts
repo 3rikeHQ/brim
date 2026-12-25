@@ -19,6 +19,9 @@ const styles = `
   font-family: var(--brim-font-family, Geist, ui-sans-serif, system-ui, sans-serif);
 }
 .brim-modal {
+  /* Said out loud: CSS resets such as Tailwind's zero every margin, which pins a dialog
+     to the top-left corner. */
+  position: fixed; inset: 0; margin: auto; height: fit-content;
   box-sizing: border-box; width: min(24rem, calc(100vw - 2rem)); max-height: min(46rem, 92dvh); padding: 0;
   border: 1px solid var(--_line); overscroll-behavior: contain;
   border-radius: calc(var(--_r) * 7); overflow: auto; background: var(--_bg); color: var(--_text);
