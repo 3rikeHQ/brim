@@ -41,6 +41,16 @@ const config: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
+      {
+        // Our own pages. The docs send Mintlify's policy instead.
+        source: "/((?!docs|_mintlify|mintlify-assets|api/request).*)",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+          },
+        ],
+      },
     ];
   },
 };
