@@ -48,7 +48,8 @@ export function SdkLogs({ reports }: { reports: SdkLogReport[] }) {
       <header className="grid gap-2">
         <h2>SDK logs</h2>
         <p className="text-muted">
-          Review connection reports sent from the wallet popup or uploaded here.
+          Connection reports sent from the wallet popup or uploaded here. Anyone who has your
+          project ID can send one, so do not trust what a report says without checking.
         </p>
       </header>
       {manages && (

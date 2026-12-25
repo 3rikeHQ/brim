@@ -21,7 +21,8 @@ export function Analytics({ data, problem }: { data?: ConnectionAnalytics; probl
         <div className="grid gap-2">
           <h2 id="analytics-title">Wallet connection analytics</h2>
           <p className="text-muted">
-            Reported connection attempts for this project, grouped by UTC day.
+            Connection attempts by UTC day, as browsers reported them. Anyone who has your project
+            ID can send reports, so treat these as a guide, not proof.
           </p>
         </div>
         <AnalyticsRange days={days} />

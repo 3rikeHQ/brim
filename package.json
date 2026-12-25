@@ -11,8 +11,9 @@
     "typecheck": "pnpm --filter dashboard exec next typegen && tsc -p apps/dashboard/tsconfig.json",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm build",
-    "dev": "pnpm --filter dashboard dev"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "dev": "pnpm --filter dashboard dev",
+    "test": "pnpm --filter dashboard test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

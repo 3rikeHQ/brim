@@ -34,7 +34,7 @@ dashboard expects it at `http://127.0.0.1:8787`.
 ```bash
 pnpm install
 pnpm dev        # http://localhost:3000
-pnpm check      # lint, typecheck, build
+pnpm check      # lint, typecheck, tests, build
 ```
 
 ## Layout
