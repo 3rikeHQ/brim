@@ -3,7 +3,7 @@
 import Lenis from "lenis";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BRAND, REACT_PACKAGE, THEME_PREFIX } from "../brand";
+import { BRAND, REACT_PACKAGE, REPO, THEME_PREFIX } from "../brand";
 import { Arrow, Code, TopBar, Slide } from "../ui";
 import { Inspection } from "./Inspection";
 import { prefersStill, useSeen, useTravel } from "./motion";
@@ -160,6 +160,7 @@ export function Landing() {
   return (
     <div className={`landing ${tone}`}>
       <TopBar solid={false}>
+        <a href={REPO}>GitHub</a>
         <Link href="/docs" className="hidden sm:block">
           Docs
         </Link>
@@ -180,11 +181,14 @@ export function Landing() {
                 <em>One way in.</em>
               </span>
             </h1>
-            <p>Wallet connection and signing for Stellar apps.</p>
+            <p>Open-source wallet connection and signing for Stellar apps.</p>
             <div className="hero-links">
               <Link href="/dashboard#new" className="btn">
                 Create a project <Arrow />
               </Link>
+              <a href={REPO} className="btn plain">
+                View on GitHub
+              </a>
               <Link href="/docs" className="btn plain">
                 Read the docs
               </Link>
@@ -319,6 +323,9 @@ export function Landing() {
               <Link href="/dashboard#new" className="btn">
                 Create a project <Arrow />
               </Link>
+              <a href={REPO} className="btn plain">
+                View on GitHub
+              </a>
               <Link href="/docs" className="btn plain">
                 Read the docs
               </Link>
@@ -327,9 +334,9 @@ export function Landing() {
           <footer>
             <span>{BRAND}. Wallet connection for Stellar apps.</span>
             <nav aria-label="Footer">
+              <a href={REPO}>GitHub</a>
               <Link href="/docs">Docs</Link>
               <Link href="/dashboard">Dashboard</Link>
-              <a href="https://github.com/3rikeHQ/brim">GitHub</a>
             </nav>
           </footer>
         </section>

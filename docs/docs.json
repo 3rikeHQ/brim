@@ -9,6 +9,12 @@
   },
   "favicon": "/favicon.svg",
   "navbar": {
+    "links": [
+      {
+        "type": "github",
+        "href": "https://github.com/3rikeHQ/brim"
+      }
+    ],
     "primary": {
       "type": "button",
       "label": "Dashboard",
@@ -17,7 +23,7 @@
   },
   "footer": {
     "socials": {
-      "github": "https://github.com/3rikeHQ"
+      "github": "https://github.com/3rikeHQ/brim"
     }
   },
   "navigation": {

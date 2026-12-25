@@ -11,3 +11,5 @@ export const THEME_PREFIX = "--brim-";
 export const PUBLIC_API_URL =
   process.env.NEXT_PUBLIC_API_URL ??
   (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8787" : `<your ${BRAND} API URL>`);
+
+export const REPO = "https://github.com/3rikeHQ/brim";
