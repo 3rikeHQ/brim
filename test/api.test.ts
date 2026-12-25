@@ -665,6 +665,31 @@ describe("domains, SDK config, dashboard and analytics", () => {
     expect((await (await tenant()).owner.call("GET", list)).statusCode).toBe(404);
   });
 
+  it("takes the visitor's country from Cloudflare when it sends one", async () => {
+    const { owner, project } = await tenant();
+    const origin = "http://localhost:5173";
+    for (const country of ["GH", "XX", "T1"]) {
+      const sent = await app.inject({
+        method: "POST",
+        url: `/v1/sdk/projects/${project.publicId}/connection-events`,
+        headers: { origin, "cf-ipcountry": country },
+        remoteAddress: "198.51.100.12",
+        payload: { wallet: "varial", outcome: "connected" },
+      });
+      expect(sent.statusCode).toBe(204);
+    }
+    const analytics = await owner.call("GET", `/internal/projects/${project.id}/analytics`);
+    expect(
+      analytics
+        .json()
+        .sources.map((s: { country: string | null }) => s.country)
+        .sort(),
+    ).toEqual(
+      // "XX" falls back to the location database; Tor has no country.
+      ["GH", "NG", null],
+    );
+  });
+
   it("aggregates connection outcomes by UTC day and keeps analytics private to the project", async () => {
     const { owner, project } = await tenant();
     const origin = "http://localhost:5173";

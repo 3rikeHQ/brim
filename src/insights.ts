@@ -35,10 +35,13 @@ export function sourceOf(
   ip: string,
   agent: string,
   mobileHint: string | undefined,
+  edgeCountry: string | undefined,
   lookup?: LookupCountry,
 ) {
   const address = isIP(ip) ? ip : null;
-  const country = address ? lookup?.(address) : undefined;
+  // Cloudflare names the visitor's country itself; "XX" means it does not know.
+  const country =
+    edgeCountry && edgeCountry !== "XX" ? edgeCountry : address ? lookup?.(address) : undefined;
   return {
     address,
     device: deviceFromHeaders(agent, mobileHint),

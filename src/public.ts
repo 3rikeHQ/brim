@@ -127,10 +127,12 @@ export function publicRoutes(
     const body = connectionReport.safeParse(request.body);
     if (!body.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid connection event");
     const hint = request.headers["sec-ch-ua-mobile"];
+    const edge = request.headers["cf-ipcountry"];
     const { address, country, device } = sourceOf(
       request.ip,
       request.headers["user-agent"] ?? "",
       typeof hint === "string" ? hint : undefined,
+      typeof edge === "string" ? edge : undefined,
       insights.countryForIp,
     );
     const ip = insights.retainIpAddresses && body.data.includeIpAddress ? address : null;
