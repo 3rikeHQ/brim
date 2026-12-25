@@ -1,5 +1,10 @@
 {
   "name": "@usebrim/react",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/3rikeHQ/brim.git",
+    "directory": "sdk/packages/react"
+  },
   "version": "0.3.2",
   "license": "MIT",
   "type": "module",

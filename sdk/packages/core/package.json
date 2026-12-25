@@ -1,5 +1,10 @@
 {
   "name": "@usebrim/core",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/3rikeHQ/brim.git",
+    "directory": "sdk/packages/core"
+  },
   "version": "0.3.2",
   "license": "MIT",
   "type": "module",

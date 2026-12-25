@@ -1,8 +1,8 @@
 <p align="center">
   <a href="https://brim.3rike.com/docs">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/dark.svg">
-      <img src="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/light.svg" alt="Brim" width="174">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/dark.svg">
+      <img src="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/light.svg" alt="Brim" width="174">
     </picture>
   </a>
 </p>
@@ -18,7 +18,7 @@
 </p>
 
 The dashboard lives in [brim](https://github.com/3rikeHQ/brim) and the SDK in
-[brim-sdk](https://github.com/3rikeHQ/brim-sdk).
+[brim-sdk](https://github.com/3rikeHQ/brim/tree/main/sdk).
 
 ## Run with Docker
 
@@ -57,4 +57,4 @@ or all visitors count as one for rate limits and analytics. For Cloudflare, use
 
 ## License
 
-[MIT](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+[MIT](https://github.com/3rikeHQ/brim/blob/main/LICENSE).

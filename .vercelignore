@@ -1,0 +1,6 @@
+# Only the dashboard is deployed to Vercel.
+/apps/api
+/apps/demo
+/docs
+/notes
+/sdk

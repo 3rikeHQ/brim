@@ -1,5 +1,10 @@
 {
   "name": "@usebrim/connector-walletconnect",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/3rikeHQ/brim.git",
+    "directory": "sdk/packages/connector-walletconnect"
+  },
   "version": "0.3.2",
   "license": "MIT",
   "type": "module",

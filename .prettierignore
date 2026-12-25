@@ -4,3 +4,7 @@ pnpm-lock.yaml
 .piskel-mcp
 .next
 next-env.d.ts
+/apps/api
+/apps/demo
+/docs
+/sdk

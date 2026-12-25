@@ -1,6 +1,6 @@
 # The SDK packages come from npm (@usebrim/*), under their @brim/* import names.
 packages:
-  - apps/*
+  - apps/dashboard
 
 allowBuilds:
   esbuild: true
