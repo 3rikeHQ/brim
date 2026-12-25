@@ -1,8 +1,23 @@
-# @usebrim/sdk
+<p align="center">
+  <a href="https://brim.3rike.com/docs">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/dark.svg">
+      <img src="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/light.svg" alt="Brim" width="174">
+    </picture>
+  </a>
+</p>
 
-Non-custodial wallet connection and transaction signing for Stellar web apps. Your users bring their wallet, and their keys never leave it.
+<h1 align="center">@usebrim/sdk</h1>
 
-**[Documentation](https://brim.3rike.com/docs)** · **[Dashboard](https://brim.3rike.com/dashboard)** · Using React? Install [`@usebrim/react`](https://www.npmjs.com/package/@usebrim/react).
+<p align="center">Non-custodial wallet connection and transaction signing for Stellar web apps. Your users bring their wallet, and their keys never leave it.</p>
+
+<p align="center">
+  <a href="https://brim.3rike.com/docs"><strong>Documentation</strong></a> ·
+  <a href="https://brim.3rike.com/dashboard">Dashboard</a> ·
+  <a href="https://www.npmjs.com/org/usebrim">npm</a>
+</p>
+
+Using React? Install [`@usebrim/react`](https://www.npmjs.com/package/@usebrim/react).
 
 > Brim is pre-alpha. APIs may still change.
 
@@ -15,7 +30,7 @@ npm install @usebrim/sdk
 ## Before you start
 
 1. Create a project in the [dashboard](https://brim.3rike.com/dashboard) and copy its project ID.
-2. Add your site's exact address to the project, for example `http://localhost:5173`.
+2. Recommended: add your site's exact address, for example `http://localhost:5173`. Until a project has a verified site, any website can use its ID.
 
 ## Quick start
 
@@ -174,3 +189,7 @@ export async function report(brim: Awaited<ReturnType<typeof createBrim>>) {
 
 The SDK checks that a signature matches the connected address, but connecting alone does not prove
 the visitor owns it. To sign someone in, have them sign a message and verify it on your server.
+
+## License
+
+MIT

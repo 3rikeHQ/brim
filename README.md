@@ -1,8 +1,23 @@
-# Brim SDK
+<p align="center">
+  <a href="https://brim.3rike.com/docs">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/dark.svg">
+      <img src="https://raw.githubusercontent.com/3rikeHQ/brim-docs/main/logo/light.svg" alt="Brim" width="174">
+    </picture>
+  </a>
+</p>
 
-Mobile-first, non-custodial wallet connectivity for Stellar web apps.
+<h1 align="center">Brim SDK</h1>
 
-**Status: early release. Real-device wallet coverage is still limited.**
+<p align="center">Mobile-first, non-custodial wallet connection and signing for Stellar web apps.</p>
+
+<p align="center">
+  <a href="https://brim.3rike.com/docs"><strong>Documentation</strong></a> ·
+  <a href="https://brim.3rike.com/dashboard">Dashboard</a> ·
+  <a href="https://www.npmjs.com/org/usebrim">npm</a>
+</p>
+
+> **Early release.** Real-device wallet coverage is still limited.
 
 Install the SDK and React UI from npm.
 
@@ -166,3 +181,7 @@ Try both integrations in the [Brim demo](https://github.com/3rikeHQ/brim-demo).
 | [`@usebrim/testing`](packages/testing/README.md)                                 | Private workspace fixtures                          |
 
 See [architecture](docs/architecture.md) and [wallet research](docs/wallet-research.md).
+
+## License
+
+[MIT](LICENSE)
