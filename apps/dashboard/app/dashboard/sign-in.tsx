@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { auth, RequestError } from "../api";
 import { Arrow, Problem } from "../ui";
 import { MIN_PASSWORD, Password } from "./password";
+import { ResetPassword } from "./reset-password";
 import { VerifyEmail } from "./verify-email";
 
 export function SignIn({ onDone }: { onDone: () => void }) {
@@ -13,6 +14,8 @@ export function SignIn({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState("");
   // Set while an address waits for its emailed code.
   const [unverified, setUnverified] = useState<{ email: string; password: string } | null>(null);
+
+  const [forgot, setForgot] = useState(false);
 
   // Only the browser can see the address after "#".
   useEffect(() => {
@@ -51,6 +54,8 @@ export function SignIn({ onDone }: { onDone: () => void }) {
     return <VerifyEmail {...unverified} onDone={onDone} onBack={() => setUnverified(null)} />;
   }
 
+  if (forgot) return <ResetPassword onDone={onDone} onBack={() => setForgot(false)} />;
+
   return (
     <div className="page mx-auto grid max-w-[400px] gap-8 pt-[7svh]" key={String(creating)}>
       <h1 className="text-center !text-[3.25rem]">
@@ -73,12 +78,17 @@ export function SignIn({ onDone }: { onDone: () => void }) {
           name="password"
           label="Password"
           fresh={creating}
-          hint={
-            creating
-              ? `At least ${MIN_PASSWORD} characters. You cannot reset a forgotten one yet, so save it somewhere safe.`
-              : undefined
-          }
+          hint={creating ? `At least ${MIN_PASSWORD} characters.` : undefined}
         />
+        {!creating && (
+          <button
+            type="button"
+            className="textlink justify-self-end text-muted"
+            onClick={() => setForgot(true)}
+          >
+            Forgot your password?
+          </button>
+        )}
         <Problem text={error} />
         <button className="btn go" disabled={busy}>
           {creating ? "Create account" : "Sign in"} <Arrow />
