@@ -1,0 +1,29 @@
+{
+  "name": "@usebrim/react",
+  "version": "0.3.2",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@usebrim/core": "workspace:*",
+    "@usebrim/registry": "workspace:*",
+    "@usebrim/sdk": "workspace:*",
+    "qrcode": "1.5.4"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
+  }
+}

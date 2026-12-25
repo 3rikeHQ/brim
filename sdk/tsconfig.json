@@ -1,0 +1,32 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/contracts"
+    },
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/stellar"
+    },
+    {
+      "path": "packages/registry"
+    },
+    {
+      "path": "packages/connector-walletconnect"
+    },
+    {
+      "path": "packages/connector-injected"
+    },
+    {
+      "path": "packages/testing"
+    },
+    {
+      "path": "packages/sdk"
+    },
+    {
+      "path": "packages/react"
+    }
+  ]
+}
