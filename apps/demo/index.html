@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brim playground</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        max-width: 34rem;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+      button,
+      select,
+      a.button {
+        min-height: 44px;
+        padding: 0 1rem;
+        font: inherit;
+      }
+      a.button {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid;
+        border-radius: 6px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.75rem 0;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 0.8rem;
+      }
+      canvas {
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Brim playground</h1>
+    <p>Signing is testnet only: a payment to yourself, never submitted.</p>
+    <div class="row">
+      <label for="wallet">Wallet</label>
+      <select id="wallet"></select>
+      <label for="chain">Network</label>
+      <select id="chain">
+        <option value="stellar:testnet">Testnet</option>
+        <option value="stellar:pubnet">Mainnet (connect only)</option>
+      </select>
+      <button id="connect">Connect</button>
+      <button id="cancel">Cancel</button>
+    </div>
+    <section id="pairing" hidden>
+      <p id="guide"></p>
+      <div class="row">
+        <a id="open" class="button" hidden>Open wallet</a>
+        <button id="copy">Copy pairing link</button>
+      </div>
+      <p>If nothing appears in the wallet, check its network, then copy or scan.</p>
+      <canvas id="qr" aria-label="WalletConnect pairing QR code"></canvas>
+    </section>
+    <h2>Connected wallets</h2>
+    <ul id="connections"></ul>
+    <div class="row">
+      <button id="sign">Sign with the selected testnet account</button>
+      <a id="reopen" class="button" hidden>Open wallet to approve</a>
+    </div>
+    <div class="row">
+      <button id="message">Sign a message</button>
+      <span>Uses the selected network. Varial, or a phone wallet that allows it.</span>
+    </div>
+    <h2>Diagnostics</h2>
+    <button id="diagnose" hidden>Test the relay</button>
+    <pre id="state" aria-live="polite"></pre>
+    <pre id="log" aria-live="polite"></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
