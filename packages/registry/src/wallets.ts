@@ -12,6 +12,15 @@ const varialLink: LinkTemplate = {
   verification: "pending_device_tests",
 };
 
+const lobstrLink: LinkTemplate = {
+  pair: "lobstr://wc?uri={uri}",
+  open: "lobstr://",
+  provenance:
+    "LOBSTR's listing in the WalletConnect directory gives `lobstr://` as its native link. " +
+    "The `wc?uri=` path is the directory's usual form, not one LOBSTR documents.",
+  verification: "pending_device_tests",
+};
+
 export const wallets: WalletDefinition[] = [
   {
     id: "varial",
@@ -37,8 +46,7 @@ export const wallets: WalletDefinition[] = [
       "In LOBSTR, open WalletConnect from the menu and choose New connection to scan. " +
       "Keep that screen open to receive signature requests.",
     homePage: "https://lobstr.co/",
-    // No LOBSTR-published link format found: QR / copy fallback only.
-    mobile: { android: null, ios: null },
+    mobile: { android: lobstrLink, ios: lobstrLink },
     verification: "pending_device_tests",
   },
   {

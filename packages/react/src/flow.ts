@@ -197,14 +197,14 @@ export function useConnectFlow(
           chains: [chainId],
           signal: current.signal,
           onPairingUri: (uri) => {
-            update({
-              pairing: {
-                uri,
-                qr: qrImage(uri, qrColor),
-                deepLink: template ? buildPairingLink(template, uri) : null,
-                systemLink: platform === "android" && uri.startsWith("wc:") ? uri : null,
-              },
-            });
+            if (controller.current !== current) return;
+            const deepLink = template ? buildPairingLink(template, uri) : null;
+            const systemLink = platform === "android" && uri.startsWith("wc:") ? uri : null;
+            update({ pairing: { uri, qr: qrImage(uri, qrColor), deepLink, systemLink } });
+            // The wallet is already chosen, so go there. A browser may refuse to open an app
+            // this long after the tap, which is why the screen keeps a button.
+            const target = deepLink ?? systemLink;
+            if (target) window.open(target, "_self");
           },
         })
         .then(

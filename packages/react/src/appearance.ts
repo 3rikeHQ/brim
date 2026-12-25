@@ -49,7 +49,7 @@ export type Appearance = {
   /** When set, only these wallets are listed. */
   includeWalletIds?: string[];
   excludeWalletIds?: string[];
-  /** Image URL by wallet ID. No wallet logos are bundled. */
+  /** Image URL by wallet ID, in place of the bundled logo. */
   walletImages?: Record<string, string>;
   /**
    * Show the XLM balance in the account popup. On by default; it asks Stellar's

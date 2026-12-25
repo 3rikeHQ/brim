@@ -191,22 +191,18 @@ export function ConnectPanel(props: ConnectPanelProps) {
             {!flow.isMobile && (
               <Code src={pairing.qr} className={css("qr", "brim-qr")} icon={image} />
             )}
-            {flow.guide && <p className="brim-hint">{flow.guide}</p>}
+            {pairing.deepLink ? (
+              <p className="brim-hint">Approve in {wallet?.name}, then come back here.</p>
+            ) : (
+              flow.guide && <p className="brim-hint">{flow.guide}</p>
+            )}
             {pairing.deepLink && (
-              // A separate tap keeps the browser's permission to open another app.
               <a className={css("primaryButton", "brim-primary")} href={pairing.deepLink}>
                 Open {wallet?.name}
               </a>
             )}
-            {pairing.systemLink && (
-              <a
-                className={
-                  pairing.deepLink
-                    ? css("secondaryButton", "brim-secondary")
-                    : css("primaryButton", "brim-primary")
-                }
-                href={pairing.systemLink}
-              >
+            {pairing.systemLink && !pairing.deepLink && (
+              <a className={css("primaryButton", "brim-primary")} href={pairing.systemLink}>
                 Choose a wallet on this phone
               </a>
             )}
@@ -226,6 +222,9 @@ export function ConnectPanel(props: ConnectPanelProps) {
                 <summary>Show QR code</summary>
                 <Code src={pairing.qr} className={css("qr", "brim-qr")} icon={image} />
               </details>
+            )}
+            {pairing.deepLink && flow.guide && (
+              <p className="brim-hint">Not opening? {flow.guide}</p>
             )}
             {flow.isMobile && !pairing.deepLink && !pairing.systemLink && (
               <p className="brim-hint">

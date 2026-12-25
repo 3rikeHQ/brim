@@ -23,7 +23,7 @@ export type WalletDefinition = WalletDescriptor & {
 };
 
 /** Reviewed allowlist. Adding a wallet link means adding its prefix here. */
-export const ALLOWED_LINK_PREFIXES = ["freighterwallet://"];
+export const ALLOWED_LINK_PREFIXES = ["freighterwallet://", "lobstr://"];
 
 export function validateWallets(wallets: WalletDefinition[]): string[] {
   const problems: string[] = [];

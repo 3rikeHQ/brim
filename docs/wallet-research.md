@@ -50,6 +50,10 @@ Reown's RPC reference documents only the first two.
 So neither wallet has a confirmed one-tap link, and LOBSTR may have no same-device route at all.
 That is the first thing to test on a phone.
 
+LOBSTR's listing in the WalletConnect directory (`explorer-api.walletconnect.com`) gives
+`lobstr://` as its native link, so the registry now opens `lobstr://wc?uri=…`. A phone test is
+still pending.
+
 ## LOBSTR networks
 
 One manual check on a phone, against the demo: LOBSTR refused a `stellar:testnet` proposal ("This

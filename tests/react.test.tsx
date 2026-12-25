@@ -203,6 +203,20 @@ it("offers Android's own wallet chooser, and remembers the wallet used", async (
   expect(link.getAttribute("href")).toBe("wc:x");
 });
 
+it("opens the chosen wallet's app on a phone, without another tap", async () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 16)");
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const { fake } = setup(id, { includeWalletIds: ["varial"] });
+  fake.client.connect = async () => ({ uri: "wc:x", approval: () => new Promise(() => {}) });
+  await screen.findByText("status: ready");
+  fireEvent.click(screen.getByText("Connect wallet"));
+  fireEvent.click(await screen.findByRole("button", { name: /Varial/ }));
+  const link = await screen.findByRole("link", { name: "Open Varial (Freighter)" });
+  expect(open).toHaveBeenCalledExactlyOnceWith(link.getAttribute("href"), "_self");
+  // One button, not a second way that asks which wallet all over again.
+  expect(screen.queryByRole("link", { name: "Choose a wallet on this phone" })).toBeNull();
+});
+
 it("tags the last wallet used and lists where to get one", async () => {
   localStorage.setItem("brim:last-wallet", "walletconnect");
   setup(id);

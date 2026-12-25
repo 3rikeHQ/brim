@@ -1,3 +1,5 @@
+import { WALLET_LOGOS } from "./logos.js";
+
 const ICONS = {
   back: "M14.5 5.5 8 12l6.5 6.5",
   close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
@@ -18,10 +20,11 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-/** Your image when given; otherwise a scan mark for WalletConnect, or the initial. */
+/** Your image when given, else the wallet's logo. WalletConnect gets a scan mark. */
 export function WalletImage({ id, name, url }: { id: string; name: string; url?: string | null }) {
-  return url ? (
-    <img className="brim-image" src={url} alt="" />
+  const src = url ?? (Object.hasOwn(WALLET_LOGOS, id) ? WALLET_LOGOS[id] : null);
+  return src ? (
+    <img className="brim-image" src={src} alt="" />
   ) : (
     <span className="brim-image brim-monogram" aria-hidden="true">
       {id === "walletconnect" ? <Icon name="scan" /> : name.charAt(0)}
