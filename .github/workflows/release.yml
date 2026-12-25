@@ -1,0 +1,90 @@
+# Publishes the @usebrim/* packages to npm and makes the GitHub release.
+# To release: see sdk/RELEASING.md.
+name: Release SDK
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+concurrency:
+  group: release-sdk
+jobs:
+  # Installs and runs third-party code, so it holds no token that can publish.
+  pack:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Check the tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          package_json_file: sdk/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Check every package has the tag's version
+        run: node scripts/version.mjs --check "${GITHUB_REF_NAME#v}"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm -r --filter "./packages/*" --filter "!@usebrim/testing" exec pnpm pack --pack-destination "$GITHUB_WORKSPACE/tarballs"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tarballs
+          path: tarballs/*.tgz
+          if-no-files-found: error
+
+  # npm trusts this workflow by name (trusted publishing), so there is no npm token.
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tarballs
+          path: tarballs
+      - name: Publish what is not on npm yet
+        run: |
+          npm install --global npm@12
+          # A pre-release such as 1.0.0-beta.1 must not become "latest".
+          tag=latest
+          case "$GITHUB_REF_NAME" in *-*) tag=next ;; esac
+          for file in tarballs/*.tgz; do
+            spec=$(tar -xOzf "$file" package/package.json | node -p 'const p = JSON.parse(require("fs").readFileSync(0)); `${p.name}@${p.version}`')
+            if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
+              echo "$spec is already published"
+            else
+              npm publish "./$file" --access public --tag "$tag"
+            fi
+          done
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tarballs
+          path: tarballs
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          pre=
+          case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; esac
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" tarballs/*.tgz --verify-tag --generate-notes \
+              --title "Brim SDK ${GITHUB_REF_NAME#v}" $pre
