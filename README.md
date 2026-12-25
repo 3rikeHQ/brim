@@ -47,3 +47,7 @@ Varial extension and with phone wallets that allow it.
 | `VITE_RPC_URL`                  | Soroban RPC, Testnet by default                                   |
 
 To test on a phone, serve over HTTPS with `cloudflared tunnel --url http://localhost:5173`.
+
+## License
+
+[MIT](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) to help.

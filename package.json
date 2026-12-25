@@ -1,5 +1,6 @@
 {
   "name": "3rike-connect-demo",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
