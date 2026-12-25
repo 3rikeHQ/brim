@@ -30,3 +30,7 @@ Run `mint validate` and `mint broken-links` before you push.
 
 Mintlify deploys every push to `main`. The Brim dashboard app serves it at
 https://brim.3rike.com/docs.
+
+## License
+
+[MIT](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) to help.
