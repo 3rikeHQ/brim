@@ -1,0 +1,101 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Brim",
+  "colors": {
+    "primary": "#7a5200",
+    "light": "#ffc83a",
+    "dark": "#ffc83a"
+  },
+  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "Dashboard",
+      "href": "https://brim.3rike.com/dashboard"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/3rikeHQ"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Build",
+            "pages": [
+              "index",
+              "getting-started",
+              "quickstart",
+              "account",
+              "sign",
+              "sign-message",
+              "theming",
+              "custom-ui"
+            ]
+          },
+          {
+            "group": "Wallets and sites",
+            "pages": [
+              "wallets",
+              "phone-wallets",
+              "sites"
+            ]
+          },
+          {
+            "group": "Run it",
+            "pages": [
+              "analytics",
+              "errors",
+              "secret-keys",
+              "privacy",
+              "limits"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-overview"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "openapi": "api.json"
+          }
+        ]
+      }
+    ]
+  },
+  "api": {
+    "playground": {
+      "display": "simple"
+    }
+  },
+  "seo": {
+    "metatags": {
+      "og:site_name": "Brim",
+      "og:locale": "en_US",
+      "og:image": "https://brim.3rike.com/docs/images/og-image.png",
+      "og:image:alt": "Brim. Every Stellar wallet. One way in. Wallet connection and signing for Stellar apps.",
+      "og:image:width": "1200",
+      "og:image:height": "630",
+      "twitter:card": "summary_large_image",
+      "twitter:image": "https://brim.3rike.com/docs/images/og-image.png",
+      "twitter:image:alt": "Brim. Every Stellar wallet. One way in. Wallet connection and signing for Stellar apps."
+    }
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://brim.3rike.com"
+  }
+}

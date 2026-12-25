@@ -1,0 +1,9 @@
+/* White is unreadable on the yellow button: use the app's dark ink. */
+#topbar-cta-button span,
+#topbar-cta-button svg {
+  color: #171003;
+}
+
+#topbar-cta-button > a > span:first-child {
+  background-color: #ffc83a;
+}

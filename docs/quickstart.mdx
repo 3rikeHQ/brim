@@ -1,0 +1,74 @@
+---
+title: "Quick start"
+description: "From nothing to a connected wallet."
+---
+
+New to the dashboard? [Getting started](/getting-started) shows each screen.
+
+<Steps>
+  <Step title="Create a project">
+    Do it in the [dashboard](https://brim.3rike.com/dashboard#new). Pick the development stage to work on localhost, and copy the project ID.
+  </Step>
+  <Step title="Add your sites (recommended)">
+    For a local app that is an address such as `http://localhost:5173`. The port matters. [Listing your sites](/sites) stops others using your project ID. Once one is verified, only verified sites get through.
+  </Step>
+  <Step title="Install the package">
+    <CodeGroup>
+
+    ```bash React
+    npm install @usebrim/react
+    ```
+
+    ```bash JavaScript
+    npm install @usebrim/sdk
+    ```
+
+    </CodeGroup>
+  </Step>
+  <Step title="Add the code">
+    In React that is one provider, and one button wherever you want it. Everything also works without React.
+  </Step>
+</Steps>
+
+<CodeGroup>
+
+```tsx React
+import { ConnectButton, ConnectProvider } from "@usebrim/react";
+
+export function App() {
+  return (
+    <ConnectProvider
+      options={{
+        projectId: "your project ID",
+        apiUrl: "https://api-brim.3rike.com",
+        chains: ["stellar:testnet"],
+      }}
+    >
+      <ConnectButton />
+    </ConnectProvider>
+  );
+}
+```
+
+```js JavaScript
+import { createBrim } from "@usebrim/sdk";
+
+const { client } = await createBrim({
+  projectId: "your project ID",
+  apiUrl: "https://api-brim.3rike.com",
+  chains: ["stellar:testnet"],
+});
+await client.initialize(); // in the browser only
+
+button.onclick = () =>
+  client.connectWallet({ walletId: "varial", chains: ["stellar:testnet"] });
+```
+
+</CodeGroup>
+
+The React button says "Connect wallet". Once someone connects, it shows their account and opens a popup with the balance, a copy button and a way to disconnect. For Mainnet, use `stellar:pubnet` and allow Mainnet in the project.
+
+<Warning>
+  A connected address is not proof that the visitor owns it, so never sign someone in with it
+  alone. To prove ownership, have them [sign a message](/sign-message) and verify it on your server.
+</Warning>

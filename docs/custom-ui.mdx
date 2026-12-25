@@ -1,0 +1,33 @@
+---
+title: "Draw your own"
+description: "Use the pieces without the popup, or draw every pixel yourself."
+---
+
+In React you can place the pieces without a popup: `ConnectPanel` is the wallet list and QR code, and `AccountPanel` is the connected account. To draw every pixel yourself, use what is underneath them.
+
+<CodeGroup>
+
+```tsx React
+import { useConnectFlow } from "@usebrim/react";
+
+const { wallets, select, step, pairing, error, retry, back } = useConnectFlow();
+
+wallets;     // the list, or null while we look
+select("lobstr");
+step;        // "select", "connecting", "pairing" or "error"
+pairing?.qr; // an image address for the QR code
+```
+
+```js JavaScript
+await client.connectWallet({
+  walletId: "lobstr",
+  chains: ["stellar:testnet"],
+  // Called when the wallet is on a phone. Show the address as a QR code.
+  onPairingUri: (uri) => showQrCode(uri),
+});
+
+client.cancelConnection();    // they closed your popup
+await client.disconnectAll(); // they signed out
+```
+
+</CodeGroup>

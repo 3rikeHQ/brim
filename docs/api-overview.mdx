@@ -1,0 +1,38 @@
+---
+title: "API overview"
+description: "Where the API is, and how to call it."
+---
+
+The API is at `https://api-brim.3rike.com`. Call it from your server to manage a project: its name and networks, its sites, its phone wallet settings and its analytics. You don't need it to connect wallets, because the SDK does that for you.
+
+Send a [secret key](/secret-keys) with every request. A key works for one project, and must never reach a browser.
+
+```bash
+curl "https://api-brim.3rike.com/v1/projects/$PROJECT" \
+  -H "Authorization: Bearer $BRIM_SECRET_KEY"
+```
+
+## Errors
+
+Every error has the same shape. Quote the `requestId` when you ask for help.
+
+```json
+{
+  "error": {
+    "code": "UNAUTHENTICATED",
+    "message": "Unknown or revoked secret key",
+    "requestId": "req-1"
+  }
+}
+```
+
+## Limits
+
+| Limit | Requests a minute | How it counts |
+| --- | --- | --- |
+| Each secret key | 120 | Sliding window: any 60 seconds |
+| Each IP address | 300 | Fixed window: resets every minute |
+
+Past either you get `429` with the code `RATE_LIMITED`. Wait for the number of seconds in the `Retry-After` header, then try again.
+
+Request bodies are limited to 16 KB.

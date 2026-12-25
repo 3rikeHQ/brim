@@ -1,0 +1,39 @@
+---
+title: "Sign a transaction"
+description: "Hand over XDR and get the signed version back."
+---
+
+Build the transaction with the Stellar SDK, then hand over its XDR. Brim asks the wallet and gives you the signed version. It does not send it: that stays your step.
+
+<CodeGroup>
+
+```tsx React
+const { client } = useBrim();
+const account = useActiveAccount();
+
+async function pay(xdr: string) {
+  if (!client || !account) return;
+  type Signed = { signedTxXdr: string };
+  const { signedTxXdr } = await client.signTransaction<Signed>(account, xdr);
+  // Nothing is on the network yet. Submit signedTxXdr yourself.
+}
+```
+
+```js JavaScript
+async function pay(xdr) {
+  const account = client.getActiveAccount("stellar:testnet");
+  if (!account) return;
+  const { signedTxXdr } = await client.signTransaction(account, xdr);
+  // Nothing is on the network yet. Submit signedTxXdr yourself.
+}
+```
+
+</CodeGroup>
+
+Before you get the result, the SDK checks three things in the browser:
+
+- The transaction is the one you sent, with nothing changed.
+- Signatures that were already on it are still there.
+- The account you asked for signed it, for the right network.
+
+If any of them is not true, you get an error and no transaction.

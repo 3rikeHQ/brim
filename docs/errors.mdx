@@ -1,0 +1,41 @@
+---
+title: "When something fails"
+description: "Error codes and what to do about them."
+---
+
+A failed connection or signature throws a `ConnectError` with a `code`. The popup explains connection errors for you.
+
+## When you sign
+
+| Code | What it means |
+| --- | --- |
+| `USER_REJECTED` | They said no in their wallet. Let them try again. |
+| `UNKNOWN_OUTCOME` | **This is not a no.** The wallet never answered, and may still have signed. Check the network before you ask again. |
+| `USER_CANCELED` | Your page stopped waiting. The wallet may still answer. |
+| `REQUEST_IN_PROGRESS` | This wallet already has a request open. |
+| `INVALID_RESPONSE` | The answer is not your transaction, signed. The wallet may have changed it. |
+| `SIGNATURE_VALIDATION_FAILED` | Another account or network signed it. |
+| `INVALID_PAYLOAD` | What you passed is not a transaction in XDR. |
+
+```ts
+try {
+  await client.signTransaction(account, xdr);
+} catch (error) {
+  const { code } = error as { code?: string };
+  if (code === "USER_REJECTED") return;
+  if (code === "UNKNOWN_OUTCOME") return checkTheNetwork();
+  throw error;
+}
+```
+
+## When the SDK does not start
+
+`useBrim().error` tells you why, or `createBrim` throws it. It is usually one of these.
+
+| Code | What to do |
+| --- | --- |
+| `INVALID_PROJECT` | The project ID is wrong. |
+| `ORIGIN_UNVERIFIED` | Add this site to your project, or finish its DNS record. |
+| `PROJECT_DISABLED` | Someone disabled the project. |
+| `UNSUPPORTED_NETWORK` | Allow the network in the project settings. |
+| `UNREACHABLE` | The API did not answer. Check `apiUrl`. |
