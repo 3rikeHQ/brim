@@ -93,7 +93,7 @@ Use as much of the built-in UI as you like.
 | `--brim-border-radius-master`                   | The size all corners scale from (4px; 0px is square) |
 | `--brim-qr-color`                               | The QR code (hex, keep it dark)                      |
 
-No wallet logos are bundled: pass your own with `walletImages`. `unstyled` leaves out the built-in
+Wallet logos are bundled, and `walletImages` replaces any of them. `unstyled` leaves out the built-in
 CSS, and your own single-class rules override it.
 
 The built-in screens have a compact coloured header naming your app, plain wallet rows, and your
