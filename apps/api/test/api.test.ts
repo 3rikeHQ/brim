@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { fetchProjectConfig } from "@brim/sdk";
 import { Redis } from "ioredis";
 import pg from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../src/app.js";
 import { createAuth } from "../src/auth.js";
 import { createPool, migrate } from "../src/db.js";
@@ -37,6 +37,7 @@ const testAuth = () =>
     secret: "test-secret-".repeat(4),
     dashboardOrigin: DASHBOARD,
     sendCode: async (email, code) => void codes.set(email, code),
+    google: { clientId: "test-client", clientSecret: "test-client-secret" },
   });
 
 /** Signs up, then proves the address with the emailed code, which also signs in. */
@@ -688,6 +689,64 @@ describe("domains, SDK config, dashboard and analytics", () => {
       // "XX" falls back to the location database; Tor has no country.
       ["GH", "NG", null],
     );
+  });
+
+  it("signs in with Google, but never into an address nobody has proven", async () => {
+    const post = (url: string, payload: object, cookie = "") =>
+      app.inject({
+        method: "POST",
+        url,
+        headers: { ...PROXY, origin: DASHBOARD, cookie },
+        payload,
+      });
+    const methods = await app.inject({ url: "/internal/sign-in-methods", headers: PROXY });
+    expect(methods.json()).toEqual({ google: true });
+
+    /** Goes to Google and back, with Google vouching for this address. */
+    const viaGoogle = async (email: string) => {
+      const started = await post("/api/auth/sign-in/social", {
+        provider: "google",
+        callbackURL: "/dashboard",
+        errorCallbackURL: "/dashboard",
+      });
+      const url = new URL(started.json().url);
+      expect(url.origin).toBe("https://accounts.google.com");
+      expect(url.searchParams.get("redirect_uri")).toBe(`${DASHBOARD}/api/auth/callback/google`);
+      const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+      const claims = { sub: `google-${email}`, email, email_verified: true, name: "Test" };
+      const real = globalThis.fetch;
+      const stub = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        const target = input instanceof Request ? input.url : String(input);
+        if (!target.startsWith("https://oauth2.googleapis.com/token")) return real(input, init);
+        return Response.json({
+          access_token: "access",
+          token_type: "Bearer",
+          id_token: `${part({ alg: "RS256" })}.${part(claims)}.signature`,
+        });
+      });
+      const back = await app.inject({
+        url: `/api/auth/callback/google?code=code&state=${url.searchParams.get("state")}`,
+        headers: {
+          ...PROXY,
+          cookie: started.cookies.map((c) => `${c.name}=${c.value}`).join("; "),
+        },
+      });
+      stub.mockRestore();
+      return {
+        to: String(back.headers.location),
+        signedIn: back.cookies.some((c) => c.name.endsWith("session_token") && c.value),
+      };
+    };
+
+    const fresh = await viaGoogle("newcomer@example.com");
+    expect(fresh).toEqual({ to: "/dashboard", signedIn: true });
+
+    // A stranger signs up with someone's address and never proves it.
+    const password = "a stranger's password";
+    await post("/api/auth/sign-up/email", { name: "x", email: "owner@example.com", password });
+    const refused = await viaGoogle("owner@example.com");
+    expect(refused.signedIn).toBe(false);
+    expect(refused.to).toContain("error=account_not_linked");
   });
 
   it("aggregates connection outcomes by UTC day and keeps analytics private to the project", async () => {

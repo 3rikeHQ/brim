@@ -28,10 +28,12 @@ export const useSession = () => useContext(SessionContext);
 export function Shell({
   email,
   problem,
+  google,
   children,
 }: {
   email?: string;
   problem?: string;
+  google?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -105,7 +107,7 @@ export function Shell({
         {session ? (
           <SessionContext value={session}>{children}</SessionContext>
         ) : (
-          !problem && <SignIn onDone={() => router.refresh()} />
+          !problem && <SignIn google={google} onDone={() => router.refresh()} />
         )}
       </main>
     </ToastProvider>

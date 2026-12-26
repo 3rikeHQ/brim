@@ -12,6 +12,8 @@ services:
       DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost:3000}
       RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY}
       EMAIL_FROM: ${EMAIL_FROM:-Brim <no-reply@3rike.com>}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       BRIM_TRUSTED_PROXIES: ${BRIM_TRUSTED_PROXIES:-}
     depends_on:
       postgres: { condition: service_healthy }

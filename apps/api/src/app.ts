@@ -112,6 +112,11 @@ export async function buildApp(options: AppOptions) {
     auth,
   );
 
+  // Asked before anyone is signed in, so the dashboard knows which buttons to show.
+  app.get("/internal/sign-in-methods", async () => ({
+    google: Boolean(options.auth.options.socialProviders?.google),
+  }));
+
   // A name server that never answers must not hold a request open.
   const dns = new Resolver({ timeout: 3_000, tries: 2 });
 

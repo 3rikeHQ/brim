@@ -51,6 +51,10 @@ value as here. Without it the dashboard and sign-in get `403`.
 New accounts prove their email with a 6-digit code, sent with [Resend](https://resend.com). Set
 `RESEND_API_KEY` in production, and `EMAIL_FROM` to an address on a domain verified there.
 
+To offer "Continue with Google", create an OAuth client of type "Web application" in Google Cloud,
+add the redirect URI `<DASHBOARD_ORIGIN>/api/auth/callback/google`, and set `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET`. Without them the button is hidden.
+
 Behind a proxy, set `BRIM_TRUSTED_PROXIES` to the addresses of every proxy in front of the API,
 or all visitors count as one for rate limits and analytics. For Cloudflare, use
 <https://www.cloudflare.com/ips/> plus whatever sits between Cloudflare and this server.

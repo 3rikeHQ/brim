@@ -10,6 +10,8 @@ export function createAuth(options: {
   secret: string;
   dashboardOrigin: string;
   sendCode: SendCode;
+  /** Offers "Continue with Google" when given. */
+  google?: { clientId: string; clientSecret: string };
 }) {
   return betterAuth({
     database: options.pool,
@@ -17,6 +19,12 @@ export function createAuth(options: {
     // The dashboard proxies /api/auth to us, so cookies are first-party there.
     baseURL: options.dashboardOrigin,
     trustedOrigins: [options.dashboardOrigin],
+    // Google only links to an address that was already proven here. Otherwise anyone could
+    // sign up with your address and password, and share the account once you used Google.
+    socialProviders: options.google && {
+      google: { ...options.google, prompt: "select_account", requireEmailVerification: true },
+    },
+    account: { encryptOAuthTokens: true },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 12,

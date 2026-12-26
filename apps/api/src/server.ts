@@ -28,6 +28,13 @@ if (!resendKey && process.env.NODE_ENV === "production") {
 const sendCode: SendCode = resendKey
   ? resendCodes({ apiKey: resendKey, from: process.env.EMAIL_FROM || "Brim <no-reply@3rike.com>" })
   : async (email, code, purpose) => console.log(`Code to ${purpose} ${email}: ${code}`);
+const googleId = process.env.GOOGLE_CLIENT_ID;
+const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
+if (!googleId !== !googleSecret) {
+  throw new Error("Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither");
+}
+const google =
+  googleId && googleSecret ? { clientId: googleId, clientSecret: googleSecret } : undefined;
 const pool = createPool(env("DATABASE_URL"));
 await migrate(pool);
 await pruneConnectionDetails(pool);
@@ -36,7 +43,7 @@ const geo = dbPath ? await maxmind.open<CountryResponse>(dbPath) : undefined;
 const app = await buildApp({
   pool,
   redis: new Redis(env("REDIS_URL")),
-  auth: createAuth({ pool, secret, dashboardOrigin, sendCode }),
+  auth: createAuth({ pool, secret, dashboardOrigin, sendCode, google }),
   dashboardOrigin,
   internalSecret,
   logger: true,

@@ -30,7 +30,15 @@ function nameOf(agent?: string | null) {
   return [browser ?? "Unknown browser", system].filter(Boolean).join(", ");
 }
 
-export function Account({ devices, problem }: { devices?: Device[]; problem?: string }) {
+export function Account({
+  devices,
+  passwordless,
+  problem,
+}: {
+  devices?: Device[];
+  passwordless?: boolean;
+  problem?: string;
+}) {
   const { email, signOut } = useSession();
   const router = useRouter();
   const password = useWork();
@@ -85,46 +93,56 @@ export function Account({ devices, problem }: { devices?: Device[]; problem?: st
           )}
         </section>
 
-        <section className="step">
-          <h2>Change your password</h2>
-          <form
-            method="post"
-            className="grid gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              const data = new FormData(form);
-              void password.run("change", async () => {
-                await auth("change-password", "POST", {
-                  currentPassword: data.get("current"),
-                  newPassword: data.get("new"),
-                  revokeOtherSessions: true,
-                }).catch((e: Error) => {
-                  // There are two passwords on this form. Say which one.
-                  if (e.message !== "Invalid password") throw e;
-                  throw new Error("That is not your current password.");
+        {passwordless ? (
+          <section className="step">
+            <h2>Your password</h2>
+            <p className="text-muted">
+              You sign in with Google, so there is no password. To add one, sign out and choose
+              “Forgot your password?”.
+            </p>
+          </section>
+        ) : (
+          <section className="step">
+            <h2>Change your password</h2>
+            <form
+              method="post"
+              className="grid gap-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const data = new FormData(form);
+                void password.run("change", async () => {
+                  await auth("change-password", "POST", {
+                    currentPassword: data.get("current"),
+                    newPassword: data.get("new"),
+                    revokeOtherSessions: true,
+                  }).catch((e: Error) => {
+                    // There are two passwords on this form. Say which one.
+                    if (e.message !== "Invalid password") throw e;
+                    throw new Error("That is not your current password.");
+                  });
+                  form.reset();
+                  say("Password changed");
+                  router.refresh();
                 });
-                form.reset();
-                say("Password changed");
-                router.refresh();
-              });
-            }}
-          >
-            {/* Lets a password manager know which account this is. */}
-            <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
-            <Password name="current" label="Current password" />
-            <Password
-              name="new"
-              label="New password"
-              fresh
-              hint={`At least ${MIN_PASSWORD} characters. Your other devices will be signed out.`}
-            />
-            <Problem text={password.error} onClose={password.clear} />
-            <button className="btn justify-self-start" disabled={!!password.busy}>
-              {password.busy ? "Changing" : "Change password"}
-            </button>
-          </form>
-        </section>
+              }}
+            >
+              {/* Lets a password manager know which account this is. */}
+              <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
+              <Password name="current" label="Current password" />
+              <Password
+                name="new"
+                label="New password"
+                fresh
+                hint={`At least ${MIN_PASSWORD} characters. Your other devices will be signed out.`}
+              />
+              <Problem text={password.error} onClose={password.clear} />
+              <button className="btn justify-self-start" disabled={!!password.busy}>
+                {password.busy ? "Changing" : "Change password"}
+              </button>
+            </form>
+          </section>
+        )}
       </div>
     </div>
   );
