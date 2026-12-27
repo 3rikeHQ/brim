@@ -11,7 +11,7 @@ const MESSAGES = {
     lead: "Here is your Brim verification code:",
   },
   reset: {
-    subject: "Your Brim password reset code",
+    subject: "Your Brim verification code to reset your password",
     lead: "Here is your Brim password reset code:",
   },
 };
