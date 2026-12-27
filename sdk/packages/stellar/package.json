@@ -7,7 +7,7 @@
     "url": "git+https://github.com/3rikeHQ/brim.git",
     "directory": "sdk/packages/stellar"
   },
-  "version": "0.3.4",
+  "version": "0.3.5",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
