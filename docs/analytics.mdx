@@ -44,13 +44,15 @@ To see recent IP addresses, also set `analyticsIpAddresses: true`. The API has t
 
 A log is a short list of connection codes, with a time and a wallet type. It holds no wallet addresses, pairing links or transactions.
 
-Show a **Connection logs** section on the connect screen, so users can read their log and send it to you:
+With `analytics: true`, the log of a connection that fails or is canceled is sent to you automatically. It holds only that attempt. You need version 0.3.4 or later.
+
+You can also show a **Connection logs** section on the connect screen, so users can read their whole log and send it to you:
 
 ```tsx
 <ConnectProvider options={options} appearance={{ enableDiagnosticLogs: true }}>
 ```
 
-With your own interface, read and send the log yourself. Ask the user first.
+With your own interface, you can read and send the whole log yourself. Ask the user first.
 
 ```js
 const { getDiagnosticLogs, submitDiagnosticLogs } = await createBrim(options);

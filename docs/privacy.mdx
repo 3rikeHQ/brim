@@ -9,6 +9,6 @@ When your page loads the SDK, the Brim API receives your project ID, your site's
 
 [Connection analytics](/analytics) are off by default. When on, they report the wallet type and outcome of each connection, and the dashboard counts them by device and country.
 
-Brim keeps an IP address with a connection only if you turn that on in both your page and the API, and deletes it after 7 days. Connection logs are sent only when someone chooses to send them, and are deleted after 30 days.
+Brim keeps an IP address with a connection only if you turn that on in both your page and the API, and deletes it after 7 days. With analytics on, the log codes of a connection that fails or is canceled are sent too. Otherwise connection logs are sent only when someone chooses to send them. Logs are deleted after 30 days.
 
 Two other services are involved. Phone wallets connect through WalletConnect's relay. The account popup asks Stellar's public Horizon server for the balance of the connected address, unless you set `enableBalance` to `false`.

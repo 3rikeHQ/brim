@@ -56,7 +56,10 @@ export type ConnectOptions = {
   metadata?: WalletConnectOptions["metadata"];
   serializeRemoteRequests?: ClientOptions["serializeRemoteRequests"];
   fetch?: typeof fetch;
-  /** Reports the selected wallet type and connection outcome to Brim. Off by default. */
+  /**
+   * Reports the selected wallet type and connection outcome to Brim, and sends the log
+   * codes of a connection that did not finish. Off by default.
+   */
   analytics?: boolean;
   /** Requests short-lived IP retention for analytics when the Brim API also allows it. */
   analyticsIpAddresses?: boolean;
@@ -288,9 +291,11 @@ export async function createBrim(options: ConnectOptions) {
     wallet: SdkLogEntry["wallet"],
     level: SdkLogEntry["level"],
     code: SdkLogEntry["code"],
-  ) => {
-    reports.push({ at: new Date().toISOString(), wallet, level, code });
+  ): SdkLogEntry => {
+    const entry = { at: new Date().toISOString(), wallet, level, code };
+    reports.push(entry);
     if (reports.length > SDK_LOG_LIMIT) reports.shift();
+    return entry;
   };
   const getDiagnosticLogs = () => reports.map((entry) => ({ ...entry }));
 
@@ -302,6 +307,8 @@ export async function createBrim(options: ConnectOptions) {
       {
         method: "POST",
         credentials: "omit",
+        // A failed connection is often followed by the user leaving the page.
+        keepalive: true,
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           entries: entries.map(({ at, wallet, level, code }) => ({ at, wallet, level, code })),
@@ -347,7 +354,7 @@ export async function createBrim(options: ConnectOptions) {
   client.connectWallet = async (input) => {
     const wallet = reportable(input.walletId);
     let outcome: ConnectionReport["outcome"] = "connected";
-    remember(wallet, "info", "CONNECT_STARTED");
+    const started = remember(wallet, "info", "CONNECT_STARTED");
     try {
       const connection = await connectWallet(input);
       remember(wallet, "info", "CONNECTED");
@@ -355,11 +362,13 @@ export async function createBrim(options: ConnectOptions) {
     } catch (error) {
       const code = error instanceof ConnectError ? error.code : "UNKNOWN";
       outcome = code === "USER_CANCELED" || code === "USER_REJECTED" ? "abandoned" : "failed";
-      remember(
+      const ended = remember(
         wallet,
         outcome === "abandoned" ? "warn" : "error",
         codes.has(code) ? code : "UNKNOWN",
       );
+      // Only this attempt. The API takes a few reports an hour from one visitor.
+      if (options.analytics) void submitDiagnosticLogs([started, ended]).catch(() => {});
       throw error;
     } finally {
       if (options.analytics && wallet) void sendConnectionReport(wallet, outcome).catch(() => {});

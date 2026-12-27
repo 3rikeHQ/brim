@@ -163,17 +163,17 @@ The [full list](https://brim.3rike.com/docs) is in the documentation.
 
 ## Options
 
-| Option                          | What it does                                                      |
-| ------------------------------- | ----------------------------------------------------------------- |
-| `projectId`, `apiUrl`, `chains` | Required                                                          |
-| `walletConnectProjectId`        | Your Reown ID; overrides the dashboard one                        |
-| `metadata`                      | What wallets show on the approval screen                          |
-| `analytics`                     | Report wallet type and connection outcome. Off by default         |
-| `analyticsIpAddresses`          | Also request short-lived IP retention, if your Brim API allows it |
+| Option                          | What it does                                                       |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `projectId`, `apiUrl`, `chains` | Required                                                           |
+| `walletConnectProjectId`        | Your Reown ID; overrides the dashboard one                         |
+| `metadata`                      | What wallets show on the approval screen                           |
+| `analytics`                     | Report connection outcomes and failed-attempt logs. Off by default |
+| `analyticsIpAddresses`          | Also request short-lived IP retention, if your Brim API allows it  |
 
 ## Connection logs
 
-The client keeps the last 50 connection events in memory. Nothing is sent unless you call `submitDiagnosticLogs`.
+The client keeps the last 50 connection events in memory. With `analytics: true`, a connection that fails or is canceled sends the codes of that attempt. Otherwise nothing is sent unless you call `submitDiagnosticLogs`.
 
 ```ts
 import type { createBrim } from "@usebrim/sdk";

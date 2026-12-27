@@ -162,6 +162,50 @@ it("reports a connection approved while the page was reloading, once", async () 
   );
 });
 
+it("sends the log of a connection that did not finish when analytics is enabled", async () => {
+  const sdk = await setup(policy({ customerProjectId: SAVED }), { analytics: true });
+  const sent: string[] = [];
+  sdk.server.onReport = (body) => sent.push(body);
+  const logs = () => sent.map((body) => JSON.parse(body)).filter((body) => body.entries);
+  await sdk.connect();
+  expect(logs()).toEqual([]);
+
+  const controller = new AbortController();
+  controller.abort();
+  await expect(
+    sdk.client.connectWallet({
+      walletId: "walletconnect",
+      chains: [STELLAR_TESTNET],
+      signal: controller.signal,
+    }),
+  ).rejects.toMatchObject({ code: "USER_CANCELED" });
+  expect(logs()).toMatchObject([
+    {
+      entries: [
+        { wallet: "walletconnect", level: "info", code: "CONNECT_STARTED" },
+        { wallet: "walletconnect", level: "warn", code: "USER_CANCELED" },
+      ],
+    },
+  ]);
+  expect(logs()[0].entries).toHaveLength(2);
+});
+
+it("sends no log by itself when analytics is off", async () => {
+  const sdk = await setup(policy({ customerProjectId: SAVED }));
+  const report = vi.fn();
+  sdk.server.onReport = report;
+  const controller = new AbortController();
+  controller.abort();
+  await expect(
+    sdk.client.connectWallet({
+      walletId: "walletconnect",
+      chains: [STELLAR_TESTNET],
+      signal: controller.signal,
+    }),
+  ).rejects.toMatchObject({ code: "USER_CANCELED" });
+  expect(report).not.toHaveBeenCalled();
+});
+
 it("requests IP retention only with analytics and the explicit IP setting", async () => {
   const sdk = await setup(policy({ customerProjectId: SAVED }), {
     analytics: true,

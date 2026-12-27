@@ -53,7 +53,12 @@ export function SdkLogs({ reports }: { reports: SdkLogReport[] }) {
         </p>
       </header>
       <section className="grid gap-3" aria-label="Recent SDK log reports">
-        {reports.length === 0 && <p className="note">No reports received in the last 30 days.</p>}
+        {reports.length === 0 && (
+          <p className="note">
+            No reports received in the last 30 days. With <code>analytics: true</code> in your Brim
+            options, a connection that fails or is canceled is reported here.
+          </p>
+        )}
         {reports.map((report, index) => (
           <Report key={report.id} report={report} first={index === 0} />
         ))}
