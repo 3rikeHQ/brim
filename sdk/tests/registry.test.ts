@@ -29,6 +29,10 @@ it("encodes the pairing URI exactly once", () => {
   expect(buildPairingLink(varial, "https://evil.example")).toBeNull();
 });
 
+it("gives Varial a link it accepts", () => {
+  expect(buildPairingLink(varial, "wc:abc@2")).toContain("freighterwallet://wc-redirect");
+});
+
 it("parses CAIP-10 accounts without changing case", () => {
   const address = Keypair.random().publicKey();
   expect(parseAccountId(`stellar:testnet:${address}`)).toEqual({

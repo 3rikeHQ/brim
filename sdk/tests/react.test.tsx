@@ -217,6 +217,19 @@ it("opens the chosen wallet's app on a phone, without another tap", async () => 
   expect(screen.queryByRole("link", { name: "Choose a wallet on this phone" })).toBeNull();
 });
 
+it("puts Varial first, as detected, inside its own browser", async () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4_1 like Mac OS X) FreighterMobile/1.33.30",
+  );
+  localStorage.setItem("brim:last-wallet", "walletconnect");
+  setup(id);
+  await screen.findByText("status: ready");
+  fireEvent.click(screen.getByText("Connect wallet"));
+  const varial = await screen.findByRole("button", { name: /Varial/ });
+  expect(varial.textContent).toContain("Detected");
+  expect(document.querySelector("dialog .brim-wallet")).toBe(varial);
+});
+
 it("tags the last wallet used and lists where to get one", async () => {
   localStorage.setItem("brim:last-wallet", "walletconnect");
   setup(id);

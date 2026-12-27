@@ -3,12 +3,13 @@ import type { LinkTemplate, WalletDefinition } from "./schema.js";
 const STELLAR: WalletDefinition["chains"] = ["stellar:pubnet", "stellar:testnet"];
 
 const varialLink: LinkTemplate = {
-  pair: "freighterwallet://wc?uri={uri}",
+  // Varial ignores any link that does not contain its own redirect, `freighterwallet://wc-redirect`.
+  pair: "freighterwallet://wc-redirect/wc?uri={uri}",
   open: "freighterwallet://",
   provenance:
-    "Inferred from stellar/freighter-mobile: registered scheme `freighterwallet`, " +
-    "useWalletKitEventsManager reads `uri=`, mock-dapp uses `freighterdev://wc?uri=` for dev builds. " +
-    "The production redirect prefix is a build secret, so this is unconfirmed.",
+    "Varial's listing in the WalletConnect directory gives `freighterwallet://wc-redirect` as its " +
+    "native link, and stellar/freighter-mobile's useWalletKitEventsManager drops links without it " +
+    "and reads `uri=` (checked 27 December 2026).",
   verification: "pending_device_tests",
 };
 
@@ -30,7 +31,9 @@ export const wallets: WalletDefinition[] = [
     transports: ["injected", "walletconnect"],
     chains: STELLAR,
     homePage: "https://varialwallet.com/",
-    guide: "In Varial, tap the scanner icon, then scan the code or paste the copied link.",
+    guide:
+      "Set Varial to the same network as this site. Then tap the scanner icon and scan the code, " +
+      "or paste the copied link.",
     mobile: { android: varialLink, ios: varialLink },
     verification: "pending_device_tests",
   },

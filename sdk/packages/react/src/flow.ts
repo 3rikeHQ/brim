@@ -1,5 +1,10 @@
 import { ConnectError, type ChainId, type ConnectClient } from "@usebrim/core";
-import { buildPairingLink, detectMobilePlatform, wallets } from "@usebrim/registry";
+import {
+  buildPairingLink,
+  detectMobilePlatform,
+  detectWalletBrowser,
+  wallets,
+} from "@usebrim/registry";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isListed } from "./appearance.js";
 import { useContextValue } from "./context.js";
@@ -110,6 +115,8 @@ export function useConnectFlow(
     typeof navigator === "undefined"
       ? null
       : detectMobilePlatform(navigator.userAgent, navigator.maxTouchPoints);
+  const insideWallet =
+    typeof navigator === "undefined" ? null : detectWalletBrowser(navigator.userAgent);
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -136,7 +143,15 @@ export function useConnectFlow(
     const recent = recentWallet();
     /** Last used first, then detected, then the rest, then what cannot be chosen. */
     const weight = (w: FlowWallet) =>
-      !w.available ? 3 : w.tag === "recent" ? 0 : w.tag === "detected" ? 1 : 2;
+      !w.available
+        ? 3
+        : w.id === insideWallet
+          ? -1
+          : w.tag === "recent"
+            ? 0
+            : w.tag === "detected"
+              ? 1
+              : 2;
     return [...found.map((w) => ({ ...w, note: null })), ...otherNetwork]
       .filter((w) => isListed(appearance, w.id))
       .map((w): FlowWallet => {
@@ -144,8 +159,9 @@ export function useConnectFlow(
         const direct = w.routes.some((r) => r.transport === "injected");
         const extension = direct && !known?.web;
         const detected =
-          extension &&
-          w.routes.some((r) => r.transport === "injected" && r.availability === "available");
+          w.id === insideWallet ||
+          (extension &&
+            w.routes.some((r) => r.transport === "injected" && r.availability === "available"));
         return {
           id: w.id,
           name: w.name,
@@ -166,7 +182,7 @@ export function useConnectFlow(
         };
       })
       .sort((a, b) => rank(a.id) - rank(b.id) || weight(a) - weight(b));
-  }, [found, appearance, platform, chainId]);
+  }, [found, appearance, platform, insideWallet, chainId]);
 
   const back = useCallback(() => {
     controller.current?.abort();

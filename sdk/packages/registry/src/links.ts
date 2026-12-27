@@ -2,6 +2,14 @@ import { ALLOWED_LINK_PREFIXES, type LinkTemplate } from "./schema.js";
 
 export type MobilePlatform = "android" | "ios";
 
+/**
+ * The wallet whose in-app browser this is. Varial gives pages no signing provider there, so
+ * they connect to it by its link, but its user agent says which app is open.
+ */
+export function detectWalletBrowser(userAgent: string): string | null {
+  return /FreighterMobile\//.test(userAgent) ? "varial" : null;
+}
+
 export function detectMobilePlatform(userAgent: string, maxTouchPoints = 0): MobilePlatform | null {
   if (/android/i.test(userAgent)) return "android";
   if (/iphone|ipad|ipod/i.test(userAgent)) return "ios";
