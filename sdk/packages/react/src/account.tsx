@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { classFor, themeStyle, type Part } from "./appearance.js";
 import { useXlmBalance } from "./balance.js";
 import { useClientState, useContextValue } from "./context.js";
-import { Head } from "./parts.js";
+import { Brand, Head } from "./parts.js";
 import { useActiveAccount } from "./provider.js";
 import { useStyles } from "./styles.js";
 import { Avatar, Icon, shortAddress, WalletImage } from "./ui.js";
@@ -150,6 +150,7 @@ export function AccountPanel(props: AccountPanelProps) {
             <Icon name="power" /> Disconnect
           </button>
         </div>
+        <Brand />
       </div>
     </div>
   );

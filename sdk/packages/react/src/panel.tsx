@@ -3,7 +3,7 @@ import { wallets as registry } from "@usebrim/registry";
 import { useId, useState, type ReactNode } from "react";
 import { classFor, isListed, themeStyle, type Appearance, type Part } from "./appearance.js";
 import { useContextValue } from "./context.js";
-import { Head, Journey } from "./parts.js";
+import { Brand, Head, Journey } from "./parts.js";
 import { useConnectFlow, type FlowWallet } from "./flow.js";
 import { useStyles } from "./styles.js";
 import { Icon, WalletImage } from "./ui.js";
@@ -310,6 +310,7 @@ export function ConnectPanel(props: ConnectPanelProps) {
             {appearance.enableDiagnosticLogs && <DiagnosticLogs />}
           </footer>
         )}
+        <Brand />
       </div>
     </div>
   );

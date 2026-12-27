@@ -340,3 +340,9 @@ it("connects through an embedded panel, then disconnects from the account popup"
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(await screen.findByRole("button", { name: "Connect wallet" })).toBeTruthy();
 });
+
+it("shows the Brim line at the bottom of the window", async () => {
+  await setup(id).openWallet();
+  const brand = screen.getByRole("link", { name: /Powered by/ });
+  expect(brand.getAttribute("href")).toBe("https://brim.3rike.com");
+});

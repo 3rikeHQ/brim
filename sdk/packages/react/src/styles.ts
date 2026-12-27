@@ -81,6 +81,8 @@ const styles = `
 .brim-panel .brim-more { margin: 0.375rem 0.5rem 0; font-size: calc(var(--_f) * 0.8125); }
 .brim-footer { display: grid; gap: 0.375rem; margin-top: 0.75rem; padding: 0.625rem 0.5rem 0; border-top: 1px solid var(--_line); color: var(--_muted); font-size: calc(var(--_f) * 0.8125); }
 .brim-footer p { margin: 0; }
+.brim-panel .brim-brand { display: flex; align-items: center; justify-content: center; gap: 0.3125rem; width: fit-content; margin: 0.75rem auto 0; padding: 0.125rem 0.375rem; color: var(--_muted); font-size: calc(var(--_f) * 0.75); text-decoration: none; }
+.brim-panel .brim-brand strong { color: var(--_text); }
 .brim-footer p + p { margin-top: 0.375rem; font-size: calc(var(--_f) * 0.75); }
 .brim-logs summary { cursor: pointer; color: var(--_link); font-weight: 700; }
 .brim-logs p { margin-top: 0.375rem; }
