@@ -7,7 +7,7 @@
     "url": "git+https://github.com/3rikeHQ/brim.git",
     "directory": "sdk/packages/contracts"
   },
-  "version": "0.4.0",
+  "version": "0.4.1",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
