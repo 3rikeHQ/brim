@@ -123,7 +123,7 @@ export function Themed({ options }: { options: ConnectProviderProps["options"] }
           "--brim-accent": "#ffc83a",
           "--brim-border-radius-master": "6px",
         },
-        featuredWalletIds: ["lobstr", "varial"],
+        featuredWalletIds: ["lobstr", "varial"], // the first screen; the rest are under "More wallets"
         enableDiagnosticLogs: true, // users can review and send connection logs
       }}
     >

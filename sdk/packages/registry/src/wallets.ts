@@ -22,6 +22,27 @@ const lobstrLink: LinkTemplate = {
   verification: "pending_device_tests",
 };
 
+const scopulyLink: LinkTemplate = {
+  pair: "scopuly://wc?uri={uri}",
+  open: "scopuly://",
+  provenance:
+    "Scopuly's listing in the WalletConnect directory gives `scopuly://` as its native link. " +
+    "The `wc?uri=` path is the directory's usual form, not one Scopuly documents.",
+  verification: "pending_device_tests",
+};
+
+/** An extension, or the wallet's own browser, that puts a provider on the page. */
+const injectedWallet = (id: string, name: string, homePage: string): WalletDefinition => ({
+  id,
+  name,
+  aliases: [],
+  transports: ["injected"],
+  chains: STELLAR,
+  homePage,
+  mobile: { android: null, ios: null },
+  verification: "pending_device_tests",
+});
+
 export const wallets: WalletDefinition[] = [
   {
     id: "varial",
@@ -102,6 +123,21 @@ export const wallets: WalletDefinition[] = [
     chains: STELLAR,
     homePage: "https://klever.io/",
     mobile: { android: null, ios: null },
+    verification: "pending_device_tests",
+  },
+  injectedWallet("onekey", "OneKey", "https://onekey.so/"),
+  injectedWallet("bitget", "Bitget Wallet", "https://web3.bitget.com/"),
+  injectedWallet("fordefi", "Fordefi", "https://www.fordefi.com/"),
+  injectedWallet("noir", "Noir", "https://noirx402.github.io/noir/"),
+  injectedWallet("cactuslink", "Cactus Link", "https://www.mycactus.com/"),
+  {
+    id: "scopuly",
+    name: "Scopuly",
+    aliases: [],
+    transports: ["injected", "walletconnect"],
+    chains: STELLAR,
+    homePage: "https://scopuly.com/",
+    mobile: { android: scopulyLink, ios: scopulyLink },
     verification: "pending_device_tests",
   },
   {

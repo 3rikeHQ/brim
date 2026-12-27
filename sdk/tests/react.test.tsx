@@ -196,9 +196,13 @@ it("applies order, hidden wallets, title, colours and class names", async () => 
 
 it("offers Android's own wallet chooser, and remembers the wallet used", async () => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 16)");
-  const { fake, openWallet } = setup(id);
+  const { fake } = setup(id);
   fake.client.connect = async () => ({ uri: "wc:x", approval: () => new Promise(() => {}) });
-  await openWallet();
+  await screen.findByText("status: ready");
+  fireEvent.click(screen.getByText("Connect wallet"));
+  const chooser = await screen.findByRole("button", { name: /Wallet on this phone/ });
+  expect(document.querySelector("dialog .brim-wallet")).toBe(chooser);
+  fireEvent.click(chooser);
   const link = await screen.findByRole("link", { name: "Choose a wallet on this phone" });
   expect(link.getAttribute("href")).toBe("wc:x");
 });
@@ -257,14 +261,33 @@ it("lists only the included wallets, with legal links and no guide", async () =>
   expect(screen.getByRole("link", { name: "privacy policy" })).toBeTruthy();
 });
 
-it("keeps extensions you lack behind a button", async () => {
+it("keeps the rest under More wallets, where they can be searched", async () => {
   setup(id);
   await screen.findByText("status: ready");
   fireEvent.click(screen.getByText("Connect wallet"));
-  fireEvent.click(await screen.findByRole("button", { name: /more wallets/ }));
+  const more = await screen.findByRole("button", { name: /More wallets/ });
+  expect(screen.queryByRole("link", { name: /Rabet/ })).toBeNull();
+  fireEvent.click(more);
   expect(screen.getByRole("link", { name: /Rabet/ }).getAttribute("href")).toBe(
     "https://rabet.io/",
   );
+  const search = screen.getByRole("searchbox", { name: "Search wallets" });
+  fireEvent.change(search, { target: { value: "freighter" } });
+  expect(screen.getByRole("button", { name: /Varial/ })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Rabet/ })).toBeNull();
+  fireEvent.change(search, { target: { value: "zzz" } });
+  expect(screen.getByText("No wallet by that name.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Back to wallets" }));
+  expect(screen.getByRole("button", { name: /More wallets/ })).toBeTruthy();
+});
+
+it("puts the developer's wallets on the first screen", async () => {
+  setup(id, { featuredWalletIds: ["rabet", "walletconnect"] });
+  await screen.findByText("status: ready");
+  fireEvent.click(screen.getByText("Connect wallet"));
+  await screen.findByRole("button", { name: /WalletConnect/ });
+  const names = [...document.querySelectorAll("dialog .brim-name")].map((e) => e.textContent);
+  expect(names).toEqual(["WalletConnect", "Rabet"]);
 });
 
 function CustomScreen() {

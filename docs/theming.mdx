@@ -17,7 +17,7 @@ The popup comes with the React package. Pass `appearance` to the provider to cha
       "--brim-font-family": "Inter, sans-serif",
       "--brim-border-radius-master": "6px",
     },
-    featuredWalletIds: ["lobstr", "varial"], // listed first
+    featuredWalletIds: ["lobstr", "varial"], // the first screen
     walletImages: { lobstr: "/lobstr.png" }, // no logos are included
   }}
 >
@@ -43,6 +43,7 @@ The popup comes with the React package. Pass `appearance` to the provider to cha
 
 | Option | What it does |
 | --- | --- |
+| `featuredWalletIds` | The wallets on the first screen, in this order. The rest are under "More wallets", with a search box |
 | `includeWalletIds` | List only these wallets |
 | `excludeWalletIds` | Leave these wallets out |
 | `enableBalance` | Set to `false` to hide the XLM balance |

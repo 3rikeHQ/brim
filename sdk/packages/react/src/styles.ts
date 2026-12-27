@@ -50,6 +50,7 @@ const styles = `
 .brim-network { padding: 0.25rem 0.625rem; border-radius: calc(var(--_r) * 25); background: var(--_highlight); color: var(--_on-highlight); font-size: calc(var(--_f) * 0.6875); font-weight: 650; text-align: center; }
 
 .brim-content { padding: 0.75rem 0.875rem 1rem; min-width: 0; }
+.brim-panel .brim-search { width: 100%; margin-bottom: 0.5rem; padding: 0.625rem 0.75rem; border: 1px solid var(--_line); border-radius: calc(var(--_r) * 4); background: var(--_surface); color: var(--_text); font: inherit; font-size: max(16px, var(--_f)); }
 .brim-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .brim-list li { position: relative; }
 .brim-panel .brim-wallet { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.375rem; padding: 0.375rem 0.5rem; border: 0; border-radius: calc(var(--_r) * 4); background: none; text-align: start; text-decoration: none; transition: background-color 120ms; }

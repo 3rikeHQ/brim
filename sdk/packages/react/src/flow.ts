@@ -141,17 +141,21 @@ export function useConnectFlow(
         note: `${w.chains.map((c) => NETWORK[c] ?? c).join(" or ")} only`,
       }));
     const recent = recentWallet();
+    // Android lists the installed wallets itself, which a page cannot do.
+    const chooser = platform === "android" && !insideWallet ? "walletconnect" : null;
     /** Last used first, then detected, then the rest, then what cannot be chosen. */
     const weight = (w: FlowWallet) =>
       !w.available
         ? 3
         : w.id === insideWallet
           ? -1
-          : w.tag === "recent"
-            ? 0
-            : w.tag === "detected"
-              ? 1
-              : 2;
+          : w.id === chooser
+            ? -0.5
+            : w.tag === "recent"
+              ? 0
+              : w.tag === "detected"
+                ? 1
+                : 2;
     return [...found.map((w) => ({ ...w, note: null })), ...otherNetwork]
       .filter((w) => isListed(appearance, w.id))
       .map((w): FlowWallet => {
@@ -164,7 +168,7 @@ export function useConnectFlow(
             w.routes.some((r) => r.transport === "injected" && r.availability === "available"));
         return {
           id: w.id,
-          name: w.name,
+          name: w.id === chooser ? "Wallet on this phone" : w.name,
           iconUrl: walletImages[w.id] ?? null,
           available: w.routes.length > 0,
           note: w.note,

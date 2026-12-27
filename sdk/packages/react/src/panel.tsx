@@ -18,6 +18,9 @@ const VIA: Record<FlowWallet["via"], string> = {
 
 const TAG = { detected: "Detected", recent: "Recent" };
 
+/** Shown first when the developer names none. The rest are under "More wallets". */
+const TOP = ["varial", "lobstr", "xbull", "walletconnect"];
+
 export type ConnectPanelProps = {
   chainId?: ChainId;
   onConnected?: () => void;
@@ -38,11 +41,13 @@ export function ConnectPanel(props: ConnectPanelProps) {
   useStyles(appearance.unstyled);
 
   const [guide, setGuide] = useState(false);
-  const [showMore, setShowMore] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [query, setQuery] = useState("");
   const { pairing, wallet, step } = flow;
   const appName = context.sdk?.config.app.name ?? "This app";
   const browsing = guide && step === "select";
   const listing = step === "select" && !guide;
+  const searching = listing && showAll;
 
   const image = wallet && <WalletImage id={wallet.id} name={wallet.name} url={wallet.iconUrl} />;
   const legal = [
@@ -54,8 +59,18 @@ export function ConnectPanel(props: ConnectPanelProps) {
   const extensionOnly = (id: string) =>
     !registry.find((w) => w.id === id)?.transports.includes("walletconnect");
   const isMissing = (w: FlowWallet) => !w.available && !w.note && extensionOnly(w.id);
-  const ready = flow.wallets?.filter((w) => !isMissing(w));
-  const missing = flow.wallets?.filter(isMissing) ?? [];
+  // Whatever the developer chose, a wallet that is here or was used before is never hidden.
+  const top = appearance.featuredWalletIds?.length ? appearance.featuredWalletIds : TOP;
+  const first = flow.wallets?.filter((w) => top.includes(w.id) || w.tag) ?? [];
+  const more = (flow.wallets?.length ?? 0) - first.length;
+  const wanted = query.trim().toLowerCase();
+  const matches = (w: FlowWallet) =>
+    [w.name, ...(registry.find((entry) => entry.id === w.id)?.aliases ?? [])].some((name) =>
+      name.toLowerCase().includes(wanted),
+    );
+  const shown = searching ? (flow.wallets?.filter(matches) ?? []) : first;
+  // What can be chosen comes before what has to be installed.
+  const rows = [...shown.filter((w) => !isMissing(w)), ...shown.filter(isMissing)];
 
   const link = (w: { id: string; name: string; homePage: string; iconUrl: string | null }) => (
     <li key={w.id}>
@@ -81,13 +96,17 @@ export function ConnectPanel(props: ConnectPanelProps) {
     ? "Not connected"
     : step === "pairing"
       ? flow.isMobile
-        ? `Open ${wallet?.name}`
+        ? pairing?.systemLink && !pairing.deepLink
+          ? "Choose your wallet"
+          : `Open ${wallet?.name}`
         : `Scan with ${wallet?.name}`
       : step === "connecting"
         ? `Waiting for ${wallet?.name}`
         : browsing
           ? "Get a wallet"
-          : (appearance.title ?? appName);
+          : searching
+            ? "All wallets"
+            : (appearance.title ?? appName);
 
   return (
     <div className={css("panel", "brim-panel")} style={themeStyle(appearance)}>
@@ -96,14 +115,20 @@ export function ConnectPanel(props: ConnectPanelProps) {
         titleClass={css("title", "brim-title")}
         headerClass={css("header", "brim-header")}
         title={title}
-        eyebrow={listing && !appearance.title ? "Connect to" : undefined}
+        eyebrow={listing && !searching && !appearance.title ? "Connect to" : undefined}
         network={flow.network}
-        onBack={listing ? undefined : () => (guide ? setGuide(false) : flow.back())}
-        backLabel="All wallets"
+        onBack={
+          searching
+            ? () => (setShowAll(false), setQuery(""))
+            : listing
+              ? undefined
+              : () => (guide ? setGuide(false) : flow.back())
+        }
+        backLabel={searching ? "Back" : "All wallets"}
         onClose={props.onClose}
       >
         {/* A desktop QR code already carries the wallet's icon. */}
-        {!browsing && !(step === "pairing" && !flow.isMobile && !flow.error) && (
+        {!browsing && !searching && !(step === "pairing" && !flow.isMobile && !flow.error) && (
           <Journey
             appName={appName}
             logo={appearance.logoUrl}
@@ -131,38 +156,54 @@ export function ConnectPanel(props: ConnectPanelProps) {
           </ul>
         )}
 
+        {searching && (
+          <input
+            type="search"
+            className={css("search", "brim-search")}
+            placeholder="Search wallets"
+            aria-label="Search wallets"
+            autoComplete="off"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        )}
+
         {listing && (
           <ul className={css("walletList", "brim-list")}>
             {flow.wallets === null && <li role="status">Looking for wallets…</li>}
             {flow.wallets?.length === 0 && (
               <li role="status">No wallets available on this network.</li>
             )}
-            {ready?.map((w) => (
-              <li key={w.id}>
-                <button
-                  type="button"
-                  className={css("wallet", w.tag ? "brim-wallet brim-near" : "brim-wallet")}
-                  disabled={!w.available}
-                  onClick={() => flow.select(w.id)}
-                >
-                  <WalletImage id={w.id} name={w.name} url={w.iconUrl} />
-                  <span className="brim-label">
-                    <span className="brim-name">{w.name}</span>
-                    <small>{w.note ?? VIA[w.via]}</small>
-                  </span>
-                  <span className="brim-end">
-                    {w.tag && <span className="brim-tag">{TAG[w.tag]}</span>}
-                    {w.available && <Icon name="next" />}
-                  </span>
-                </button>
-              </li>
-            ))}
-            {showMore && missing.map(link)}
+            {searching && rows.length === 0 && <li role="status">No wallet by that name.</li>}
+            {rows.map((w) =>
+              isMissing(w) ? (
+                link(w)
+              ) : (
+                <li key={w.id}>
+                  <button
+                    type="button"
+                    className={css("wallet", w.tag ? "brim-wallet brim-near" : "brim-wallet")}
+                    disabled={!w.available}
+                    onClick={() => flow.select(w.id)}
+                  >
+                    <WalletImage id={w.id} name={w.name} url={w.iconUrl} />
+                    <span className="brim-label">
+                      <span className="brim-name">{w.name}</span>
+                      <small>{w.note ?? VIA[w.via]}</small>
+                    </span>
+                    <span className="brim-end">
+                      {w.tag && <span className="brim-tag">{TAG[w.tag]}</span>}
+                      {w.available && <Icon name="next" />}
+                    </span>
+                  </button>
+                </li>
+              ),
+            )}
           </ul>
         )}
-        {listing && !showMore && missing.length > 0 && (
-          <button type="button" className="brim-link brim-more" onClick={() => setShowMore(true)}>
-            + {missing.length} more {missing.length === 1 ? "wallet" : "wallets"}
+        {listing && !showAll && more > 0 && (
+          <button type="button" className="brim-link brim-more" onClick={() => setShowAll(true)}>
+            More wallets ({more})
           </button>
         )}
 
@@ -243,7 +284,7 @@ export function ConnectPanel(props: ConnectPanelProps) {
 
         {(listing || appearance.enableDiagnosticLogs) && (
           <footer className="brim-footer">
-            {listing && (appearance.enableWalletGuide ?? true) && (
+            {listing && !searching && (appearance.enableWalletGuide ?? true) && (
               <p>
                 New to wallets?{" "}
                 <button type="button" className="brim-link" onClick={() => setGuide(true)}>

@@ -68,6 +68,12 @@ export const ANALYTICS_WALLETS = {
   rabet: "Rabet",
   hana: "Hana",
   klever: "Klever",
+  onekey: "OneKey",
+  bitget: "Bitget Wallet",
+  fordefi: "Fordefi",
+  noir: "Noir",
+  cactuslink: "Cactus Link",
+  scopuly: "Scopuly",
   walletconnect: "WalletConnect",
 } as const;
 

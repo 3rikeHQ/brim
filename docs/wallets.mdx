@@ -12,6 +12,26 @@ description: "The wallets Brim can connect to."
 | Rabet | Browser extension | |
 | Hana | Browser extension | |
 | Klever | Browser extension | |
+| Scopuly | Browser extension, its own browser or QR code | |
+| OneKey | Browser extension | |
+| Bitget Wallet | Browser extension | |
+| Fordefi | Browser extension | |
+| Noir | Browser extension | |
+| Cactus Link | Browser extension | |
 | WalletConnect | QR code or app link | Any other wallet that supports it |
+
+## What people see first
+
+The first screen shows Varial, LOBSTR, xBull and WalletConnect. Every other wallet is under **More wallets**, where it can be searched. Choose your own first wallets with `featuredWalletIds`:
+
+```tsx
+<ConnectProvider options={options} appearance={{ featuredWalletIds: ["lobstr", "varial", "scopuly"] }}>
+```
+
+A wallet Brim detects, or the one used last, is always on the first screen.
+
+## Detection
+
+Brim detects browser extensions, and wallets whose own browser says which app is open. A phone browser cannot tell which apps are installed. On Android, **Wallet on this phone** opens the system's own list of wallets; some, Varial among them, are not in it.
 
 <Warning>No wallet has been checked on a real phone yet. Test the ones you care about.</Warning>

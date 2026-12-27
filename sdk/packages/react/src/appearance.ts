@@ -7,6 +7,7 @@ export type Part =
   | "header"
   | "title"
   | "walletList"
+  | "search"
   | "wallet"
   | "primaryButton"
   | "secondaryButton"
@@ -44,7 +45,10 @@ export type Appearance = {
   title?: string;
   /** Your app's logo, shown above the wallet list. */
   logoUrl?: string;
-  /** Wallet IDs to list first, in this order. */
+  /**
+   * The wallets on the first screen, in this order. The rest are under "More wallets",
+   * with a search box. A detected or last used wallet is always on the first screen.
+   */
   featuredWalletIds?: string[];
   /** When set, only these wallets are listed. */
   includeWalletIds?: string[];
