@@ -47,6 +47,7 @@ export function Activity({ activity }: { activity: Event[] }) {
 
   return (
     <div className="grid gap-10">
+      <h1 className="-mb-7">Activity</h1>
       <p className="max-w-[56ch] text-muted">
         The last 50 changes to this project, by people and by secret keys.
       </p>

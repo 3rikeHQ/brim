@@ -34,6 +34,7 @@ export function Keys({ keys }: { keys: Key[] }) {
 
   return (
     <div className="grid gap-12">
+      <h1 className="-mb-8">Secret keys</h1>
       <div className="flex flex-wrap items-end justify-between gap-5">
         <p className="max-w-[56ch] text-muted">
           A secret key lets your server manage this project without you signing in. Never put one in

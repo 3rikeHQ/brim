@@ -12,8 +12,9 @@ import {
   type ReactNode,
 } from "react";
 import { auth, RequestError } from "../api";
-import { Dialog, Problem, ToastProvider, TopBar } from "../ui";
+import { Dialog, Problem, ToastProvider, TopBar, Wordmark } from "../ui";
 import { SignIn } from "./sign-in";
+import { THEME_COOKIE, THEMES, type Theme } from "./theme";
 import { useZone } from "./time";
 
 type Session = { email: string; expire: () => void; signOut: () => Promise<void> };
@@ -29,8 +30,10 @@ export function Shell({
   email,
   problem,
   google,
+  theme: saved,
   children,
 }: {
+  theme: Theme;
   email?: string;
   problem?: string;
   google?: boolean;
@@ -38,6 +41,11 @@ export function Shell({
 }) {
   const router = useRouter();
   const path = usePathname();
+  const [theme, setTheme] = useState(saved);
+  const pick = (next: Theme) => {
+    document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    setTheme(next);
+  };
 
   // Asking from the browser is what keeps the session cookie renewed. Coming back to the
   // tab also renders the page again, so it is not left showing old data.
@@ -68,49 +76,100 @@ export function Shell({
     [email, router],
   );
 
+  const body = (
+    <>
+      {problem && (
+        <div className="mb-8 grid justify-items-start gap-3">
+          <Problem text={problem} />
+          <button className="btn plain small" onClick={() => router.refresh()}>
+            Try again
+          </button>
+        </div>
+      )}
+      {session ? (
+        <SessionContext value={session}>{children}</SessionContext>
+      ) : (
+        !problem && <SignIn google={google} onDone={() => router.refresh()} />
+      )}
+    </>
+  );
+
   return (
     <ToastProvider>
-      <TopBar>
-        <Link href="/docs">Docs</Link>
-        {session && (
+      <div className="dash" data-theme={theme}>
+        {session ? (
+          <div className="dash-grid">
+            <SideBar email={session.email} path={path} theme={theme} onTheme={pick} />
+            <main className="dash-main">{body}</main>
+          </div>
+        ) : (
           <>
-            <Link href="/dashboard" aria-current={path === "/dashboard" ? "page" : undefined}>
-              Projects
-            </Link>
-            <Link
-              href="/dashboard/analytics"
-              aria-current={path === "/dashboard/analytics" ? "page" : undefined}
-            >
-              Analytics
-            </Link>
-            <Link
-              href="/dashboard/account"
-              className="me"
-              aria-label="Account"
-              title={session.email}
-              aria-current={path === "/dashboard/account" ? "page" : undefined}
-            >
-              {session.email[0]!.toUpperCase()}
-            </Link>
+            <TopBar>
+              <Link href="/docs">Docs</Link>
+            </TopBar>
+            <main className="frame">{body}</main>
           </>
         )}
-      </TopBar>
-      <main className="frame">
-        {problem && (
-          <div className="mb-8 grid justify-items-start gap-3">
-            <Problem text={problem} />
-            <button className="btn plain small" onClick={() => router.refresh()}>
-              Try again
-            </button>
-          </div>
-        )}
-        {session ? (
-          <SessionContext value={session}>{children}</SessionContext>
-        ) : (
-          !problem && <SignIn google={google} onDone={() => router.refresh()} />
-        )}
-      </main>
+      </div>
     </ToastProvider>
+  );
+}
+
+const PROJECT_PAGES = [
+  ["", "Get started"],
+  ["/analytics", "Analytics"],
+  ["/logs", "SDK logs"],
+  ["/keys", "Secret keys"],
+  ["/activity", "Activity"],
+  ["/settings", "Settings"],
+] as const;
+
+/** Where you can go. Inside a project, its pages are listed too. */
+function SideBar({
+  email,
+  path,
+  theme,
+  onTheme,
+}: {
+  email: string;
+  path: string;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
+}) {
+  const project = /^\/dashboard\/projects\/[^/]+/.exec(path)?.[0];
+  const link = (href: string, name: string) => (
+    <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
+      {name}
+    </Link>
+  );
+  return (
+    <header className="side">
+      <Wordmark />
+      {project && (
+        <nav aria-label="Project">
+          {PROJECT_PAGES.map(([end, name]) => link(`${project}${end}`, name))}
+        </nav>
+      )}
+      <nav aria-label="Main">
+        {link("/dashboard", "Projects")}
+        {link("/dashboard/analytics", "All analytics")}
+        <Link href="/docs">Docs</Link>
+        <Link
+          href="/dashboard/account"
+          title={email}
+          aria-current={path === "/dashboard/account" ? "page" : undefined}
+        >
+          Account
+        </Link>
+      </nav>
+      <div className="themes" role="group" aria-label="Theme">
+        {THEMES.map((name) => (
+          <button key={name} aria-pressed={theme === name} onClick={() => onTheme(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+    </header>
   );
 }
 

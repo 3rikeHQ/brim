@@ -49,7 +49,7 @@ export function VerifyEmail({
 
   return (
     <div className="page mx-auto grid max-w-[400px] gap-8 pt-[7svh]">
-      <h1 className="text-center !text-[3.25rem]">
+      <h1 className="text-center">
         Check <em>your email.</em>
       </h1>
       <p className="text-center text-muted">
