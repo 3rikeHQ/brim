@@ -26,7 +26,11 @@ if (!resendKey && process.env.NODE_ENV === "production") {
 }
 // Without a key, on a developer's machine, the code is printed instead of sent.
 const sendCode: SendCode = resendKey
-  ? resendCodes({ apiKey: resendKey, from: process.env.EMAIL_FROM || "Brim <no-reply@3rike.com>" })
+  ? resendCodes({
+      apiKey: resendKey,
+      from: process.env.EMAIL_FROM || "Brim <no-reply@3rike.com>",
+      origin: process.env.EMAIL_CODE_ORIGIN,
+    })
   : async (email, code, purpose) => console.log(`Code to ${purpose} ${email}: ${code}`);
 const googleId = process.env.GOOGLE_CLIENT_ID;
 const googleSecret = process.env.GOOGLE_CLIENT_SECRET;

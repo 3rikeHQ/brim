@@ -35,7 +35,8 @@ export function codeEmail(code: string, purpose: CodePurpose) {
 }
 
 /** Sends an emailed code with Resend. */
-export function resendCodes(options: { apiKey: string; from: string }): SendCode {
+export function resendCodes(options: { apiKey: string; from: string; origin?: string }): SendCode {
+  const origin = options.origin || "https://brim.3rike.com";
   return async (email, code, purpose) => {
     const { subject, text, html } = codeEmail(code, purpose);
     const response = await fetch("https://api.resend.com/emails", {
@@ -44,7 +45,16 @@ export function resendCodes(options: { apiKey: string; from: string }): SendCode
         authorization: `Bearer ${options.apiKey}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ from: options.from, to: [email], subject, text, html }),
+      body: JSON.stringify({
+        from: options.from,
+        to: [email],
+        subject,
+        text,
+        html,
+        // Draft standard (draft-goto-otp-token) naming the code and the site it
+        // is for. No inbox reads it yet; harmless until one does.
+        headers: { "OTP-Token": `"${code}"; origin="${origin}"` },
+      }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`Resend answered ${response.status}`);
