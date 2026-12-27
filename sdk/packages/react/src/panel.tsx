@@ -83,7 +83,7 @@ export function ConnectPanel(props: ConnectPanelProps) {
         <WalletImage id={w.id} name={w.name} url={w.iconUrl} />
         <span className="brim-label">
           <span className="brim-name">{w.name}</span>
-          <small>Get it from its website</small>
+          <small>{searching ? "Get it" : "Get it from its website"}</small>
         </span>
         <span className="brim-end">
           <Icon name="out" />
@@ -169,7 +169,7 @@ export function ConnectPanel(props: ConnectPanelProps) {
         )}
 
         {listing && (
-          <ul className={css("walletList", "brim-list")}>
+          <ul className={css("walletList", searching ? "brim-list brim-grid" : "brim-list")}>
             {flow.wallets === null && <li role="status">Looking for wallets…</li>}
             {flow.wallets?.length === 0 && (
               <li role="status">No wallets available on this network.</li>
@@ -189,7 +189,8 @@ export function ConnectPanel(props: ConnectPanelProps) {
                     <WalletImage id={w.id} name={w.name} url={w.iconUrl} />
                     <span className="brim-label">
                       <span className="brim-name">{w.name}</span>
-                      <small>{w.note ?? VIA[w.via]}</small>
+                      {/* A tile has no room to say how each one connects. */}
+                      {(w.note || !searching) && <small>{w.note ?? VIA[w.via]}</small>}
                     </span>
                     <span className="brim-end">
                       {w.tag && <span className="brim-tag">{TAG[w.tag]}</span>}
@@ -282,9 +283,9 @@ export function ConnectPanel(props: ConnectPanelProps) {
           </div>
         )}
 
-        {(listing || appearance.enableDiagnosticLogs) && (
+        {!searching && (listing || appearance.enableDiagnosticLogs) && (
           <footer className="brim-footer">
-            {listing && !searching && (appearance.enableWalletGuide ?? true) && (
+            {listing && (appearance.enableWalletGuide ?? true) && (
               <p>
                 New to wallets?{" "}
                 <button type="button" className="brim-link" onClick={() => setGuide(true)}>
