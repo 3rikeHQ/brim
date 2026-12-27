@@ -11,7 +11,7 @@ minimumReleaseAgeExclude:
   - "@usebrim/stellar@0.2.0"
   - "@usebrim/connector-injected@0.1.1"
   - "@usebrim/connector-walletconnect@0.1.1"
-  - "@usebrim/contracts@0.1.1 || 0.2.0"
+  - "@usebrim/contracts@0.4.0"
   - "@usebrim/core@0.1.1"
   - "@usebrim/registry@0.1.1"
   - "@usebrim/sdk@0.1.1"

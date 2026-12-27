@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@brim/contracts':
-        specifier: npm:@usebrim/contracts@0.2.0
-        version: '@usebrim/contracts@0.2.0'
+        specifier: npm:@usebrim/contracts@0.4.0
+        version: '@usebrim/contracts@0.4.0'
       '@fastify/rate-limit':
         specifier: 11.3.1
         version: 11.3.1
@@ -882,6 +882,9 @@ packages:
 
   '@usebrim/contracts@0.2.0':
     resolution: {integrity: sha512-8NvijY928ksvJWPZ2NlY4s9AmthlDrBlnZuJC1Z9yYuS7S7Qh/6nIWLYCC8s/ZFKOan6p9MG7XyOUDNUZq/yJA==}
+
+  '@usebrim/contracts@0.4.0':
+    resolution: {integrity: sha512-IbvgCojJiBVn5PJjF6EQH/VSGSqgV7AvnCADyN6W88hxtKqPCd4he6vC6eYEr9JrrmeahEMTbTeShtFFsbr+9Q==}
 
   '@usebrim/core@0.2.0':
     resolution: {integrity: sha512-5orfGEN/m27l8NJwQVf7AFgzUJvxEZKi8EvJKQ/Bot7Hz8/+etavsEid1AMDS4y1VyPPw9YtWX0Tno4AFKDQ7Q==}
@@ -2716,6 +2719,8 @@ snapshots:
       - zod
 
   '@usebrim/contracts@0.2.0': {}
+
+  '@usebrim/contracts@0.4.0': {}
 
   '@usebrim/core@0.2.0': {}
 
