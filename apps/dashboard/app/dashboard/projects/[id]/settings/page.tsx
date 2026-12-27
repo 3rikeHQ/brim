@@ -22,6 +22,7 @@ export default function Settings() {
 
   return (
     <div className="grid max-w-[620px] gap-16">
+      <h1 className="-mb-10">Settings</h1>
       <form
         className="grid gap-7"
         onSubmit={(event) => {

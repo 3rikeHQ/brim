@@ -41,7 +41,7 @@ export function Projects({ teams }: { teams: Team[] }) {
     return (
       <div className="page grid justify-items-center gap-6 pt-[9svh] text-center">
         <Cup level={0.12} className="text-[104px]" />
-        <h1 className="mt-3 !text-[3.25rem]">
+        <h1 className="mt-3">
           Nothing in here <em>yet.</em>
         </h1>
         <p className="max-w-[38ch] text-lg text-muted">
@@ -58,7 +58,7 @@ export function Projects({ teams }: { teams: Team[] }) {
   return (
     <div className="page grid gap-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="!text-[3.25rem]">Projects</h1>
+        <h1>Projects</h1>
         <button className="btn go" onClick={() => setCreating(true)}>
           Create a project
         </button>

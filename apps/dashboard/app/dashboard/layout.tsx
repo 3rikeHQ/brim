@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { BRAND } from "../brand";
 import { getSession, request } from "../server-api";
 import { Shell } from "./shell";
+import { THEME_COOKIE, themeFrom } from "./theme";
 import "./dashboard.css";
 
 export const metadata: Metadata = {
@@ -16,8 +18,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const email = data?.user.email;
   // An API without this route, or with no Google credentials, leaves the button out.
   const methods = email ? null : await request<{ google: boolean }>("/internal/sign-in-methods");
+  const theme = themeFrom((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <Shell email={email} problem={error?.message} google={methods?.data?.google}>
+    <Shell theme={theme} email={email} problem={error?.message} google={methods?.data?.google}>
       {email ? children : null}
     </Shell>
   );

@@ -18,17 +18,17 @@ export function Analytics({ data, problem }: { data?: ConnectionAnalytics; probl
   return (
     <section className="grid min-w-0 gap-6" aria-labelledby="analytics-title">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="grid gap-2">
-          <h2 id="analytics-title">Wallet connection analytics</h2>
+        <div className="grid max-w-xl gap-2">
+          <h1 id="analytics-title">Analytics</h1>
           <p className="text-muted">
-            Connection attempts by UTC day, as browsers reported them. Anyone who has your project
-            ID can send reports, so treat these as a guide, not proof.
+            As browsers reported them, by UTC day. Anyone with your project ID can send reports, so
+            treat these as a guide, not proof.
           </p>
         </div>
         <AnalyticsRange days={days} />
       </header>
       <Problem text={problem ?? ""} />
-      {data && <Report data={data} />}
+      {data && <Report data={data} logs={`/dashboard/projects/${project.id}/logs`} />}
       {(project.role === "owner" || project.role === "admin") && (
         <details
           className="analytics-panel"
@@ -45,7 +45,7 @@ export function Analytics({ data, problem }: { data?: ConnectionAnalytics; probl
   );
 }
 
-function Report({ data }: { data: ConnectionAnalytics }) {
+function Report({ data, logs }: { data: ConnectionAnalytics; logs: string }) {
   if (!data.counts.length) {
     return (
       <div className="note grid gap-2">
@@ -59,7 +59,7 @@ function Report({ data }: { data: ConnectionAnalytics }) {
   }
   return (
     <>
-      <AnalyticsResults data={data} />
+      <AnalyticsResults data={data} logs={logs} />
       {data.sources && <ConnectionSources sources={data.sources} />}
     </>
   );

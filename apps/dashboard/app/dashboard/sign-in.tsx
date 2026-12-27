@@ -90,7 +90,7 @@ export function SignIn({ google, onDone }: { google?: boolean; onDone: () => voi
 
   return (
     <div className="page mx-auto grid max-w-[400px] gap-8 pt-[7svh]" key={String(creating)}>
-      <h1 className="text-center !text-[3.25rem]">
+      <h1 className="text-center">
         {creating ? (
           <>
             Start <em>a project.</em>

@@ -1,7 +1,8 @@
 "use client";
 
 import type { DiagnosticRecord, TransportConfig } from "@brim/contracts";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { call } from "../../../api";
 import {
   BRAND,
@@ -11,7 +12,7 @@ import {
   REACT_PACKAGE,
   SDK_PACKAGE,
 } from "../../../brand";
-import { Code, Cup, Problem, Readout, Slide, Turn, useToast } from "../../../ui";
+import { Code, Problem, Readout, Slide, Turn, useToast } from "../../../ui";
 import {
   addDomain,
   removeDomain,
@@ -33,6 +34,12 @@ const OUTCOME: Record<DiagnosticRecord["outcome"], string> = {
   relay_unreachable: "The WalletConnect relay could not be reached",
 };
 
+const NEXT: Record<string, string> = {
+  site: "Add your site",
+  code: "Connect your code",
+  phones: "Turn on phone wallets",
+};
+
 export function SetUp({
   transport,
   tests,
@@ -46,57 +53,113 @@ export function SetUp({
     tests[0]?.outcome,
   );
   const done = steps.filter((step) => step.done).length;
+  const next = steps.find((step) => !step.done)?.id;
+  // The next step is open. The others open when asked, and stay as they were left.
+  const [chosen, setChosen] = useState<Record<string, boolean>>({});
+  const at = (id: string) => {
+    const step = steps.find((s) => s.id === id)!;
+    const open = chosen[id] ?? id === next;
+    return {
+      id,
+      title: step.name,
+      state: step.done ? "done" : id === next ? "now" : "later",
+      open,
+      onToggle: () => setChosen((all) => ({ ...all, [id]: !open })),
+    } as const;
+  };
 
   return (
-    <div className="setup">
-      <aside>
-        <Cup level={done / steps.length} className="text-[88px]" />
-        <p className="text-lg">
-          {done === steps.length ? (
-            <>
-              Filled to <em>the brim.</em>
-            </>
-          ) : (
-            `${done} of ${steps.length} done`
-          )}
+    <div className="grid min-w-0 max-w-3xl gap-6">
+      <header className="grid gap-1">
+        <h1>{next ? NEXT[next] : "Your project is ready"}</h1>
+        <p className="text-muted">
+          {done} of {steps.length} done
         </p>
-        <ol>
-          {steps.map((step) => (
-            <li key={step.id}>
-              <a href={`#${step.id}`}>
-                <Cup level={step.done ? 1 : 0} />
-                {step.name}
-                <span className="sr-only">{step.done ? ", done" : ", not done"}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </aside>
-      <div className="grid min-w-0 gap-16">
-        <Step id="id" title="Project ID">
+      </header>
+      <div className="trace">
+        <Step {...at("id")} summary="Ready to copy">
           <p>It tells {BRAND} which app is asking. It is public, so it is safe in your frontend.</p>
           <Readout text={project.publicId} label="Copy project ID" />
         </Step>
-        <Sites />
-        <YourCode project={project} heard={tests.length > 0} />
-        <Phones transport={transport} tests={tests} />
+        <Sites {...at("site")} />
+        <YourCode step={at("code")} project={project} tests={tests} />
+        <Phones step={at("phones")} transport={transport} />
       </div>
     </div>
   );
 }
 
-function Step({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+type StepProps = {
+  id: string;
+  title: string;
+  state: "done" | "now" | "later";
+  open: boolean;
+  onToggle: () => void;
+};
+
+function Step({
+  id,
+  title,
+  state,
+  open,
+  onToggle,
+  summary,
+  children,
+}: StepProps & { summary: string; children: ReactNode }) {
   return (
-    <section id={id} className="step">
-      <h2>{title}</h2>
-      {children}
+    <section id={id} className="step" data-state={state}>
+      <h2>
+        <button type="button" aria-expanded={open} aria-controls={`${id}-body`} onClick={onToggle}>
+          {title}
+          <span className="sr-only">{state === "done" ? ", done" : ", not done"}</span>
+        </button>
+      </h2>
+      {!open && <p className="hint">{summary}</p>}
+      <div id={`${id}-body`} className="step-body" hidden={!open}>
+        {children}
+      </div>
     </section>
+  );
+}
+
+const WAIT_MS = 10_000;
+const HELP_AFTER_MS = 2 * 60_000;
+const STOP_AFTER_MS = 10 * 60_000;
+
+/** Looks again while this page waits to hear from your app, and says so. */
+function Waiting() {
+  const router = useRouter();
+  const [since, setSince] = useState(0);
+  useEffect(() => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const passed = Date.now() - started;
+      setSince(passed);
+      if (passed >= STOP_AFTER_MS) clearInterval(timer);
+      else if (!document.hidden) router.refresh();
+    }, WAIT_MS);
+    return () => clearInterval(timer);
+  }, [router]);
+  return (
+    <div role="status" className="grid gap-2">
+      <p className="waiting">
+        {since >= STOP_AFTER_MS
+          ? "Stopped checking. Reload the page to look again."
+          : "Waiting for a connection test from your app"}
+      </p>
+      {since >= HELP_AFTER_MS && (
+        <p className="hint">
+          Still nothing? Check that the project ID and API address match the code above, that your
+          site is allowed, and that <code>runDiagnostics</code> ran on the page.
+        </p>
+      )}
+    </div>
   );
 }
 
 type Challenge = { name: string; value: string; expiresAt: string };
 
-function Sites() {
+function Sites(step: StepProps) {
   const { project, manages } = useProject();
   const work = useWork();
   const say = useToast();
@@ -120,7 +183,12 @@ function Sites() {
     });
 
   return (
-    <Step id="site" title="Your site">
+    <Step
+      {...step}
+      summary={
+        verified ? `${verified} verified` : "Recommended: stop other sites using your project ID"
+      }
+    >
       <p>
         Recommended. Your project ID is public, and listing your sites stops other sites using it.{" "}
         {local
@@ -293,16 +361,22 @@ const { client } = await ${CREATE_CLIENT}({
 });
 await client.initialize();`;
 
-function YourCode({ project, heard }: { project: Project; heard: boolean }) {
+function YourCode({
+  step,
+  project,
+  tests,
+}: {
+  step: StepProps;
+  project: Project;
+  tests: DiagnosticRecord[];
+}) {
   const [react, setReact] = useState(true);
   return (
-    <Step id="code" title="Your code">
-      <p>
-        This is your project, ready to paste.{" "}
-        {heard
-          ? "We have heard from it on your site."
-          : "This step fills once you run a connection test, below."}
-      </p>
+    <Step
+      {...step}
+      summary={tests.length ? "We have heard from your app" : "Add the connect button"}
+    >
+      <p>This is your project, ready to paste.</p>
       <Slide className="seg justify-self-start" role="group" aria-label="Kind of app">
         <button aria-pressed={react} onClick={() => setReact(true)}>
           React
@@ -315,11 +389,35 @@ function YourCode({ project, heard }: { project: Project; heard: boolean }) {
         <Code>{react ? inReact(project) : inJavaScript(project)}</Code>
       </Turn>
       <p className="hint">{BRAND} is pre-alpha, so the packages may still change.</p>
+
+      <h3 className="mt-4">Connection tests</h3>
+      <p>Then run this once from a page inside the provider, to check it works.</p>
+      <Code>{`const { runDiagnostics } = ${HOOK}();
+await runDiagnostics?.();`}</Code>
+      {step.open && tests[0]?.outcome !== "ok" && <Waiting />}
+      {tests.length > 0 && (
+        <ul className="rows">
+          {tests.slice(0, 5).map((test) => (
+            <li key={test.reportedAt} className="row">
+              <span className="grid">
+                <b>{OUTCOME[test.outcome]}</b>
+                <small className="break-all text-muted">{test.origin}</small>
+              </span>
+              <span className="ml-auto flex items-center gap-4 text-sm text-muted">
+                <Ago at={test.reportedAt} />
+                <i className={`stamp ${test.outcome === "ok" ? "ok" : "bad"}`}>
+                  {test.outcome === "ok" ? "Passed" : "Failed"}
+                </i>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Step>
   );
 }
 
-function Phones({ transport, tests }: { transport: TransportConfig; tests: DiagnosticRecord[] }) {
+function Phones({ step, transport }: { step: StepProps; transport: TransportConfig }) {
   const { project, manages } = useProject();
   const work = useWork();
   const say = useToast();
@@ -338,7 +436,7 @@ function Phones({ transport, tests }: { transport: TransportConfig; tests: Diagn
     });
 
   return (
-    <Step id="phones" title="Phone wallets">
+    <Step {...step} summary="Optional: QR codes and phone wallets">
       <p>
         Optional. Browser extensions work without this. QR codes and phone wallets go through
         WalletConnect, which needs a free ID of your own: make a project at{" "}
@@ -423,33 +521,7 @@ function Phones({ transport, tests }: { transport: TransportConfig; tests: Diagn
       )}
       <Problem text={work.error} onClose={work.clear} />
 
-      <h3 className="mt-6">Connection tests</h3>
-      <p>
-        A test checks that phone wallets can reach your site. Run it from a page with the provider,
-        then come back here.
-      </p>
-      <Code>{`const { runDiagnostics } = ${HOOK}();
-await runDiagnostics?.();`}</Code>
-      {tests.length > 0 ? (
-        <ul className="rows">
-          {tests.slice(0, 5).map((test) => (
-            <li key={test.reportedAt} className="row">
-              <span className="grid">
-                <b>{OUTCOME[test.outcome]}</b>
-                <small className="break-all text-muted">{test.origin}</small>
-              </span>
-              <span className="ml-auto flex items-center gap-4 text-sm text-muted">
-                <Ago at={test.reportedAt} />
-                <i className={`stamp ${test.outcome === "ok" ? "ok" : "bad"}`}>
-                  {test.outcome === "ok" ? "Passed" : "Failed"}
-                </i>
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="hint">No tests yet.</p>
-      )}
+      <p className="hint">Run the connection test again after changing these.</p>
     </Step>
   );
 }

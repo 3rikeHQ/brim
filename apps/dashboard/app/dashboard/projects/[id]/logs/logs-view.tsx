@@ -1,6 +1,6 @@
 "use client";
 
-import type { SdkLogReport } from "@brim/contracts";
+import { ANALYTICS_WALLETS, type SdkLogEntry, type SdkLogReport } from "@brim/contracts";
 import { useState, type FormEvent } from "react";
 import { call } from "../../../../api";
 import { Problem } from "../../../../ui";
@@ -44,97 +44,126 @@ export function SdkLogs({ reports }: { reports: SdkLogReport[] }) {
   }
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="grid min-w-0 max-w-3xl gap-6">
       <header className="grid gap-2">
-        <h2>SDK logs</h2>
+        <h1>SDK logs</h1>
         <p className="text-muted">
           Connection reports sent from the wallet popup or uploaded here. Anyone who has your
           project ID can send one, so do not trust what a report says without checking.
         </p>
       </header>
-      {manages && (
-        <form className="analytics-panel grid gap-4" onSubmit={upload}>
-          <h3>Upload a log report</h3>
-          <label className="field">
-            <span className="label">SDK log export</span>
-            <input
-              className="input max-w-full"
-              type="file"
-              name="logs"
-              accept=".json,application/json"
-              required
-            />
-            <span className="hint">
-              Upload the JSON returned by <code>getDiagnosticLogs()</code>, up to 50 entries.
-            </span>
-          </label>
-          <button className="btn go justify-self-start" disabled={Boolean(work.busy)}>
-            {work.busy ? "Uploading" : "Upload logs"}
-          </button>
-          <Problem text={work.error} />
-          {uploaded && (
-            <p role="status" className="text-sm">
-              {uploaded}
-            </p>
-          )}
-        </form>
-      )}
       <section className="grid gap-3" aria-label="Recent SDK log reports">
-        <h3>Recent reports</h3>
-        {reports.length === 0 && (
-          <p className="text-muted">No reports received in the last 30 days.</p>
-        )}
-        {reports.map((report) => (
-          <Report key={report.id} report={report} />
+        {reports.length === 0 && <p className="note">No reports received in the last 30 days.</p>}
+        {reports.map((report, index) => (
+          <Report key={report.id} report={report} first={index === 0} />
         ))}
       </section>
+      {manages && (
+        <details className="analytics-panel">
+          <summary className="cursor-pointer font-medium">Upload a log report</summary>
+          <form className="mt-4 grid gap-4" onSubmit={upload}>
+            <label className="field">
+              <span className="label">SDK log export</span>
+              <input
+                className="input max-w-full"
+                type="file"
+                name="logs"
+                accept=".json,application/json"
+                required
+              />
+              <span className="hint">
+                Upload the JSON returned by <code>getDiagnosticLogs()</code>, up to 50 entries.
+              </span>
+            </label>
+            <button className="btn go justify-self-start" disabled={Boolean(work.busy)}>
+              {work.busy ? "Uploading" : "Upload logs"}
+            </button>
+            <Problem text={work.error} />
+            {uploaded && (
+              <p role="status" className="text-sm">
+                {uploaded}
+              </p>
+            )}
+          </form>
+        </details>
+      )}
     </div>
   );
 }
 
-function Report({ report }: { report: SdkLogReport }) {
+/** What each code means to the person reading it. */
+const MEANING: Record<SdkLogEntry["code"], string> = {
+  CONNECT_STARTED: "Started connecting",
+  CONNECTED: "Connected",
+  UNKNOWN: "Something went wrong",
+  TRANSPORT_NOT_CONFIGURED: "Phone wallets are not set up",
+  TRANSPORT_DISABLED: "Phone wallets are switched off",
+  WALLETCONNECT_INVALID_PROJECT_ID: "Reown does not accept the WalletConnect ID",
+  WALLETCONNECT_ORIGIN_DENIED: "This site is not on your Reown allowlist",
+  WALLETCONNECT_RATE_LIMITED: "Reown is limiting how often you connect",
+  WALLETCONNECT_CONFIG_CHANGED: "The WalletConnect settings changed",
+  PROVIDER_UNAVAILABLE: "The wallet did not answer",
+  WALLET_NOT_AVAILABLE: "The wallet is not available here",
+  USER_REJECTED: "The person declined",
+  USER_CANCELED: "The person canceled",
+  APPROVAL_EXPIRED: "Nobody approved in time",
+  SESSION_EXPIRED: "The session expired",
+  SESSION_REVOKED: "The wallet ended the session",
+  UNSUPPORTED_CHAIN: "The wallet does not support this network",
+  UNSUPPORTED_METHOD: "The wallet cannot do this",
+  ACCOUNT_MISMATCH: "The wallet answered for another account",
+  CHAIN_MISMATCH: "The wallet was on another network",
+  INVALID_PAYLOAD: "The request was not valid",
+  INVALID_RESPONSE: "The wallet sent an invalid answer",
+  REQUEST_IN_PROGRESS: "Another request was still open",
+  UNKNOWN_OUTCOME: "It is unclear whether this went through",
+  SIGNATURE_VALIDATION_FAILED: "The signature did not check out",
+  SUBMISSION_FAILED: "The transaction could not be sent",
+};
+
+const WALLETS = ANALYTICS_WALLETS;
+
+/** Time since the report's first entry. */
+const after = (from: string, at: string) =>
+  `+${((Date.parse(at) - Date.parse(from)) / 1000).toFixed(1)} s`;
+
+function Report({ report, first }: { report: SdkLogReport; first: boolean }) {
+  // Named after what went wrong, or else how it ended.
+  const latest = [...report.entries].reverse();
+  const main =
+    latest.find((entry) => entry.level === "error") ??
+    latest.find((entry) => entry.level === "warn") ??
+    latest[0];
+  const start = report.entries[0]?.at ?? report.reportedAt;
   return (
-    <details className="analytics-panel">
+    <details className="analytics-panel report" data-level={main?.level} open={first}>
       <summary className="cursor-pointer">
-        <span className="font-medium">Report {report.id}</span>
-        <span className="ml-3 text-sm text-muted">
-          {report.source === "sdk" ? "Wallet popup or SDK" : "Dashboard upload"} ·{" "}
-          <Time at={report.reportedAt} />
+        <span className="font-semibold">
+          {main?.wallet ? `${WALLETS[main.wallet]}: ` : ""}
+          {main ? MEANING[main.code] : "Empty report"}
+        </span>
+        <span className="block text-sm text-muted">
+          <Time at={report.reportedAt} />,{" "}
+          {report.source === "sdk" ? "wallet popup or SDK" : "dashboard upload"}
         </span>
       </summary>
       {report.origin && <p className="mt-3 text-sm break-all text-muted">{report.origin}</p>}
-      <div
-        className="mt-3 overflow-x-auto"
-        tabIndex={0}
-        role="region"
-        aria-label={`Entries in report ${report.id}`}
-      >
-        <table className="analytics-table">
-          <thead>
-            <tr>
-              {["Time", "Wallet", "Level", "Code"].map((label) => (
-                <th key={label} scope="col">
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {report.entries.map((entry, index) => (
-              <tr key={`${entry.at}:${index}`}>
-                <th scope="row">
-                  <Time at={entry.at} />
-                </th>
-                <td>{entry.wallet ?? "—"}</td>
-                <td className="capitalize">{entry.level}</td>
-                <td>
-                  <code>{entry.code}</code>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ol className="events">
+        {report.entries.map((entry, index) => (
+          <li key={`${entry.at}:${index}`} data-level={entry.level}>
+            <span>
+              {MEANING[entry.code]}
+              <span className="sr-only">, {entry.level}</span>
+            </span>
+            <small>
+              <code>{entry.code}</code>
+              {entry.wallet ? `, ${WALLETS[entry.wallet]}` : ""}
+            </small>
+            <time dateTime={entry.at}>{after(start, entry.at)}</time>
+          </li>
+        ))}
+      </ol>
+      <p className="hint">Report {report.id}</p>
     </details>
   );
 }

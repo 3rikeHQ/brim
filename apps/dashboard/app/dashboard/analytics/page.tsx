@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
     <div className="page grid gap-7">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="grid gap-3">
-          <h1 className="!text-[3.25rem]">Analytics</h1>
+          <h1>Analytics</h1>
           <p className="text-muted">Wallet connection outcomes across your projects.</p>
         </div>
         <AnalyticsRange days={days} />

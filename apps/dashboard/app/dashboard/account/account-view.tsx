@@ -49,7 +49,7 @@ export function Account({
     <div className="page grid gap-14">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div className="grid min-w-0 gap-3">
-          <h1 className="!text-[3.25rem]">Account</h1>
+          <h1>Account</h1>
           <p className="break-all text-muted">{email}</p>
         </div>
         <button className="btn plain" onClick={() => void leaving.run("out", signOut)}>

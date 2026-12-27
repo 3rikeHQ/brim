@@ -1,6 +1,7 @@
 "use client";
 
 import type { ConnectionAnalytics, ConnectionReport } from "@brim/contracts";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 
@@ -51,7 +52,14 @@ export function AnalyticsRange({ days }: { days: ConnectionAnalytics["days"] }) 
   );
 }
 
-export function AnalyticsResults({ data }: { data: ConnectionAnalytics }) {
+export function AnalyticsResults({
+  data,
+  logs,
+}: {
+  data: ConnectionAnalytics;
+  /** Where the SDK logs for these attempts are, when they are one project's. */
+  logs?: string;
+}) {
   const summary = emptyCounts();
   const byDay = new Map<string, Counts>();
   const byWallet = new Map<ConnectionReport["wallet"], Counts>();
@@ -77,21 +85,50 @@ export function AnalyticsResults({ data }: { data: ConnectionAnalytics }) {
     ([left, a], [right, b]) => total(b) - total(a) || left.localeCompare(right),
   );
 
+  const worst = [...wallets].sort(([, a], [, b]) => b.failed - a.failed)[0];
+
   return (
     <>
-      <dl className="analytics-metrics">
-        {[
-          ["Reported attempts", number.format(total(summary))],
-          ["Connected", number.format(summary.connected)],
-          ["Connection rate", connectionRate(summary)],
-          ["Failed", number.format(summary.failed)],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <header className="grid gap-1">
+        <h2 className="headline">
+          {number.format(summary.connected)} of {number.format(total(summary))} attempts connected
+        </h2>
+        <p className="text-muted">
+          {connectionRate(summary)} connected, {number.format(summary.abandoned)} canceled or
+          declined, {number.format(summary.failed)} failed.
+        </p>
+      </header>
+      <section className="analytics-panel grid gap-4" aria-labelledby="wallets-title">
+        <header>
+          <h3 id="wallets-title">By wallet</h3>
+          <p className="text-sm text-muted">
+            A longer bar means more attempts. The number is how many connected.
+          </p>
+        </header>
+        <CompareWallets wallets={wallets} names={data.walletNames} />
+        <Legend />
+        {worst && worst[1].failed > 0 && (
+          <p className="worst">
+            {data.walletNames[worst[0]]} has {number.format(worst[1].failed)} of the{" "}
+            {number.format(summary.failed)} failures.
+            {logs && (
+              <>
+                {" "}
+                <Link className="textlink font-semibold" href={logs}>
+                  See SDK logs
+                </Link>
+              </>
+            )}
+          </p>
+        )}
+        <details>
+          <summary className="cursor-pointer text-sm text-muted">View outcomes by wallet</summary>
+          <CountsTable
+            label="Wallet"
+            rows={wallets.map(([wallet, counts]) => [data.walletNames[wallet], counts])}
+          />
+        </details>
+      </section>
       <div className="analytics-breakdown">
         <section className="analytics-panel grid content-start gap-4" aria-labelledby="daily-title">
           <header>
@@ -127,13 +164,7 @@ export function AnalyticsResults({ data }: { data: ConnectionAnalytics }) {
                 <span>{daily.at(-1)?.label}</span>
               </div>
             </div>
-            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              {OUTCOMES.map((outcome) => (
-                <li key={outcome} className="flex items-center gap-2">
-                  <span className="analytics-swatch" data-outcome={outcome} /> {LABEL[outcome]}
-                </li>
-              ))}
-            </ul>
+            <Legend />
           </div>
           <details>
             <summary className="cursor-pointer text-sm text-muted">View daily counts</summary>
@@ -143,45 +174,53 @@ export function AnalyticsResults({ data }: { data: ConnectionAnalytics }) {
             />
           </details>
         </section>
-        <section
-          className="analytics-panel grid content-start gap-4"
-          aria-labelledby="wallets-title"
-        >
-          <h3 id="wallets-title">Wallet breakdown</h3>
-          <CompareWallets wallets={wallets} names={data.walletNames} attempts={total(summary)} />
-          <details>
-            <summary className="cursor-pointer text-sm text-muted">View outcomes by wallet</summary>
-            <CountsTable
-              label="Wallet"
-              rows={wallets.map(([wallet, counts]) => [data.walletNames[wallet], counts])}
-            />
-          </details>
-        </section>
       </div>
     </>
   );
 }
 
+function Legend() {
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+      {OUTCOMES.map((outcome) => (
+        <li key={outcome} className="flex items-center gap-2">
+          <span className="analytics-swatch" data-outcome={outcome} /> {LABEL[outcome]}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One bar for each wallet, as long as its share of the busiest one, split by how it ended. */
 function CompareWallets({
   wallets,
   names,
-  attempts,
 }: {
   wallets: [ConnectionReport["wallet"], Counts][];
   names: ConnectionAnalytics["walletNames"];
-  attempts: number;
 }) {
+  const most = Math.max(...wallets.map(([, counts]) => total(counts)));
   return (
-    <ul className="grid gap-4">
+    <ul className="wallet-bars">
       {wallets.map(([wallet, counts]) => (
-        <li className="grid gap-1.5" key={wallet}>
-          <div className="flex justify-between gap-3 text-sm">
-            <span>{names[wallet]}</span>
-            <span className="text-muted tabular-nums">{number.format(total(counts))}</span>
+        <li key={wallet}>
+          <span>
+            {names[wallet]}
+            <small>{number.format(total(counts))}</small>
+          </span>
+          <div
+            role="img"
+            aria-label={OUTCOMES.map(
+              (outcome) => `${LABEL[outcome]} ${number.format(counts[outcome])}`,
+            ).join(", ")}
+          >
+            <div style={{ width: `${(total(counts) / most) * 100}%` }}>
+              {OUTCOMES.map((outcome) => (
+                <i key={outcome} data-outcome={outcome} style={{ flexGrow: counts[outcome] }} />
+              ))}
+            </div>
           </div>
-          <div className="analytics-wallet-track" aria-hidden="true">
-            <div style={{ width: `${(total(counts) / attempts) * 100}%` }} />
-          </div>
+          <b>{connectionRate(counts)}</b>
         </li>
       ))}
     </ul>
