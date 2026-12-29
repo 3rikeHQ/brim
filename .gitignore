@@ -7,3 +7,6 @@ dist
 .piskel-mcp
 .next
 next-env.d.ts
+
+# The demo video: local only, never committed
+/demo-video/

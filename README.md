@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/hRyE-UH7yl0"><strong>Watch the demo</strong></a> ·
   <a href="https://docs.getbrim.xyz"><strong>Documentation</strong></a> ·
   <a href="https://getbrim.xyz">Website</a> ·
   <a href="https://getbrim.xyz/dashboard">Dashboard</a> ·
