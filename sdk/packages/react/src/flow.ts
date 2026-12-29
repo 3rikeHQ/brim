@@ -147,28 +147,37 @@ export function useConnectFlow(
     const weight = (w: FlowWallet) =>
       !w.available
         ? 3
-        : w.id === insideWallet
-          ? -1
-          : w.id === chooser
-            ? -0.5
-            : w.tag === "recent"
-              ? 0
-              : w.tag === "detected"
-                ? 1
-                : 2;
+        : w.id === "passkey"
+          ? -2
+          : w.id === insideWallet
+            ? -1
+            : w.id === chooser
+              ? -0.5
+              : w.tag === "recent"
+                ? 0
+                : w.tag === "detected"
+                  ? 1
+                  : 2;
     return [...found.map((w) => ({ ...w, note: null })), ...otherNetwork]
       .filter((w) => isListed(appearance, w.id))
       .map((w): FlowWallet => {
         const known = wallets.find((entry) => entry.id === w.id);
         const direct = w.routes.some((r) => r.transport === "injected");
-        const extension = direct && !known?.web;
+        // The passkey wallet is a web page, not something installed here.
+        const web = known?.web || w.id === "passkey";
+        const extension = direct && !web;
         const detected =
           w.id === insideWallet ||
           (extension &&
             w.routes.some((r) => r.transport === "injected" && r.availability === "available"));
         return {
           id: w.id,
-          name: w.id === chooser ? "Wallet on this phone" : w.name,
+          name:
+            w.id === chooser
+              ? "Wallet on this phone"
+              : w.id === "passkey"
+                ? "Face ID or fingerprint"
+                : w.name,
           iconUrl: walletImages[w.id] ?? null,
           available: w.routes.length > 0,
           note: w.note,

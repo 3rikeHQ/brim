@@ -78,12 +78,15 @@ function setup(
       </ConnectProvider>
     </StrictMode>,
   );
-  const openWallet = async () => {
+  const openModal = async () => {
     await screen.findByText("status: ready");
     fireEvent.click(screen.getByText("Connect wallet"));
+  };
+  const openWallet = async () => {
+    await openModal();
     fireEvent.click(await screen.findByRole("button", { name: /WalletConnect/ }));
   };
-  return { fake, openWallet };
+  return { fake, openModal, openWallet };
 }
 
 const id = { walletConnectProjectId: "a".repeat(32) };
@@ -345,4 +348,10 @@ it("shows the Brim line at the bottom of the window", async () => {
   await setup(id).openWallet();
   const brand = screen.getByRole("link", { name: /Powered by/ });
   expect(brand.getAttribute("href")).toBe("https://brim.3rike.com");
+});
+
+it("offers Face ID first when the developer switches passkey wallets on", async () => {
+  vi.stubGlobal("PublicKeyCredential", class {});
+  await setup({ passkeyWallet: true }).openModal();
+  expect(await screen.findByRole("button", { name: /Face ID or fingerprint/ })).toBeTruthy();
 });

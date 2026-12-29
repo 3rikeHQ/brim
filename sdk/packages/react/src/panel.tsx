@@ -19,7 +19,7 @@ const VIA: Record<FlowWallet["via"], string> = {
 const TAG = { detected: "Detected", recent: "Recent" };
 
 /** Shown first when the developer names none. The rest are under "More wallets". */
-const TOP = ["varial", "lobstr", "xbull", "walletconnect"];
+const TOP = ["passkey", "varial", "lobstr", "xbull", "walletconnect"];
 
 export type ConnectPanelProps = {
   chainId?: ChainId;
@@ -61,7 +61,8 @@ export function ConnectPanel(props: ConnectPanelProps) {
   const isMissing = (w: FlowWallet) => !w.available && !w.note && extensionOnly(w.id);
   // Whatever the developer chose, a wallet that is here or was used before is never hidden.
   const top = appearance.featuredWalletIds?.length ? appearance.featuredWalletIds : TOP;
-  const first = flow.wallets?.filter((w) => top.includes(w.id) || w.tag) ?? [];
+  const first =
+    flow.wallets?.filter((w) => top.includes(w.id) || w.id === "passkey" || w.tag) ?? [];
   const more = (flow.wallets?.length ?? 0) - first.length;
   const wanted = query.trim().toLowerCase();
   const matches = (w: FlowWallet) =>
@@ -190,7 +191,11 @@ export function ConnectPanel(props: ConnectPanelProps) {
                     <span className="brim-label">
                       <span className="brim-name">{w.name}</span>
                       {/* A tile has no room to say how each one connects. */}
-                      {(w.note || !searching) && <small>{w.note ?? VIA[w.via]}</small>}
+                      {(w.note || !searching) && (
+                        <small>
+                          {w.note ?? (w.id === "passkey" ? "No wallet needed" : VIA[w.via])}
+                        </small>
+                      )}
                     </span>
                     <span className="brim-end">
                       {w.tag && <span className="brim-tag">{TAG[w.tag]}</span>}
@@ -224,7 +229,11 @@ export function ConnectPanel(props: ConnectPanelProps) {
 
         {step === "connecting" && (
           <div className="brim-body">
-            <p role="status">Approve the request in {wallet?.name}.</p>
+            <p role="status">
+              {wallet?.id === "passkey"
+                ? "Finish in the Brim wallet window."
+                : `Approve the request in ${wallet?.name}.`}
+            </p>
           </div>
         )}
 

@@ -1,4 +1,9 @@
-import { createDirectConnectors, createVarialConnector } from "@usebrim/connector-injected";
+import {
+  createDirectConnectors,
+  createPasskeyConnector,
+  createVarialConnector,
+  PASSKEY_WALLET,
+} from "@usebrim/connector-injected";
 import {
   createWalletConnectConnector,
   type WalletConnectOptions,
@@ -64,6 +69,11 @@ export type ConnectOptions = {
   /** Requests short-lived IP retention for analytics when the Brim API also allows it. */
   analyticsIpAddresses?: boolean;
   storage?: ClientOptions["storage"];
+  /**
+   * Offers "Face ID or fingerprint": a Brim passkey wallet, for people with no wallet yet.
+   * Testnet only for now. Off by default.
+   */
+  passkeyWallet?: boolean | { url: string };
   /** Replaces the built-in connectors. For tests. */
   connectors?: Connector[];
   /** Replaces the relay client. For tests. */
@@ -250,6 +260,8 @@ export async function createBrim(options: ConnectOptions) {
 
   const adapters = [stellarAdapter()];
   const connectors: Connector[] = [createVarialConnector(), ...createDirectConnectors()];
+  const passkey = options.passkeyWallet;
+  if (passkey) connectors.push(createPasskeyConnector(passkey === true ? {} : passkey));
   let relayConnector: Connector | null = null;
   if (resolved.projectId) {
     const relay = createWalletConnectConnector({
@@ -278,7 +290,7 @@ export async function createBrim(options: ConnectOptions) {
     adapters,
     connectors: options.connectors ?? connectors,
     unavailableTransports: resolved.error && { walletconnect: resolved.error },
-    wallets,
+    wallets: passkey ? [PASSKEY_WALLET, ...wallets] : wallets,
     storage: options.storage,
     storageKey: options.projectId,
     serializeRemoteRequests: options.serializeRemoteRequests,

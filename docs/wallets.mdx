@@ -20,6 +20,24 @@ description: "The wallets Brim can connect to."
 | Cactus Link | Browser extension | |
 | WalletConnect | QR code or app link | Any other wallet that supports it |
 
+## Face ID or fingerprint (testnet)
+
+People with no wallet can make one with Face ID, Touch ID or a fingerprint. It is off by default and works on testnet only:
+
+```ts
+const options = {
+  projectId: "brim_proj_your_project_id",
+  chains: ["stellar:testnet"],
+  passkeyWallet: true,
+};
+```
+
+It opens a window at `wallet.getbrim.xyz`, where the passkey is made and every request is approved. The person gets an ordinary `G…` account with 24 words they can take to another wallet. Brim stores no keys.
+
+A new account is empty. It has to hold XLM before it can send anything.
+
+This needs a release of the SDK newer than 0.4.1.
+
 ## What people see first
 
 The first screen shows Varial, LOBSTR, xBull and WalletConnect. Every other wallet is under **More wallets**, where it can be searched. Choose your own first wallets with `featuredWalletIds`:

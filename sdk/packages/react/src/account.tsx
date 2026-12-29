@@ -40,7 +40,9 @@ export function AccountPanel(props: AccountPanelProps) {
 
   if (!account) return null;
   const nameOf = (connection: Connection) =>
-    wallets.find((w) => w.id === connection.walletId)?.name ?? connection.walletId;
+    connection.walletId === "passkey"
+      ? "Passkey wallet"
+      : (wallets.find((w) => w.id === connection.walletId)?.name ?? connection.walletId);
   const others = connections.flatMap((connection) =>
     (connection.scopes.find((s) => s.chainId === chainId)?.accounts ?? [])
       .filter(
