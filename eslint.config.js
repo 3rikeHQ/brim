@@ -10,6 +10,7 @@ export default tseslint.config(
       "**/next-env.d.ts",
       ".piskel-mcp/**",
       "apps/api/**",
+      "apps/wallet/**",
       "apps/demo/**",
       "docs/**",
       "sdk/**",

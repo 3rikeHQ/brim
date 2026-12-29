@@ -6,5 +6,6 @@ pnpm-lock.yaml
 next-env.d.ts
 /apps/api
 /apps/demo
+/apps/wallet
 /docs
 /sdk

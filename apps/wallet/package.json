@@ -1,0 +1,29 @@
+{
+  "name": "wallet",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "build": "rm -rf dist && cp -r public dist && esbuild src/wallet.ts src/try.ts --bundle --format=esm --minify --outdir=dist",
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "dev": "pnpm build && node serve.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.1",
+    "@scure/bip39": "^2.5.0",
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

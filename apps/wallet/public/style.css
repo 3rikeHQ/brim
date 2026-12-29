@@ -1,0 +1,111 @@
+:root {
+  color-scheme: light dark;
+  font:
+    16px/1.45 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  --bg: light-dark(#ffffff, #0f0f0f);
+  --ink: light-dark(#0a0a0a, #f7f7f5);
+  --muted: light-dark(#555552, #a3a3a0);
+  --raised: light-dark(#f2f2f0, #1d1d1c);
+  --refuse: light-dark(#b93220, #ff7a66);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+h1 {
+  font-size: 1.375rem;
+  margin: 0;
+}
+h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+button,
+input {
+  font: inherit;
+  padding: 0.8rem 1rem;
+  border-radius: 0.875rem;
+  border: 0;
+}
+input {
+  background: var(--raised);
+  color: var(--ink);
+}
+button {
+  cursor: pointer;
+  font-weight: 700;
+}
+button.go {
+  background: #ffc83a;
+  color: #171003;
+}
+button.plain {
+  background: var(--raised);
+  color: var(--ink);
+}
+code,
+pre,
+.site,
+strong {
+  overflow-wrap: anywhere;
+}
+pre {
+  white-space: pre-wrap;
+  font-size: 0.8125rem;
+  background: var(--raised);
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  margin: 0;
+}
+.card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  background: var(--raised);
+}
+.card p {
+  display: grid;
+}
+.card span,
+.note,
+.brand {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.card.danger {
+  border: 2px solid var(--refuse);
+}
+.problem {
+  color: var(--refuse);
+  font-weight: 600;
+}
+.warn {
+  font-size: 0.875rem;
+}
+.words {
+  columns: 2;
+  margin: 0;
+}
+.brand {
+  text-align: center;
+  margin-top: 0.5rem;
+}
