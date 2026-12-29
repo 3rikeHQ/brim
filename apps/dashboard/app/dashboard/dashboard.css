@@ -282,9 +282,94 @@
   border-left: 3px solid var(--refuse);
 }
 
-/* A log report: what happened, in order. */
-.report[data-level="error"] summary::marker {
+/* SDK logs: what needs attention, then one line per report. */
+.log-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.log-figures div {
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+.log-figures dd {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.log-figures [data-bad] dd {
   color: var(--refuse);
+}
+.log-figures dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.dash .log-problem {
+  display: grid;
+  gap: 6px;
+  border-color: color-mix(in srgb, var(--refuse) 55%, transparent);
+}
+.dash .log-select {
+  width: auto;
+}
+.dash .log-list {
+  padding: 0;
+  overflow: hidden;
+}
+.dash .log-list .log-day {
+  padding: 12px 18px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.log-row {
+  border-top: 1px solid var(--line);
+}
+.log-row summary {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 18px;
+  list-style: none;
+  cursor: pointer;
+}
+.log-row summary::-webkit-details-marker {
+  display: none;
+}
+.log-row summary:hover,
+.log-row[open] summary {
+  background: var(--raised);
+}
+.log-time {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.log-why {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.log-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.log-row[data-kind="problem"] .log-tag {
+  background: color-mix(in srgb, var(--refuse) 14%, transparent);
+  color: var(--refuse);
+}
+.log-detail {
+  display: grid;
+  gap: 8px;
+  padding: 0 18px 16px;
 }
 .events {
   margin-block: 16px 8px;
