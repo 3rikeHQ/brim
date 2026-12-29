@@ -39,12 +39,12 @@ Varial extension and with phone wallets that allow it.
 
 ## Settings
 
-| Variable                        | What it is                                                        |
-| ------------------------------- | ----------------------------------------------------------------- |
+| Variable                        | What it is                                                     |
+| ------------------------------- | -------------------------------------------------------------- |
 | `VITE_BRIM_PROJECT_ID`          | Project ID from the [dashboard](https://getbrim.xyz/dashboard) |
-| `VITE_BRIM_API_URL`             | The API, `http://localhost:8787` by default                       |
-| `VITE_WALLETCONNECT_PROJECT_ID` | For phone wallets, from [Reown](https://dashboard.reown.com)      |
-| `VITE_RPC_URL`                  | Soroban RPC, Testnet by default                                   |
+| `VITE_BRIM_API_URL`             | The API, `http://localhost:8787` by default                    |
+| `VITE_WALLETCONNECT_PROJECT_ID` | For phone wallets, from [Reown](https://dashboard.reown.com)   |
+| `VITE_RPC_URL`                  | Soroban RPC, Testnet by default                                |
 
 To test on a phone, serve over HTTPS with `cloudflared tunnel --url http://localhost:5173`.
 
