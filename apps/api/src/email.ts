@@ -36,7 +36,7 @@ export function codeEmail(code: string, purpose: CodePurpose) {
 
 /** Sends an emailed code with Resend. */
 export function resendCodes(options: { apiKey: string; from: string; origin?: string }): SendCode {
-  const origin = options.origin || "https://brim.3rike.com";
+  const origin = options.origin || "https://getbrim.xyz";
   return async (email, code, purpose) => {
     const { subject, text, html } = codeEmail(code, purpose);
     const response = await fetch("https://api.resend.com/emails", {

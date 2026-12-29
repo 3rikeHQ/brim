@@ -4,7 +4,7 @@ import { BRAND } from "./brand";
 import "./globals.css";
 
 // Social cards need absolute image URLs. NEXT_PUBLIC_SITE_URL overrides this for another host.
-const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://brim.3rike.com";
+const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://getbrim.xyz";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),

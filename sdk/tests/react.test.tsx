@@ -347,7 +347,7 @@ it("connects through an embedded panel, then disconnects from the account popup"
 it("shows the Brim line at the bottom of the window", async () => {
   await setup(id).openWallet();
   const brand = screen.getByRole("link", { name: /Powered by/ });
-  expect(brand.getAttribute("href")).toBe("https://brim.3rike.com");
+  expect(brand.getAttribute("href")).toBe("https://getbrim.xyz");
 });
 
 it("offers Face ID first when the developer switches passkey wallets on", async () => {

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://brim.3rike.com/docs">
+  <a href="https://docs.getbrim.xyz">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/dark.svg">
       <img src="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/light.svg" alt="Brim" width="174">
@@ -12,8 +12,8 @@
 <p align="center">Test pages for the Brim SDK and React UI, using the packages published on npm.</p>
 
 <p align="center">
-  <a href="https://brim.3rike.com/docs"><strong>Documentation</strong></a> ·
-  <a href="https://brim.3rike.com/dashboard">Dashboard</a> ·
+  <a href="https://docs.getbrim.xyz"><strong>Documentation</strong></a> ·
+  <a href="https://getbrim.xyz/dashboard">Dashboard</a> ·
   <a href="https://www.npmjs.com/org/usebrim">npm</a>
 </p>
 
@@ -41,7 +41,7 @@ Varial extension and with phone wallets that allow it.
 
 | Variable                        | What it is                                                        |
 | ------------------------------- | ----------------------------------------------------------------- |
-| `VITE_BRIM_PROJECT_ID`          | Project ID from the [dashboard](https://brim.3rike.com/dashboard) |
+| `VITE_BRIM_PROJECT_ID`          | Project ID from the [dashboard](https://getbrim.xyz/dashboard) |
 | `VITE_BRIM_API_URL`             | The API, `http://localhost:8787` by default                       |
 | `VITE_WALLETCONNECT_PROJECT_ID` | For phone wallets, from [Reown](https://dashboard.reown.com)      |
 | `VITE_RPC_URL`                  | Soroban RPC, Testnet by default                                   |

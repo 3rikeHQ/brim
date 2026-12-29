@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://brim.3rike.com/docs">
+  <a href="https://docs.getbrim.xyz">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/dark.svg">
       <img src="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/light.svg" alt="Brim" width="174">
@@ -12,8 +12,8 @@
 <p align="center">Mobile-first, non-custodial wallet connection and signing for Stellar web apps.</p>
 
 <p align="center">
-  <a href="https://brim.3rike.com/docs"><strong>Documentation</strong></a> ·
-  <a href="https://brim.3rike.com/dashboard">Dashboard</a> ·
+  <a href="https://docs.getbrim.xyz"><strong>Documentation</strong></a> ·
+  <a href="https://getbrim.xyz/dashboard">Dashboard</a> ·
   <a href="https://www.npmjs.com/org/usebrim">npm</a>
 </p>
 

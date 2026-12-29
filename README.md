@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://brim.3rike.com/docs">
+  <a href="https://docs.getbrim.xyz">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/dark.svg">
       <img src="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/light.svg" alt="Brim" width="200">
@@ -16,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="https://brim.3rike.com/docs"><strong>Documentation</strong></a> ·
-  <a href="https://brim.3rike.com">Website</a> ·
-  <a href="https://brim.3rike.com/dashboard">Dashboard</a> ·
+  <a href="https://docs.getbrim.xyz"><strong>Documentation</strong></a> ·
+  <a href="https://getbrim.xyz">Website</a> ·
+  <a href="https://getbrim.xyz/dashboard">Dashboard</a> ·
   <a href="https://www.npmjs.com/org/usebrim">npm</a>
 </p>
 
@@ -46,7 +46,7 @@ the documentation.
 
 ## Quick start
 
-Create a project in the [dashboard](https://brim.3rike.com/dashboard), then install the React
+Create a project in the [dashboard](https://getbrim.xyz/dashboard), then install the React
 package:
 
 ```bash
@@ -61,7 +61,7 @@ export function App() {
     <ConnectProvider
       options={{
         projectId: "your project ID",
-        apiUrl: "https://api-brim.3rike.com",
+        apiUrl: "https://api.getbrim.xyz",
         chains: ["stellar:testnet"],
       }}
     >
@@ -72,8 +72,8 @@ export function App() {
 ```
 
 Not using React? Install `@usebrim/sdk`. Phone wallets also need your own
-[WalletConnect project ID](https://brim.3rike.com/docs/phone-wallets). The
-[quick start guide](https://brim.3rike.com/docs/quickstart) covers each step.
+[WalletConnect project ID](https://docs.getbrim.xyz/phone-wallets). The
+[quick start guide](https://docs.getbrim.xyz/quickstart) covers each step.
 
 ## Repository layout
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://brim.3rike.com/docs">
+  <a href="https://docs.getbrim.xyz">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/dark.svg">
       <img src="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/light.svg" alt="Brim" width="174">
@@ -12,8 +12,8 @@
 <p align="center">Non-custodial wallet connection and transaction signing for Stellar web apps. Your users bring their wallet, and their keys never leave it.</p>
 
 <p align="center">
-  <a href="https://brim.3rike.com/docs"><strong>Documentation</strong></a> ·
-  <a href="https://brim.3rike.com/dashboard">Dashboard</a> ·
+  <a href="https://docs.getbrim.xyz"><strong>Documentation</strong></a> ·
+  <a href="https://getbrim.xyz/dashboard">Dashboard</a> ·
   <a href="https://www.npmjs.com/org/usebrim">npm</a>
 </p>
 
@@ -29,7 +29,7 @@ npm install @usebrim/sdk
 
 ## Before you start
 
-1. Create a project in the [dashboard](https://brim.3rike.com/dashboard) and copy its project ID.
+1. Create a project in the [dashboard](https://getbrim.xyz/dashboard) and copy its project ID.
 2. Recommended: add your site's exact address, for example `http://localhost:5173`. Until a project has a verified site, any website can use its ID.
 
 ## Quick start
@@ -39,7 +39,7 @@ import { createBrim } from "@usebrim/sdk";
 
 const { client } = await createBrim({
   projectId: "your project ID",
-  apiUrl: "https://api-brim.3rike.com",
+  apiUrl: "https://api.getbrim.xyz",
   chains: ["stellar:testnet"],
 });
 await client.initialize(); // in the browser only; restores earlier connections
@@ -143,7 +143,7 @@ import { createBrim, ProjectConfigError } from "@usebrim/sdk";
 try {
   await createBrim({
     projectId: "your project ID",
-    apiUrl: "https://api-brim.3rike.com",
+    apiUrl: "https://api.getbrim.xyz",
     chains: ["stellar:testnet"],
   });
 } catch (error) {
@@ -159,7 +159,7 @@ try {
 | `USER_REJECTED`       | The user said no in their wallet                                                           |
 | `UNKNOWN_OUTCOME`     | The wallet never answered and may still have signed. Check the network before asking again |
 
-The [full list](https://brim.3rike.com/docs) is in the documentation.
+The [full list](https://docs.getbrim.xyz) is in the documentation.
 
 ## Options
 

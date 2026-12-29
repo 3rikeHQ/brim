@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://brim.3rike.com/docs">
+  <a href="https://docs.getbrim.xyz">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/dark.svg">
       <img src="https://raw.githubusercontent.com/3rikeHQ/brim/main/docs/logo/light.svg" alt="Brim" width="174">
@@ -12,8 +12,8 @@
 <p align="center">React provider, hooks and wallet connection UI for Stellar web apps. Non-custodial: your users' keys never leave their wallet.</p>
 
 <p align="center">
-  <a href="https://brim.3rike.com/docs"><strong>Documentation</strong></a> ·
-  <a href="https://brim.3rike.com/dashboard">Dashboard</a> ·
+  <a href="https://docs.getbrim.xyz"><strong>Documentation</strong></a> ·
+  <a href="https://getbrim.xyz/dashboard">Dashboard</a> ·
   <a href="https://www.npmjs.com/org/usebrim">npm</a>
 </p>
 
@@ -31,7 +31,7 @@ Needs React 18 or later.
 
 ## Before you start
 
-1. Create a project in the [dashboard](https://brim.3rike.com/dashboard) and copy its project ID.
+1. Create a project in the [dashboard](https://getbrim.xyz/dashboard) and copy its project ID.
 2. Recommended: add your site's exact address, for example `http://localhost:5173`. Until a project has a verified site, any website can use its ID.
 
 ## Quick start
@@ -44,7 +44,7 @@ export function App() {
     <ConnectProvider
       options={{
         projectId: "your project ID",
-        apiUrl: "https://api-brim.3rike.com",
+        apiUrl: "https://api.getbrim.xyz",
         chains: ["stellar:testnet"],
       }}
     >
@@ -133,7 +133,7 @@ export function Themed({ options }: { options: ConnectProviderProps["options"] }
 }
 ```
 
-See the [documentation](https://brim.3rike.com/docs) for every theme variable and option.
+See the [documentation](https://docs.getbrim.xyz) for every theme variable and option.
 
 ## Build your own picker
 

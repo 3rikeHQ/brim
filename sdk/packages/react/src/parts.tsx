@@ -81,7 +81,7 @@ export function Journey(props: {
 /** The line at the bottom of every screen of the wallet window. */
 export function Brand() {
   return (
-    <a className="brim-brand" href="https://brim.3rike.com" target="_blank" rel="noreferrer">
+    <a className="brim-brand" href="https://getbrim.xyz" target="_blank" rel="noreferrer">
       Powered by
       <svg viewBox="5 1.5 24 29" width="11" height="13" fill="none" aria-hidden="true">
         <path d="M9.3 18.6h16a8 8 0 0 1-16 0Z" fill="light-dark(#e0a800, #ffc83a)" />

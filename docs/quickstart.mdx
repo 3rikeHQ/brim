@@ -7,7 +7,7 @@ New to the dashboard? [Getting started](/getting-started) shows each screen.
 
 <Steps>
   <Step title="Create a project">
-    Do it in the [dashboard](https://brim.3rike.com/dashboard#new). Pick the development stage to work on localhost, and copy the project ID.
+    Do it in the [dashboard](https://getbrim.xyz/dashboard#new). Pick the development stage to work on localhost, and copy the project ID.
   </Step>
   <Step title="Add your sites (recommended)">
     For a local app that is an address such as `http://localhost:5173`. The port matters. [Listing your sites](/sites) stops others using your project ID. Once one is verified, only verified sites get through.
@@ -40,7 +40,7 @@ export function App() {
     <ConnectProvider
       options={{
         projectId: "your project ID",
-        apiUrl: "https://api-brim.3rike.com",
+        apiUrl: "https://api.getbrim.xyz",
         chains: ["stellar:testnet"],
       }}
     >
@@ -55,7 +55,7 @@ import { createBrim } from "@usebrim/sdk";
 
 const { client } = await createBrim({
   projectId: "your project ID",
-  apiUrl: "https://api-brim.3rike.com",
+  apiUrl: "https://api.getbrim.xyz",
   chains: ["stellar:testnet"],
 });
 await client.initialize(); // in the browser only
