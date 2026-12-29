@@ -19,17 +19,6 @@ const visitor = {
 };
 
 describe("proxy", () => {
-  it.each(["/docs", "/docs/quickstart", "/_mintlify/x", "/mintlify-assets/a.js", "/api/request"])(
-    "sends nothing about who is signed in to the docs at %s",
-    (path) => {
-      vi.stubEnv("INTERNAL_API_SECRET", "secret");
-      const get = forwarded(path, visitor);
-      for (const name of ["cookie", "authorization", "x-brim-dashboard", "x-brim-client-ip"]) {
-        expect(get(name)).toBeNull();
-      }
-    },
-  );
-
   it("adds the secret and Vercel's visitor address to sign-in requests", () => {
     vi.stubEnv("INTERNAL_API_SECRET", "secret");
     vi.stubEnv("VERCEL", "1");

@@ -3,7 +3,7 @@
 import Lenis from "lenis";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BRAND, REACT_PACKAGE, REPO, THEME_PREFIX } from "../brand";
+import { BRAND, DOCS, REACT_PACKAGE, REPO, THEME_PREFIX } from "../brand";
 import { Arrow, Code, TopBar, Slide } from "../ui";
 import { Inspection } from "./Inspection";
 import { prefersStill, useSeen, useTravel } from "./motion";
@@ -161,9 +161,9 @@ export function Landing() {
     <div className={`landing ${tone}`}>
       <TopBar solid={false}>
         <a href={REPO}>GitHub</a>
-        <Link href="/docs" className="hidden sm:block">
+        <a href={DOCS} className="hidden sm:block">
           Docs
-        </Link>
+        </a>
         <Link href="/dashboard" className="hidden sm:block">
           Sign in
         </Link>
@@ -189,9 +189,9 @@ export function Landing() {
               <a href={REPO} className="btn plain">
                 View on GitHub
               </a>
-              <Link href="/docs" className="btn plain">
+              <a href={DOCS} className="btn plain">
                 Read the docs
-              </Link>
+              </a>
             </div>
           </div>
           <Rim />
@@ -326,16 +326,16 @@ export function Landing() {
               <a href={REPO} className="btn plain">
                 View on GitHub
               </a>
-              <Link href="/docs" className="btn plain">
+              <a href={DOCS} className="btn plain">
                 Read the docs
-              </Link>
+              </a>
             </div>
           </div>
           <footer>
             <span>{BRAND}. Wallet connection for Stellar apps.</span>
             <nav aria-label="Footer">
               <a href={REPO}>GitHub</a>
-              <Link href="/docs">Docs</Link>
+              <a href={DOCS}>Docs</a>
               <Link href="/dashboard">Dashboard</Link>
             </nav>
           </footer>

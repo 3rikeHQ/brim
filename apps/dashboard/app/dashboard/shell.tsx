@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { auth, RequestError } from "../api";
+import { DOCS } from "../brand";
 import { Dialog, Problem, ToastProvider, TopBar, Wordmark } from "../ui";
 import { SignIn } from "./sign-in";
 import { THEME_COOKIE, THEMES, type Theme } from "./theme";
@@ -105,7 +106,7 @@ export function Shell({
         ) : (
           <>
             <TopBar>
-              <Link href="/docs">Docs</Link>
+              <a href={DOCS}>Docs</a>
             </TopBar>
             <main className="frame">{body}</main>
           </>
@@ -153,7 +154,7 @@ function SideBar({
       <nav aria-label="Main">
         {link("/dashboard", "Projects")}
         {link("/dashboard/analytics", "All analytics")}
-        <Link href="/docs">Docs</Link>
+        <a href={DOCS}>Docs</a>
         <Link
           href="/dashboard/account"
           title={email}

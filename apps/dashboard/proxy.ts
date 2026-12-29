@@ -9,13 +9,6 @@ export function proxy(request: NextRequest) {
   headers.delete("x-brim-dashboard");
   headers.delete("x-brim-client-ip");
 
-  // Everything else here is rewritten to Mintlify, which must not see who is signed in.
-  if (!request.nextUrl.pathname.startsWith("/api/auth/")) {
-    headers.delete("cookie");
-    headers.delete("authorization");
-    return NextResponse.next({ request: { headers } });
-  }
-
   const secret = process.env.INTERNAL_API_SECRET;
   if (secret) headers.set("x-brim-dashboard", secret);
   // Lets the API limit sign-ins per visitor rather than per proxy. Only Vercel's value is
@@ -25,13 +18,4 @@ export function proxy(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
-// Keep the docs paths in step with the rewrites in next.config.ts.
-export const config = {
-  matcher: [
-    "/api/auth/:path*",
-    "/api/request",
-    "/docs/:path*",
-    "/_mintlify/:path*",
-    "/mintlify-assets/:path*",
-  ],
-};
+export const config = { matcher: ["/api/auth/:path*"] };
