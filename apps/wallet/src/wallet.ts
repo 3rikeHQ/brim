@@ -36,22 +36,51 @@ async function attempt(action: () => Promise<void>) {
 
 const problem = () => h("p", { id: "problem", className: "problem", role: "alert" });
 
+/** Shown as a modal inside an app, not in a window of its own. */
+const framed = window.parent !== window;
+
 /** Create or open a wallet, then carry on with its address. */
 function signIn(intro: (Node | string)[], then: (address: string) => void) {
   const known = saved();
   const name = h("input", { placeholder: "A name for your passkey", maxLength: 64 });
   const open = (secret: () => Promise<Uint8Array>) =>
     attempt(async () => then(await withAccount(secret(), (account) => account.publicKey())));
+  // Safari will not make a passkey inside a frame. A window of our own can, and then this
+  // frame signs in with it.
+  const elsewhere = button(
+    "Create it in a new window",
+    () => {
+      const child = window.open("/?create", "brim-create", "popup,width=420,height=720");
+      addEventListener("message", (event) => {
+        if (event.source !== child || event.origin !== location.origin) return;
+        if (event.data?.type !== "created") return;
+        save(event.data.saved);
+        signIn(intro, then);
+      });
+    },
+    "plain",
+  );
+  elsewhere.hidden = true;
+  const make = () =>
+    open(async () => {
+      try {
+        return await create(name.value.trim() || "Brim wallet");
+      } catch (error) {
+        elsewhere.hidden = !framed;
+        throw error;
+      }
+    });
   screen(
     ...intro,
     known
       ? button("Continue with Face ID or fingerprint", () => open(() => unlock(saved())))
-      : button("Create a wallet", () => open(() => create(name.value.trim() || "Brim wallet"))),
+      : button("Create a wallet", make),
     !known && name,
     known
       ? button("Use a different passkey", () => open(() => unlock(null)), "plain")
       : button("I already have one", () => open(() => unlock(null)), "plain"),
     known && button("Create another wallet", () => signInFresh(intro, then), "plain"),
+    elsewhere,
     problem(),
   );
 }
@@ -178,20 +207,21 @@ function handle(request: Request, origin: string, reply: (body: object) => void)
   );
 }
 
-/** Opened by an app: wait for its one request. */
-function popup(opener: Window) {
+/** Opened or framed by an app: wait for its one request. `site` is who may send it. */
+function serve(app: Window, site: string | null) {
   screen(h("p", {}, "Waiting for the app…"));
   let taken = false;
   addEventListener("message", (event) => {
-    if (taken || event.source !== opener || event.data?.type !== "request") return;
+    if (taken || event.source !== app || event.data?.type !== "request") return;
+    if (site && event.origin !== site) return;
     taken = true;
     const id = event.data.id;
     let answered = false;
     const reply = (body: object) => {
       if (answered) return;
       answered = true;
-      opener.postMessage({ brim: 1, type: "response", id, ...body }, event.origin);
-      screen(h("p", {}, "Done. You can close this window."));
+      app.postMessage({ brim: 1, type: "response", id, ...body }, event.origin);
+      screen(h("p", {}, "Done."));
     };
     try {
       handle(parseRequest(event.data), event.origin, reply);
@@ -205,16 +235,47 @@ function popup(opener: Window) {
       );
     }
   });
-  // Says nothing private, so it may go to whoever opened the window.
-  opener.postMessage({ brim: 1, type: "ready" }, "*");
+  // Says nothing private. A window does not know yet who opened it.
+  app.postMessage({ brim: 1, type: "ready" }, site ?? "*");
 }
 
+/** A window opened by the framed wallet, only to make the passkey. */
+function createFor(frame: Window) {
+  const name = h("input", { placeholder: "A name for your passkey", maxLength: 64 });
+  screen(
+    h("h1", {}, "Create a wallet"),
+    button("Create with Face ID or fingerprint", () =>
+      attempt(async () => {
+        await create(name.value.trim() || "Brim wallet");
+        frame.postMessage({ type: "created", saved: saved() }, location.origin);
+        window.close();
+      }),
+    ),
+    name,
+    problem(),
+  );
+}
+
+const query = new URLSearchParams(location.search);
 if (location.hostname !== HOME && location.hostname !== "localhost") {
   screen(h("p", {}, "This wallet only works at ", h("a", { href: `https://${HOME}` }, HOME), "."));
 } else if (!window.PublicKeyCredential) {
   screen(h("p", {}, "This browser has no passkeys. Open this page in Chrome or Safari."));
+} else if (framed) {
+  // The server only lets `site` frame this page, so it is who the parent is.
+  const site = query.get("site");
+  if (location.pathname !== "/frame") {
+    // Nothing else may run in a frame.
+  } else if (document.body.hasAttribute("data-unlisted")) {
+    // Says only that this frame cannot be used, so it may go to any parent.
+    window.parent.postMessage({ brim: 1, type: "unavailable" }, "*");
+  } else if (site) {
+    serve(window.parent, site);
+  }
+} else if (window.opener && query.has("create")) {
+  createFor(window.opener as Window);
 } else if (window.opener) {
-  popup(window.opener as Window);
+  serve(window.opener as Window, null);
 } else {
   signIn(
     [

@@ -261,7 +261,13 @@ export async function createBrim(options: ConnectOptions) {
   const adapters = [stellarAdapter()];
   const connectors: Connector[] = [createVarialConnector(), ...createDirectConnectors()];
   const passkey = options.passkeyWallet;
-  if (passkey) connectors.push(createPasskeyConnector(passkey === true ? {} : passkey));
+  if (passkey)
+    connectors.push(
+      createPasskeyConnector({
+        projectId: options.projectId,
+        ...(passkey === true ? {} : passkey),
+      }),
+    );
   let relayConnector: Connector | null = null;
   if (resolved.projectId) {
     const relay = createWalletConnectConnector({

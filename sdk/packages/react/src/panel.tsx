@@ -231,7 +231,7 @@ export function ConnectPanel(props: ConnectPanelProps) {
           <div className="brim-body">
             <p role="status">
               {wallet?.id === "passkey"
-                ? "Finish in the Brim wallet window."
+                ? "Finish in the Brim wallet."
                 : `Approve the request in ${wallet?.name}.`}
             </p>
           </div>

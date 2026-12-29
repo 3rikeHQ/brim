@@ -68,3 +68,67 @@ it("says so when the browser blocks the window", async () => {
     createPasskeyConnector().connect({ walletId: "passkey", chains }),
   ).rejects.toMatchObject({ code: "PROVIDER_UNAVAILABLE" });
 });
+
+it("shows the wallet in a modal for a project, and answers only its frame", async () => {
+  const connector = createPasskeyConnector({ projectId: "brim_proj_x" });
+  const connecting = connector.connect({ walletId: "passkey", chains });
+  const frame = document.querySelector("iframe")!;
+  const source = new URL(frame.src);
+  expect(source.origin + source.pathname).toBe(`${WALLET}/frame`);
+  expect(source.searchParams.get("project")).toBe("brim_proj_x");
+  expect(source.searchParams.get("site")).toBe(location.origin);
+  expect(frame.allow).toContain("publickey-credentials-get");
+
+  const inside = frame.contentWindow!;
+  const send = (data: object, origin = WALLET) =>
+    window.dispatchEvent(new MessageEvent("message", { data, origin, source: inside }));
+  const post = vi.spyOn(inside, "postMessage").mockImplementation((request: unknown) => {
+    const { id } = request as { id: string };
+    queueMicrotask(() => send({ brim: 1, type: "response", id, result: { address: ADDRESS } }));
+  });
+  send({ brim: 1, type: "ready" }, "https://evil.example");
+  expect(post).not.toHaveBeenCalled();
+  send({ brim: 1, type: "ready" });
+  await expect(connecting).resolves.toMatchObject({ walletId: "passkey" });
+  expect(document.querySelector("dialog")).toBeNull();
+});
+
+it("closes the modal as a refusal, or moves to a window when asked", async () => {
+  const connector = createPasskeyConnector({ projectId: "brim_proj_x" });
+  const press = (label: string) =>
+    [...document.querySelectorAll("button")]
+      .find((button) => (button.getAttribute("aria-label") ?? button.textContent) === label)!
+      .click();
+
+  const closed = connector.connect({ walletId: "passkey", chains });
+  press("Close");
+  await expect(closed).rejects.toMatchObject({ code: "USER_REJECTED" });
+  expect(document.querySelector("dialog")).toBeNull();
+
+  wallet(() => ({ result: { address: ADDRESS } }));
+  const moved = connector.connect({ walletId: "passkey", chains });
+  press("Open in a window");
+  expect(document.querySelector("dialog")).toBeNull();
+  await expect(moved).resolves.toMatchObject({ walletId: "passkey" });
+});
+
+it("offers a window when the wallet will not be framed here", async () => {
+  const connecting = createPasskeyConnector({ projectId: "brim_proj_x" }).connect({
+    walletId: "passkey",
+    chains,
+  });
+  const inside = document.querySelector("iframe")!.contentWindow!;
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      data: { brim: 1, type: "unavailable" },
+      origin: WALLET,
+      source: inside,
+    }),
+  );
+  expect(document.querySelector("iframe")).toBeNull();
+  wallet(() => ({ result: { address: ADDRESS } }));
+  [...document.querySelectorAll("button")]
+    .find((button) => button.textContent === "Open the wallet")!
+    .click();
+  await expect(connecting).resolves.toMatchObject({ walletId: "passkey" });
+});

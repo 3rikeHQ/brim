@@ -3,9 +3,10 @@
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "rewrites": [{ "source": "/frame", "destination": "/api/frame" }],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!frame$|api/).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",

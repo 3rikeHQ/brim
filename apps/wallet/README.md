@@ -16,3 +16,8 @@ pnpm install
 pnpm check
 pnpm dev   # http://localhost:5190
 ```
+
+## In a modal
+
+The SDK shows the wallet in a frame at `/frame` (`api/frame.ts`). The frame gets the wallet only
+when the project lists the site in the dashboard. Otherwise the modal offers a window instead.
