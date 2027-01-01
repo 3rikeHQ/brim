@@ -37,24 +37,37 @@ Needs React 18 or later.
 ## Quick start
 
 ```tsx
-import { ConnectButton, ConnectProvider } from "@usebrim/react";
+import { BrimProvider, LoginButton, networks } from "@usebrim/react";
 
 export function App() {
   return (
-    <ConnectProvider
-      options={{
+    <BrimProvider
+      config={{
         projectId: "your project ID",
-        apiUrl: "https://api.getbrim.xyz",
-        chains: ["stellar:testnet"],
+        networks: [networks.testnet],
+        loginMethods: ["passkey", "wallet"],
+        appearance: { logo: "/logo.svg", accentColor: "#ffc83a" },
       }}
     >
-      <ConnectButton />
-    </ConnectProvider>
+      <LoginButton />
+    </BrimProvider>
   );
 }
 ```
 
 In Next.js, put this in a `"use client"` component.
+
+- `loginMethods` is in the order shown. Without it, only wallets are offered. `"passkey"` (Face ID
+  or fingerprint) is testnet only.
+- For your own button, call `useBrim().login()`. `logout()` disconnects.
+- `<SignedIn>` and `<SignedOut>` show their children by sign-in state, and `<LoginPanel />` puts
+  the sign-in screen inside your page.
+- `ConnectProvider` with `options` and `appearance` still works.
+
+### Adapters
+
+An adapter is everything Brim needs for one blockchain. Stellar is used unless you say otherwise:
+`adapters: [stellar()]`. Another chain is another adapter (see the `BrimAdapter` type).
 
 ## Read the account
 
@@ -110,25 +123,25 @@ export function Pay({ xdr, submit }: { xdr: string; submit: (signed: string) => 
 ## Theme the popup
 
 ```tsx
-import { ConnectButton, ConnectProvider, type ConnectProviderProps } from "@usebrim/react";
+import { BrimProvider, LoginButton, type BrimConfig } from "@usebrim/react";
 
-export function Themed({ options }: { options: ConnectProviderProps["options"] }) {
+export function Themed({ config }: { config: BrimConfig }) {
   return (
-    <ConnectProvider
-      options={options}
-      appearance={{
-        themeMode: "auto",
-        title: "Sign in with your wallet",
-        themeVariables: {
-          "--brim-accent": "#ffc83a",
-          "--brim-border-radius-master": "6px",
+    <BrimProvider
+      config={{
+        ...config,
+        appearance: {
+          themeMode: "auto",
+          title: "Sign in with your wallet",
+          accentColor: "#ffc83a",
+          cornerRadius: "6px",
+          featuredWalletIds: ["lobstr", "varial"], // the first screen; the rest are under "More wallets"
+          enableDiagnosticLogs: true, // users can review and send connection logs
         },
-        featuredWalletIds: ["lobstr", "varial"], // the first screen; the rest are under "More wallets"
-        enableDiagnosticLogs: true, // users can review and send connection logs
       }}
     >
-      <ConnectButton label="Connect" />
-    </ConnectProvider>
+      <LoginButton label="Connect" />
+    </BrimProvider>
   );
 }
 ```

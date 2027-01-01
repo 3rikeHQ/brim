@@ -74,6 +74,7 @@ export const ANALYTICS_WALLETS = {
   noir: "Noir",
   cactuslink: "Cactus Link",
   scopuly: "Scopuly",
+  metamask: "MetaMask",
   walletconnect: "WalletConnect",
 } as const;
 

@@ -24,6 +24,12 @@ export type ThemeVariables = {
   "--brim-highlight"?: string;
   "--brim-background"?: string;
   "--brim-text"?: string;
+  /** Fields and hovered rows. Blended from the text and background when unset. */
+  "--brim-surface"?: string;
+  /** Borders. Blended from the text and background when unset. */
+  "--brim-border"?: string;
+  /** The ring around a focused control. */
+  "--brim-outline"?: string;
   /** A colour blended into the background and surfaces. */
   "--brim-color-mix"?: string;
   /** How much of it, 0 to 40 (percent). */
@@ -37,7 +43,15 @@ export type ThemeVariables = {
   "--brim-qr-color"?: string;
 };
 
+/** How people may sign in. */
+export type LoginMethod = "wallet" | "passkey";
+
 export type Appearance = {
+  /**
+   * Which ways in are listed, and which comes first. Without "wallet" only the passkey is
+   * offered. The passkey itself is switched on by `passkeyWallet` (BrimProvider does both).
+   */
+  loginMethods?: LoginMethod[];
   /** "auto" follows the page's colour scheme. */
   themeMode?: "light" | "dark" | "auto";
   themeVariables?: ThemeVariables;

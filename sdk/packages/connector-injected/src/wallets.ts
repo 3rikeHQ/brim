@@ -2,6 +2,7 @@ import type { AlbedoIntent } from "@albedo-link/intent";
 import type { ChainId } from "@usebrim/core";
 import { STELLAR_PUBNET, STELLAR_TESTNET } from "@usebrim/stellar";
 import { createDirectConnector, type DirectWallet } from "./direct.js";
+import { metamaskAddress, metamaskInstalled, metamaskSign } from "./metamask.js";
 
 const BOTH: ChainId[] = [STELLAR_PUBNET, STELLAR_TESTNET];
 
@@ -242,6 +243,13 @@ export const directWallets: DirectWallet[] = [
   sep43("noir", () => (injected().noir?.stellar?.isNoir ? injected().noir!.stellar : undefined)),
   sep43("cactuslink", () => injected().cactuslink_stellar),
   { ...sep43("scopuly", () => injected().scopuly), detect: scopulyReady },
+  {
+    walletId: "metamask",
+    chains: [STELLAR_PUBNET],
+    detect: metamaskInstalled,
+    getAddress: metamaskAddress,
+    sign: metamaskSign,
+  },
 ];
 
 export const createDirectConnectors = () =>

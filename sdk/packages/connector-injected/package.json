@@ -7,7 +7,7 @@
     "url": "git+https://github.com/3rikeHQ/brim.git",
     "directory": "sdk/packages/connector-injected"
   },
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -25,12 +25,13 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@usebrim/core": "workspace:*",
-    "@usebrim/stellar": "workspace:*",
     "@albedo-link/intent": "0.12.0",
     "@creit.tech/xbull-wallet-connect": "0.4.0",
     "@lobstrco/signer-extension-api": "2.0.0",
-    "@stellar/varial-sdk": "7.0.0"
+    "@metamask/multichain-api-client": "0.12.0",
+    "@stellar/varial-sdk": "7.0.0",
+    "@usebrim/core": "workspace:*",
+    "@usebrim/stellar": "workspace:*"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"

@@ -20,7 +20,7 @@ export const ClientContext = createContext<Context | null>(null);
 
 export function useContextValue() {
   const value = useContext(ClientContext);
-  if (!value) throw new Error("Wrap your app in <ConnectProvider>");
+  if (!value) throw new Error("Wrap your app in <BrimProvider>");
   return value;
 }
 

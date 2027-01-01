@@ -3,25 +3,33 @@ title: "Make it yours"
 description: "Theme the popup and choose which wallets it lists."
 ---
 
-The popup comes with the React package. Pass `appearance` to the provider to change it.
+The popup comes with the React package. Pass `appearance` in the provider's `config` to change it.
 
 ```tsx
-<ConnectProvider
-  options={options}
-  appearance={{
-    themeMode: "dark", // "light", "dark" or "auto"
-    title: "Sign in with your wallet",
-    logoUrl: "/logo.svg",
-    themeVariables: {
-      "--brim-accent": "#ffc83a",
-      "--brim-font-family": "Inter, sans-serif",
-      "--brim-border-radius-master": "6px",
+<BrimProvider
+  config={{
+    projectId: "your project ID",
+    networks: [networks.mainnet],
+    appearance: {
+      themeMode: "dark", // "light", "dark" or "auto"
+      title: "Sign in with your wallet",
+      logo: "/logo.svg",
+      accentColor: "#ffc83a",
+      background: "#000000",
+      textColor: "#ffffff",
+      fieldBackground: "#1a1a1a",
+      borderColor: "#333333",
+      outlineColor: "#333333",
+      fontFamily: "Inter, sans-serif",
+      cornerRadius: "6px",
+      featuredWalletIds: ["lobstr", "varial"], // the first screen
+      walletImages: { lobstr: "/lobstr.png" }, // in place of the built-in logo
     },
-    featuredWalletIds: ["lobstr", "varial"], // the first screen
-    walletImages: { lobstr: "/lobstr.png" }, // no logos are included
   }}
 >
 ```
+
+With `ConnectProvider`, pass the same settings as its `appearance` property, with `logoUrl` and `themeVariables` for the logo and colours. `themeVariables` works in both, and wins.
 
 ## Theme variables
 
@@ -31,6 +39,9 @@ The popup comes with the React package. Pass `appearance` to the provider to cha
 | `--brim-accent-text` | Words on the header. Black or white if you leave it out |
 | `--brim-highlight` | The network label |
 | `--brim-background` | The popup |
+| `--brim-surface` | Fields and hovered rows |
+| `--brim-border` | Borders |
+| `--brim-outline` | The ring around a focused control |
 | `--brim-text` | Words in the popup |
 | `--brim-color-mix` | A tint blended into the background |
 | `--brim-color-mix-strength` | How much of the tint, from 0 to 40 |

@@ -33,19 +33,18 @@ New to the dashboard? [Getting started](/getting-started) shows each screen.
 <CodeGroup>
 
 ```tsx React
-import { ConnectButton, ConnectProvider } from "@usebrim/react";
+import { BrimProvider, LoginButton, networks } from "@usebrim/react";
 
 export function App() {
   return (
-    <ConnectProvider
-      options={{
+    <BrimProvider
+      config={{
         projectId: "your project ID",
-        apiUrl: "https://api.getbrim.xyz",
-        chains: ["stellar:testnet"],
+        networks: [networks.testnet],
       }}
     >
-      <ConnectButton />
-    </ConnectProvider>
+      <LoginButton />
+    </BrimProvider>
   );
 }
 ```
@@ -55,7 +54,6 @@ import { createBrim } from "@usebrim/sdk";
 
 const { client } = await createBrim({
   projectId: "your project ID",
-  apiUrl: "https://api.getbrim.xyz",
   chains: ["stellar:testnet"],
 });
 await client.initialize(); // in the browser only
@@ -66,9 +64,56 @@ button.onclick = () =>
 
 </CodeGroup>
 
-The React button says "Connect wallet". Once someone connects, it shows their account and opens a popup with the balance, a copy button and a way to disconnect. For Mainnet, use `stellar:pubnet` and allow Mainnet in the project.
+The React button says "Login". Once someone signs in, it shows their account and opens a popup with the balance, a copy button and a way to disconnect. For Mainnet, use `networks.mainnet` (`stellar:pubnet` without React) and allow Mainnet in the project. In Next.js, put the React code in a `"use client"` component.
+
+`BrimProvider` needs version 0.7.0 or later.
+
+## Choose how people sign in
+
+```tsx
+<BrimProvider
+  config={{
+    projectId: "your project ID",
+    networks: [networks.testnet],
+    loginMethods: ["passkey", "wallet"],
+  }}
+>
+```
+
+They are shown in this order. Without `loginMethods`, only wallets are offered. `"passkey"` is [Face ID or fingerprint](/wallets#face-id-or-fingerprint-testnet), on testnet only.
+
+## Your own buttons
+
+| Piece | What it does |
+| --- | --- |
+| `<LoginButton />` | Signs in, then shows the account |
+| `useBrim().login()` and `logout()` | The same from your own button |
+| `<SignedIn>` and `<SignedOut>` | Show their children by sign-in state |
+| `<LoginPanel />` | The sign-in screen inside your page, without a popup |
+
+```tsx
+import { SignedIn, SignedOut, useBrim } from "@usebrim/react";
+
+export function Header() {
+  const { login, logout } = useBrim();
+  return (
+    <>
+      <SignedOut>
+        <button onClick={() => login()}>Sign in</button>
+      </SignedOut>
+      <SignedIn>
+        <button onClick={() => logout()}>Sign out</button>
+      </SignedIn>
+    </>
+  );
+}
+```
 
 <Warning>
   A connected address is not proof that the visitor owns it, so never sign someone in with it
   alone. To prove ownership, have them [sign a message](/sign-message) and verify it on your server.
 </Warning>
+
+## Adapters
+
+An adapter is everything Brim needs for one blockchain. Stellar is used unless you say otherwise, which is the same as `adapters: [stellar()]`. Another chain is another adapter; see the `BrimAdapter` type.

@@ -1,10 +1,4 @@
 import {
-  createDirectConnectors,
-  createPasskeyConnector,
-  createVarialConnector,
-  PASSKEY_WALLET,
-} from "@usebrim/connector-injected";
-import {
   createWalletConnectConnector,
   type WalletConnectOptions,
 } from "@usebrim/connector-walletconnect";
@@ -16,7 +10,6 @@ import {
   type ApiErrorCode,
   type ConnectionReport,
   type DiagnosticReport,
-  type ProjectNetwork,
   type SdkConfig,
   type SdkLogEntry,
 } from "@usebrim/contracts";
@@ -27,10 +20,10 @@ import {
   type ClientOptions,
   type Connector,
 } from "@usebrim/core";
-import { wallets } from "@usebrim/registry";
-import { STELLAR_PUBNET, STELLAR_TESTNET, stellarAdapter } from "@usebrim/stellar";
+import { stellar, type BrimAdapter } from "./adapter.js";
 import { resolveWalletConnect, type WalletConnectStatus } from "./transport.js";
 
+export { stellar, type AdapterContext, type BrimAdapter } from "./adapter.js";
 export {
   resolveWalletConnect,
   type WalletConnectSource,
@@ -51,7 +44,8 @@ export class ProjectConfigError extends Error {
 export type ConnectOptions = {
   projectId: string;
   chains: ChainId[];
-  apiUrl: string;
+  /** Brim's API. Only needed if you run your own. */
+  apiUrl?: string;
   /**
    * Your own WalletConnect/Reown project ID. Overrides one saved in the dashboard.
    * With neither, only direct wallets are offered.
@@ -74,21 +68,20 @@ export type ConnectOptions = {
    * Testnet only for now. Off by default.
    */
   passkeyWallet?: boolean | { url: string };
+  /** The blockchains to support. `[stellar()]` unless given. */
+  adapters?: BrimAdapter[];
   /** Replaces the built-in connectors. For tests. */
   connectors?: Connector[];
   /** Replaces the relay client. For tests. */
   createSignClient?: WalletConnectOptions["createSignClient"];
 };
 
-const CHAIN_OF: Record<ProjectNetwork, ChainId> = {
-  mainnet: STELLAR_PUBNET,
-  testnet: STELLAR_TESTNET,
-};
+export const DEFAULT_API_URL = "https://api.getbrim.xyz";
 
 export async function fetchProjectConfig(options: ConnectOptions): Promise<SdkConfig> {
   const url = new URL(
     `/v1/sdk/projects/${encodeURIComponent(options.projectId)}/config`,
-    options.apiUrl,
+    options.apiUrl ?? DEFAULT_API_URL,
   );
   let response: Response;
   try {
@@ -107,7 +100,10 @@ export async function fetchProjectConfig(options: ConnectOptions): Promise<SdkCo
 /** Loads the project's policy and returns a client limited to what it allows. */
 export async function createBrim(options: ConnectOptions) {
   const config = await fetchProjectConfig(options);
-  const allowed = config.networks.map((network) => CHAIN_OF[network]);
+  const chosen = options.adapters?.length ? options.adapters : [stellar()];
+  const allowed = chosen.flatMap((adapter) =>
+    config.networks.flatMap((network) => adapter.networks[network] ?? []),
+  );
   const unsupported = options.chains.find((chain) => !allowed.includes(chain));
   if (unsupported) {
     throw new ProjectConfigError(
@@ -246,7 +242,7 @@ export async function createBrim(options: ConnectOptions) {
     const result = { outcome, source: resolved.source, configRevision: revision };
     const url = new URL(
       `/v1/sdk/projects/${encodeURIComponent(options.projectId)}/diagnostics`,
-      options.apiUrl,
+      options.apiUrl ?? DEFAULT_API_URL,
     );
     // Best effort: a failed report must not hide the result from the caller.
     await (options.fetch ?? fetch)(url, {
@@ -258,16 +254,9 @@ export async function createBrim(options: ConnectOptions) {
     return result;
   }
 
-  const adapters = [stellarAdapter()];
-  const connectors: Connector[] = [createVarialConnector(), ...createDirectConnectors()];
-  const passkey = options.passkeyWallet;
-  if (passkey)
-    connectors.push(
-      createPasskeyConnector({
-        projectId: options.projectId,
-        ...(passkey === true ? {} : passkey),
-      }),
-    );
+  const adapters = chosen.map((adapter) => adapter.rules);
+  const context = { projectId: options.projectId, passkeyWallet: options.passkeyWallet };
+  const connectors: Connector[] = chosen.flatMap((adapter) => adapter.connectors(context));
   let relayConnector: Connector | null = null;
   if (resolved.projectId) {
     const relay = createWalletConnectConnector({
@@ -296,7 +285,7 @@ export async function createBrim(options: ConnectOptions) {
     adapters,
     connectors: options.connectors ?? connectors,
     unavailableTransports: resolved.error && { walletconnect: resolved.error },
-    wallets: passkey ? [PASSKEY_WALLET, ...wallets] : wallets,
+    wallets: chosen.flatMap((adapter) => adapter.wallets(context)),
     storage: options.storage,
     storageKey: options.projectId,
     serializeRemoteRequests: options.serializeRemoteRequests,
@@ -321,7 +310,7 @@ export async function createBrim(options: ConnectOptions) {
     entries: SdkLogEntry[] = getDiagnosticLogs(),
   ): Promise<{ id: string }> {
     const response = await (options.fetch ?? fetch)(
-      new URL(`${projectPath}/logs`, options.apiUrl),
+      new URL(`${projectPath}/logs`, options.apiUrl ?? DEFAULT_API_URL),
       {
         method: "POST",
         credentials: "omit",
@@ -347,17 +336,20 @@ export async function createBrim(options: ConnectOptions) {
     wallet: ConnectionReport["wallet"],
     outcome: ConnectionReport["outcome"],
   ) => {
-    await (options.fetch ?? fetch)(new URL(`${projectPath}/connection-events`, options.apiUrl), {
-      method: "POST",
-      credentials: "omit",
-      keepalive: true,
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        wallet,
-        outcome,
-        ...(options.analyticsIpAddresses && { includeIpAddress: true }),
-      }),
-    });
+    await (options.fetch ?? fetch)(
+      new URL(`${projectPath}/connection-events`, options.apiUrl ?? DEFAULT_API_URL),
+      {
+        method: "POST",
+        credentials: "omit",
+        keepalive: true,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          wallet,
+          outcome,
+          ...(options.analyticsIpAddresses && { includeIpAddress: true }),
+        }),
+      },
+    );
   };
   const reportable = (walletId: string) =>
     Object.hasOwn(ANALYTICS_WALLETS, walletId)

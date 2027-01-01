@@ -12,13 +12,12 @@ Analytics are off until you turn them on.
 ```js
 const { client } = await createBrim({
   projectId: "your project ID",
-  apiUrl: "https://api.getbrim.xyz",
   chains: ["stellar:testnet"],
   analytics: true,
 });
 ```
 
-In React, put `analytics: true` in the provider's `options`.
+In React, put `analytics: true` in the provider's `config`.
 
 The dashboard then shows connections over 7 or 30 days, by wallet, outcome, device and country. Countries are approximate, and come from the network each visitor connects from.
 
@@ -49,7 +48,7 @@ With `analytics: true`, the log of a connection that fails or is canceled is sen
 You can also show a **Connection logs** section on the connect screen, so users can read their whole log and send it to you:
 
 ```tsx
-<ConnectProvider options={options} appearance={{ enableDiagnosticLogs: true }}>
+<BrimProvider config={{ ...config, appearance: { enableDiagnosticLogs: true } }}>
 ```
 
 With your own interface, you can read and send the whole log yourself. Ask the user first.

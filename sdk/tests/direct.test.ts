@@ -4,6 +4,35 @@ import { STELLAR_TESTNET } from "@usebrim/stellar";
 import { afterEach, expect, it, vi } from "vitest";
 
 const ADDRESS = `G${"A".repeat(55)}`;
+
+const mm = vi.hoisted(() => ({ installed: false, passphrases: [] as string[] }));
+// The client lives in the connector's own dependencies, so the mock names it there.
+vi.mock(
+  "../packages/connector-injected/node_modules/@metamask/multichain-api-client/dist/index.mjs",
+  () => {
+    const accounts: string[] = [];
+    const session = () => ({ sessionScopes: { "stellar:pubnet": { accounts } } });
+    return {
+      isMetamaskInstalled: async () => mm.installed,
+      getDefaultTransport: () => ({}),
+      getMultichainClient: () => ({
+        extendsRpcApi() {
+          return this;
+        },
+        getSession: async () => session(),
+        async createSession() {
+          accounts.push(`stellar:pubnet:G${"A".repeat(55)}`);
+          return session();
+        },
+        async invokeMethod({ request }: { request: { params: Signing } }) {
+          mm.passphrases.push(request.params.opts.networkPassphrase);
+          return { signedTxXdr: "mm-signed" };
+        },
+      }),
+    };
+  },
+);
+type Signing = { opts: { networkPassphrase: string } };
 const page = window as unknown as Record<string, unknown>;
 
 afterEach(() => {
@@ -85,4 +114,24 @@ it("talks to Fordefi through the messages it listens for", async () => {
     );
   });
   await expect(connectAndSign("fordefi")).resolves.toMatchObject({ signedTxXdr: "signed" });
+});
+
+it("signs with MetaMask on mainnet, and refuses testnet", async () => {
+  const metamask = connector("metamask");
+  await expect(metamask.detect("metamask")).resolves.toBe("unavailable");
+  mm.installed = true;
+  await expect(metamask.detect("metamask")).resolves.toBe("available");
+  await expect(
+    metamask.connect({ walletId: "metamask", chains: [STELLAR_TESTNET] } as never),
+  ).rejects.toMatchObject({ code: "UNSUPPORTED_CHAIN" });
+  await metamask.connect({ walletId: "metamask", chains: ["stellar:pubnet"] } as never);
+  await expect(
+    metamask.request({
+      chainId: "stellar:pubnet",
+      address: ADDRESS,
+      operation: "signTransaction",
+      payload: "unsigned",
+    } as never),
+  ).resolves.toMatchObject({ signedTxXdr: "mm-signed" });
+  expect(mm.passphrases).toEqual(["Public Global Stellar Network ; September 2015"]);
 });

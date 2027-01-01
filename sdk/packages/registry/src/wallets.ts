@@ -140,6 +140,8 @@ export const wallets: WalletDefinition[] = [
     mobile: { android: scopulyLink, ios: scopulyLink },
     verification: "pending_device_tests",
   },
+  // MetaMask speaks Stellar on mainnet only.
+  { ...injectedWallet("metamask", "MetaMask", "https://metamask.io/"), chains: [STELLAR[0]!] },
   {
     id: "walletconnect",
     name: "WalletConnect",

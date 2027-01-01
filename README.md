@@ -55,19 +55,18 @@ npm install @usebrim/react
 ```
 
 ```tsx
-import { ConnectButton, ConnectProvider } from "@usebrim/react";
+import { BrimProvider, LoginButton, networks } from "@usebrim/react";
 
 export function App() {
   return (
-    <ConnectProvider
-      options={{
+    <BrimProvider
+      config={{
         projectId: "your project ID",
-        apiUrl: "https://api.getbrim.xyz",
-        chains: ["stellar:testnet"],
+        networks: [networks.testnet],
       }}
     >
-      <ConnectButton />
-    </ConnectProvider>
+      <LoginButton />
+    </BrimProvider>
   );
 }
 ```

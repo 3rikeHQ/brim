@@ -13,6 +13,7 @@ description: "The wallets Brim can connect to."
 | Hana | Browser extension | |
 | Klever | Browser extension | |
 | Scopuly | Browser extension, its own browser or QR code | |
+| MetaMask | Browser extension | Mainnet only, version 0.7.0 or later |
 | OneKey | Browser extension | |
 | Bitget Wallet | Browser extension | |
 | Fordefi | Browser extension | |
@@ -24,13 +25,17 @@ description: "The wallets Brim can connect to."
 
 People with no wallet can make one with Face ID, Touch ID or a fingerprint. It is off by default and works on testnet only:
 
-```ts
-const options = {
-  projectId: "brim_proj_your_project_id",
-  chains: ["stellar:testnet"],
-  passkeyWallet: true,
-};
+```tsx
+<BrimProvider
+  config={{
+    projectId: "brim_proj_your_project_id",
+    networks: [networks.testnet],
+    loginMethods: ["passkey", "wallet"],
+  }}
+>
 ```
+
+Without React, pass `passkeyWallet: true` to `createBrim`.
 
 The wallet at `wallet.getbrim.xyz` shows in a modal on your page, where every request is approved. Add your site under the project's sites in the dashboard: without it, the wallet opens in a window instead. On iPhone, creating a wallet also uses a window. The person gets an ordinary `G…` account with 24 words they can take to another wallet. Brim stores no keys.
 
@@ -43,7 +48,7 @@ This needs version 0.5.0 or later. Versions before 0.6.0 always open a window.
 The first screen shows Varial, LOBSTR, xBull and WalletConnect. Every other wallet is under **More wallets**, where it can be searched. Choose your own first wallets with `featuredWalletIds`:
 
 ```tsx
-<ConnectProvider options={options} appearance={{ featuredWalletIds: ["lobstr", "varial", "scopuly"] }}>
+<BrimProvider config={{ ...config, appearance: { featuredWalletIds: ["lobstr", "varial", "scopuly"] } }}>
 ```
 
 A wallet Brim detects, or the one used last, is always on the first screen.

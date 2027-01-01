@@ -144,11 +144,14 @@ export function useConnectFlow(
     // Android lists the installed wallets itself, which a page cannot do.
     const chooser = platform === "android" && !insideWallet ? "walletconnect" : null;
     /** Last used first, then detected, then the rest, then what cannot be chosen. */
+    const methods = appearance.loginMethods;
+    const passkeyWeight = methods?.[0] === "wallet" ? 2.5 : -2;
+    const offered = (id: string) => !methods || methods.includes("wallet") || id === "passkey";
     const weight = (w: FlowWallet) =>
       !w.available
         ? 3
         : w.id === "passkey"
-          ? -2
+          ? passkeyWeight
           : w.id === insideWallet
             ? -1
             : w.id === chooser
@@ -159,7 +162,7 @@ export function useConnectFlow(
                   ? 1
                   : 2;
     return [...found.map((w) => ({ ...w, note: null })), ...otherNetwork]
-      .filter((w) => isListed(appearance, w.id))
+      .filter((w) => offered(w.id) && isListed(appearance, w.id))
       .map((w): FlowWallet => {
         const known = wallets.find((entry) => entry.id === w.id);
         const direct = w.routes.some((r) => r.transport === "injected");

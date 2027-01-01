@@ -84,12 +84,16 @@ export function ConnectProvider({
 }
 
 export function useBrim() {
-  const { sdk, error } = useContextValue();
+  const { sdk, error, open } = useContextValue();
   const state = useClientState(sdk);
   return {
     /** "loading" covers fetching project settings and restoring sessions. */
     status: error ? ("error" as const) : state.ready ? ("ready" as const) : ("loading" as const),
     error,
+    /** Opens the sign-in window. */
+    login: open,
+    /** Disconnects every wallet. */
+    logout: async () => sdk?.client.disconnectAll(),
     client: sdk?.client ?? null,
     runDiagnostics: sdk?.runDiagnostics ?? null,
     getDiagnosticLogs: sdk?.getDiagnosticLogs ?? null,

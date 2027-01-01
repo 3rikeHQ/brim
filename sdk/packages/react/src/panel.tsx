@@ -294,14 +294,16 @@ export function ConnectPanel(props: ConnectPanelProps) {
 
         {!searching && (listing || appearance.enableDiagnosticLogs) && (
           <footer className="brim-footer">
-            {listing && (appearance.enableWalletGuide ?? true) && (
-              <p>
-                New to wallets?{" "}
-                <button type="button" className="brim-link" onClick={() => setGuide(true)}>
-                  Get a wallet
-                </button>
-              </p>
-            )}
+            {listing &&
+              (appearance.enableWalletGuide ?? true) &&
+              (appearance.loginMethods?.includes("wallet") ?? true) && (
+                <p>
+                  New to wallets?{" "}
+                  <button type="button" className="brim-link" onClick={() => setGuide(true)}>
+                    Get a wallet
+                  </button>
+                </p>
+              )}
             {listing && legal.length > 0 && (
               <p>
                 By connecting you agree to the{" "}

@@ -19,3 +19,8 @@ export {
   useTransportStatus,
   type ConnectProviderProps,
 } from "./provider.js";
+export type { LoginMethod } from "./appearance.js";
+export { BrimProvider, networks, type BrimAppearance, type BrimConfig } from "./brim.js";
+export { LoginButton, SignedIn, SignedOut } from "./components.js";
+export { ConnectPanel as LoginPanel } from "./panel.js";
+export { stellar, type AdapterContext, type BrimAdapter } from "@usebrim/sdk";

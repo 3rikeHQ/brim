@@ -10,9 +10,9 @@ const styles = `
   --_text: var(--brim-text, light-dark(#0a0a0a, #f7f7f5));
   --_bg: color-mix(in srgb, var(--brim-color-mix, transparent) var(--brim-color-mix-strength, 0%),
     var(--brim-background, light-dark(#ffffff, #131313)));
-  --_surface: color-mix(in srgb, var(--_text) 8%, var(--_bg));
+  --_surface: var(--brim-surface, color-mix(in srgb, var(--_text) 8%, var(--_bg)));
   --_muted: color-mix(in srgb, var(--_text) 62%, var(--_bg));
-  --_line: color-mix(in srgb, var(--_text) 14%, var(--_bg));
+  --_line: var(--brim-border, color-mix(in srgb, var(--_text) 14%, var(--_bg)));
   --_link: color-mix(in srgb, var(--_text) 76%, var(--_accent));
   --_r: var(--brim-border-radius-master, 4px);
   --_f: var(--brim-font-size-master, 16px);
@@ -32,7 +32,7 @@ const styles = `
 .brim-panel { box-sizing: border-box; color: var(--_text); background: var(--_bg); font-size: var(--_f); line-height: 1.4; text-align: left; }
 .brim-panel * { box-sizing: border-box; }
 .brim-panel button, .brim-panel a, .brim-panel summary { font: inherit; color: inherit; cursor: pointer; }
-.brim-panel :focus-visible, .brim-account button:focus-visible { outline: 2px solid var(--_link); outline-offset: 2px; }
+.brim-panel :focus-visible, .brim-account button:focus-visible { outline: 2px solid var(--brim-outline, var(--_link)); outline-offset: 2px; }
 .brim-svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .brim-header { display: grid; gap: 1rem; padding: 0.875rem 1.25rem 1.25rem; background: var(--_accent); color: var(--_on-accent); }
