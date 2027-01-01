@@ -204,8 +204,8 @@ importers:
   apps/dashboard:
     dependencies:
       '@brim/contracts':
-        specifier: npm:@usebrim/contracts@0.4.0
-        version: '@usebrim/contracts@0.4.0'
+        specifier: npm:@usebrim/contracts@0.7.0
+        version: '@usebrim/contracts@0.7.0'
       lenis:
         specifier: 1.3.32
         version: 1.3.32(react@19.3.1)
@@ -914,8 +914,8 @@ packages:
     resolution: {integrity: sha512-e9PamQeZQ8a69fJwJ4jX18GIGFUgnax2uKBVWJlXznN7wJI8crevWDo3hKIDE5Yw9MAwlb7ICG/uV3DAq4EfsQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@usebrim/contracts@0.4.0':
-    resolution: {integrity: sha512-IbvgCojJiBVn5PJjF6EQH/VSGSqgV7AvnCADyN6W88hxtKqPCd4he6vC6eYEr9JrrmeahEMTbTeShtFFsbr+9Q==}
+  '@usebrim/contracts@0.7.0':
+    resolution: {integrity: sha512-Zdul+495FHN2QfQQ6mTonfw7sugeBt1Y81BNw2vYDzuQYsp8yUt+XgbOI5wmUi9mojibekojn/wcxBta7kzfLQ==}
 
   '@vitest/mocker@5.1.2':
     resolution: {integrity: sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==}
@@ -2082,7 +2082,7 @@ snapshots:
       '@typescript-eslint/types': 8.77.0
       eslint-visitor-keys: 5.0.1
 
-  '@usebrim/contracts@0.4.0': {}
+  '@usebrim/contracts@0.7.0': {}
 
   '@vitest/mocker@5.1.2(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0))':
     dependencies:

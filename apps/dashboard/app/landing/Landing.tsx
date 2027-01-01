@@ -3,7 +3,7 @@
 import Lenis from "lenis";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BRAND, DOCS, REACT_PACKAGE, REPO, THEME_PREFIX } from "../brand";
+import { BRAND, DOCS, REACT_PACKAGE, REPO } from "../brand";
 import { Arrow, Code, TopBar, Slide } from "../ui";
 import { Inspection } from "./Inspection";
 import { prefersStill, useSeen, useTravel } from "./motion";
@@ -21,29 +21,28 @@ const COLOURS = [
   ["Blue", "#2f6bff"],
 ] as const;
 
-const setup = `import { ConnectButton, ConnectProvider } from "${REACT_PACKAGE}";
+const setup = `import { BrimProvider, LoginButton, networks } from "${REACT_PACKAGE}";
 
 export function App() {
   return (
-    <ConnectProvider
-      options={{
+    <BrimProvider
+      config={{
         projectId: "...", // from your dashboard
-        apiUrl: "https://...",
-        chains: ["stellar:testnet"],
+        networks: [networks.testnet],
       }}
     >
-      <ConnectButton />
-    </ConnectProvider>
+      <LoginButton />
+    </BrimProvider>
   );
 }`;
 
-const themed = ({ accent, radius, mode }: Look) => `<ConnectProvider
-  options={options}
-  appearance={{
-    themeMode: "${mode}",
-    themeVariables: {
-      "${THEME_PREFIX}accent": "${accent}",
-      "${THEME_PREFIX}border-radius-master": "${radius}px",
+const themed = ({ accent, radius, mode }: Look) => `<BrimProvider
+  config={{
+    ...config,
+    appearance: {
+      themeMode: "${mode}",
+      accentColor: "${accent}",
+      cornerRadius: "${radius}px",
     },
   }}
 >`;

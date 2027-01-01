@@ -334,21 +334,19 @@ function Sites(step: StepProps) {
 const chains = (project: Project) =>
   project.networks.map((n) => `"stellar:${n === "mainnet" ? "pubnet" : "testnet"}"`).join(", ");
 
-const inReact = (
-  project: Project,
-) => `import { ConnectButton, ConnectProvider } from "${REACT_PACKAGE}";
+const inReact = (project: Project) => `import { BrimProvider, LoginButton } from "${REACT_PACKAGE}";
 
 export function App() {
   return (
-    <ConnectProvider
-      options={{
+    <BrimProvider
+      config={{
         projectId: "${project.publicId}",
         apiUrl: "${PUBLIC_API_URL}",
-        chains: [${chains(project)}],
+        networks: [${chains(project)}],
       }}
     >
-      <ConnectButton />
-    </ConnectProvider>
+      <LoginButton />
+    </BrimProvider>
   );
 }`;
 

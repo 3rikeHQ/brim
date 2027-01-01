@@ -5,7 +5,6 @@ export const REACT_PACKAGE = "@usebrim/react";
 export const SDK_PACKAGE = "@usebrim/sdk";
 export const CREATE_CLIENT = "createBrim";
 export const HOOK = "useBrim";
-export const THEME_PREFIX = "--brim-";
 
 /** Where the SDK reaches the API. Set NEXT_PUBLIC_API_URL when you deploy. */
 export const PUBLIC_API_URL =
